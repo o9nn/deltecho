@@ -136,6 +136,11 @@ export interface Runtime {
     sourcePath: string
   ): Promise<string>
   removeTempFile(path: string): Promise<void>
+  /**
+   * Takes a picture of a page on the public internet and returns its path.
+   * Missing where the app has no browser of its own to do it with.
+   */
+  captureWebPage?(address: string): Promise<string>
   getWebxdcDiskUsage(accountId: number): Promise<{
     total_size: number
     data_size: number

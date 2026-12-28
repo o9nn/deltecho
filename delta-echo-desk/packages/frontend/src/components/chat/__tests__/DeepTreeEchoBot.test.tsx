@@ -132,6 +132,8 @@ describe('DeepTreeEchoBot', () => {
       {
         desktopSettings: {
           ...settings,
+          deepTreeEchoBotApiEndpoint:
+            'https://api.openai.com/v1/chat/completions',
           deepTreeEchoBotWebAutomationEnabled: true,
         },
       },
@@ -150,5 +152,88 @@ describe('DeepTreeEchoBot', () => {
     ])
     render(<DeepTreeEchoBot />)
     expect(onDCEvent).not.toHaveBeenCalled()
+  })
+})
+
+describe('web access', () => {
+  const allow = (more: object) =>
+    (useSettingsStore as jest.Mock).mockReturnValue([
+      {
+        desktopSettings: {
+          ...settings,
+          deepTreeEchoBotWebAutomationEnabled: true,
+          ...more,
+        },
+      },
+    ])
+  const reply = () => mockSendMessage.mock.calls.at(-1)[2].text
+  const answerWith = (...answers: object[]) => {
+    global.fetch = jest.fn(async (url: string, init: RequestInit) => {
+      requests.push({ url, body: JSON.parse(init.body as string) })
+      return { ok: true, json: async () => answers[requests.length - 1] }
+    }) as any
+  }
+
+  it('searches with Claude, going on after a pause', async () => {
+    allow({
+      deepTreeEchoBotApiEndpoint: 'https://api.anthropic.com/v1/messages',
+    })
+    const paused = [{ type: 'server_tool_use', id: 'a' }]
+    answerWith(
+      { stop_reason: 'pause_turn', content: paused, container: { id: 'c' } },
+      {
+        stop_reason: 'end_turn',
+        content: [
+          {
+            type: 'text',
+            text: 'It rains.',
+            citations: [{ url: 'https://weather.example' }],
+          },
+        ],
+      }
+    )
+    await start()({ text: '/search weather' })
+
+    expect(reply()).toBe('It rains.\nhttps://weather.example')
+    expect(requests[0].body.tools[0].name).toBe('web_search')
+    expect(requests[1].body.container).toBe('c')
+    expect(requests[1].body.messages.at(-1)).toEqual({
+      role: 'assistant',
+      content: paused,
+    })
+  })
+
+  it('searches with OpenAI', async () => {
+    allow({
+      deepTreeEchoBotApiEndpoint: 'https://api.openai.com/v1/chat/completions',
+    })
+    answerWith({
+      output: [
+        { type: 'web_search_call' },
+        {
+          type: 'message',
+          content: [
+            {
+              type: 'output_text',
+              text: 'It rains.',
+              annotations: [{ url: 'https://weather.example' }],
+            },
+          ],
+        },
+      ],
+    })
+    await start()({ text: '/search weather' })
+    expect(reply()).toBe('It rains.\nhttps://weather.example')
+    expect(requests[0].url).toBe('https://api.openai.com/v1/responses')
+  })
+
+  it('says what it needs where it cannot', async () => {
+    allow({})
+    const receive = start()
+    await receive({ text: '/search weather' })
+    expect(reply()).toContain('OpenAI or Anthropic')
+    await receive({ text: '/screenshot example.org' })
+    expect(reply()).toContain('desktop app')
+    expect(requests).toHaveLength(0)
   })
 })

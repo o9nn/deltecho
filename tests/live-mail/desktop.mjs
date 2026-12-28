@@ -9,7 +9,8 @@
  * Electron needs a display, for example that of xvfb-run.
  */
 import { spawn } from 'node:child_process';
-import { mkdirSync } from 'node:fs';
+import { copyFileSync, mkdirSync } from 'node:fs';
+import http from 'node:http';
 import { createRequire } from 'node:module';
 import { join, relative } from 'node:path';
 import {
@@ -31,6 +32,7 @@ const [app = 'deltecho2', edition = 'browser'] = process.argv.slice(2);
 const { chromium, _electron } = createRequire(join(root, app, 'packages/e2e-tests/package.json'))(
   '@playwright/test'
 );
+const PAGE_ADDRESS = '127.0.0.2';
 const WEB_PORT = '3198';
 const WEB_PASSWORD = 'test';
 
@@ -87,12 +89,40 @@ async function openBrowser() {
   return page;
 }
 
+/** A web page, and one that tries to lead the bot to this computer */
+async function startPages() {
+  const secret = http.createServer((_request, response) => response.end('secret'));
+  await new Promise((done) => secret.listen(0, '127.0.0.1', done));
+  let reached = 0;
+  secret.on('connection', () => reached++);
+  const inside = `127.0.0.1:${secret.address().port}`;
+  const pages = http.createServer((request, response) => {
+    if (request.url === '/trap') {
+      response.writeHead(302, { Location: `http://${inside}/` });
+      return response.end();
+    }
+    response.setHeader('Content-Type', 'text/html');
+    response.end(`<body style="background: teal; font-size: 80px">A page
+      <img src="http://${inside}/"><script>
+        fetch('http://${inside}/').catch(() => {});
+        new WebSocket('ws://${inside}/');
+      </script>`);
+  });
+  await new Promise((done) => pages.listen(0, PAGE_ADDRESS, done));
+  cleanups.push(() => [secret, pages].forEach((server) => server.close()));
+  return {
+    page: `http://${PAGE_ADDRESS}:${pages.address().port}`,
+    inside,
+    timesReached: () => reached,
+  };
+}
+
 async function openElectron() {
   const target = join(root, app, 'packages/target-electron');
   const electron = await _electron.launch({
     executablePath: createRequire(join(target, 'package.json'))('electron'),
     args: [target, '--no-sandbox'],
-    env: { ...process.env, HOME: dir, DC_TEST_DIR: dir },
+    env: { ...process.env, HOME: dir, DC_TEST_DIR: dir, DC_TEST_PAGE_ADDRESS: PAGE_ADDRESS },
   });
   cleanups.push(() => electron.close());
   return electron.firstWindow();
@@ -105,9 +135,10 @@ await runTest(async () => {
 
   // Noise that does not come from the bot: the sign-in page itself, a lookup
   // that falls back to `en`, a feature the browser edition of Delta Chat lacks,
-  // and React's advice about Delta Chat's composer in development builds
+  // React's advice about Delta Chat's composer in development builds, and the
+  // addresses that the bot is meant to refuse
   const expected =
-    /401 \(Unauthorized\)|en-US\.json|notifyWebxdcMessageChanged|Warning: Cannot update during/;
+    /401 \(Unauthorized\)|en-US\.json|notifyWebxdcMessageChanged|Warning: Cannot update during|sandbox_bundle|screenshot command/;
   const problems = [];
   page.on('pageerror', (error) => problems.push(error.message));
   page.on('console', (message) => {
@@ -125,6 +156,7 @@ await runTest(async () => {
   await page.getByLabel('Enable Deep Tree Echo Bot').click();
   await page.getByLabel('API Key:').fill('test-key');
   await page.getByLabel('API Endpoint:').fill(modelUrl);
+  await page.getByLabel('Enable Web Automation').click();
   check(true, 'the bot is set up in the settings');
 
   const ada = await startPerson('ada');
@@ -143,6 +175,18 @@ await runTest(async () => {
   const bob = await startPerson('bob');
   const other = await bob('What is my cat called?');
   check(!other.text.includes('Turing'), 'Bob does not learn what Ada said');
+
+  if (edition === 'electron') {
+    const { page, inside, timesReached } = await startPages();
+    const picture = await bob(`/screenshot ${page}`);
+    check(picture.viewType === 'Image' && picture.dimensionsWidth > 0, 'Bob gets a picture');
+    if (process.env.SCREENSHOT) copyFileSync(picture.file, `${process.env.SCREENSHOT}.page.png`);
+    for (const address of [`http://${inside}`, `${page}/trap`, 'file:///etc/passwd']) {
+      const refusal = await bob(`/screenshot ${address}`);
+      check(refusal.text.includes("couldn't take a picture"), `but not of ${address}`);
+    }
+    check(timesReached() === 0, 'and pages do not reach this computer');
+  }
 
   check(problems.length === 0, `the app reported no errors${problems.map((p) => `\n${p}`)}`);
 });

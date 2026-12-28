@@ -37,8 +37,8 @@ const TOGGLES: Array<{
     title: 'Enable Web Automation',
     description: (
       <>
-        Lets people use <code>/search</code> and <code>/screenshot</code>, where
-        the app supports it.
+        Lets people use <code>/search</code>, with a model from OpenAI or
+        Anthropic, and <code>/screenshot</code>, in the desktop app.
       </>
     ),
   },

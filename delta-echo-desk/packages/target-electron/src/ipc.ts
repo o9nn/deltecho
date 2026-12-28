@@ -1,3 +1,4 @@
+import { captureWebPage } from './web-page-capture.js'
 import { copyFile, writeFile, mkdir, rm } from 'fs/promises'
 import {
   app as rawApp,
@@ -304,6 +305,9 @@ export async function init(cwd: string, logHandler: LogHandler) {
     return copyFileToInternalTmpDir(name, pathToFile)
   })
   ipcMain.handle('app.removeTempFile', (_ev, path) => removeTempFile(path))
+  ipcMain.handle('app.captureWebPage', (_ev, address) =>
+    captureWebPage(String(address))
+  )
 
   ipcMain.handle('electron.shell.openExternal', (_ev, url) =>
     shell.openExternal(url)

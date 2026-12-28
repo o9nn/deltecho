@@ -7,7 +7,7 @@ import { useSettingsStore } from '../../stores/settings'
 import { getLogger } from '../../../../shared/logger'
 import useMessage from '../../hooks/chat/useMessage'
 import { LLMService, type ChatMessage } from '../../utils/LLMService'
-import { PlaywrightAutomation } from './PlaywrightAutomation'
+import { runtime } from '@deltachat-desktop/runtime-interface'
 import { RAGMemoryStore } from './RAGMemoryStore'
 import { VisionCapabilities } from './VisionCapabilities'
 
@@ -138,11 +138,11 @@ async function answer(
         '/memory - how much of this chat I remember',
         '/memory clear - forget this chat',
         ...(vision ? ['/vision - say what is in the attached image'] : []),
-        ...(web
-          ? [
-              '/search <words> - search the web',
-              '/screenshot <address> - take a picture of a web page',
-            ]
+        ...(web && LLMService.getInstance().canSearchWeb()
+          ? ['/search <words> - search the web']
+          : []),
+        ...(web && runtime.captureWebPage
+          ? ['/screenshot <address> - take a picture of a web page']
           : []),
       ].join('\n')
 
@@ -165,23 +165,33 @@ async function answer(
 
     case 'search':
       if (!web) return 'Web access is turned off in my settings.'
-      return argument
-        ? PlaywrightAutomation.getInstance().searchWeb(argument)
-        : 'Please provide a search query after the /search command.'
+      if (!argument) {
+        return 'Please provide a search query after the /search command.'
+      }
+      if (!LLMService.getInstance().canSearchWeb()) {
+        return 'Searching the web needs a language model from OpenAI or Anthropic.'
+      }
+      try {
+        return await LLMService.getInstance().searchWeb(argument)
+      } catch (error) {
+        log.error('Error searching the web:', error)
+        return "I couldn't search the web just now."
+      }
 
     case 'screenshot':
       if (!web) return 'Web access is turned off in my settings.'
       if (!argument) {
         return 'Please provide a URL after the /screenshot command.'
       }
+      if (!runtime.captureWebPage) {
+        return 'Taking pictures of web pages only works in the desktop app.'
+      }
       try {
-        await sendFile(
-          await PlaywrightAutomation.getInstance().captureWebpage(argument)
-        )
+        await sendFile(await runtime.captureWebPage(argument.trim()))
         return `I've captured a screenshot of ${argument}.`
       } catch (error) {
         log.error('Error handling screenshot command:', error)
-        return "I couldn't capture a screenshot of that webpage. This may not be available here."
+        return "I couldn't take a picture of that page. It has to be on the public internet."
       }
   }
 
