@@ -18,7 +18,7 @@
  * @packageDocumentation
  */
 
-import type { PersonalityVector, EmotionalState, CommunicationStyle } from './persona-orchestrator.js';
+import type { PersonalityVector } from './persona-orchestrator.js';
 
 // ─── Types ──────────────────────────────────────────────────────
 

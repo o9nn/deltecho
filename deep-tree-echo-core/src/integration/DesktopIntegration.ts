@@ -7,7 +7,7 @@
 
 import { LLMService, CognitiveFunctionType } from '../cognitive/LLMService.js';
 import { EnhancedLLMService, LLMConfig } from '../cognitive/EnhancedLLMService.js';
-import { RAGMemoryStore, Memory } from '../memory/RAGMemoryStore.js';
+import { RAGMemoryStore } from '../memory/RAGMemoryStore.js';
 import { PersonaCore } from '../personality/PersonaCore.js';
 import { MemoryStorage, InMemoryStorage } from '../memory/storage.js';
 import { getLogger } from '../utils/logger.js';
@@ -253,7 +253,7 @@ export class DesktopIntegration {
   /**
    * Update emotional state based on interaction
    */
-  private async updateEmotionalState(userMessage: string, botResponse: string): Promise<void> {
+  private async updateEmotionalState(userMessage: string, _botResponse: string): Promise<void> {
     // Simple sentiment analysis for emotional update
     const positiveWords = ['thank', 'great', 'awesome', 'love', 'happy', 'good'];
     const negativeWords = ['hate', 'bad', 'terrible', 'angry', 'sad', 'frustrated'];

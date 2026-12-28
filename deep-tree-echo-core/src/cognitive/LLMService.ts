@@ -456,7 +456,7 @@ export class LLMService {
   public async generateResponseWithFunction(
     functionType: CognitiveFunctionType,
     input: string,
-    _context: string[] = []
+    context: string[] = []
   ): Promise<string> {
     try {
       const cognitiveFunction = this.getBestAvailableFunction(functionType);

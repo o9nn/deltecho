@@ -212,7 +212,7 @@ const DTE_ENDOCRINE_MAP: Record<string, EndocrineEvent> = {
 
 // ─── DTE Expression → Cognitive Mode Map ─────────────────────────────
 
-const DTE_EXPRESSION_MODE: Record<string, CognitiveMode> = {
+const _DTE_EXPRESSION_MODE: Record<string, CognitiveMode> = {
   'Recursive Expansion':           'EXPLORATORY',
   'Novel Insights':                'REWARD',
   'Entropy Threshold':             'VIGILANT',
@@ -261,7 +261,7 @@ export class VirtualEndocrineEngine {
   private state: EndocrineState;
   private baselines: EndocrineState;
   private sensitivity: Sensitivity;
-  private modeHistory: CognitiveMode[] = [];
+  private _modeHistory: CognitiveMode[] = [];
 
   constructor(
     baselines: EndocrineState = DTE_BASELINES,
@@ -337,7 +337,7 @@ export class VirtualEndocrineEngine {
 // ─── FACS Bridge ─────────────────────────────────────────────────────
 
 /** Compute FACS AU intensities from endocrine state */
-export function endocrineToFACS(endo: EndocrineState, sensitivity: Sensitivity = DTE_SENSITIVITY): FACSState {
+export function endocrineToFACS(endo: EndocrineState, _sensitivity: Sensitivity = DTE_SENSITIVITY): FACSState {
   const c = endo;
   return {
     AU1:  clamp(c.norepinephrine * 0.5 + c.crh * 0.3),

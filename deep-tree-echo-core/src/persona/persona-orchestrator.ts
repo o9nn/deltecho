@@ -774,7 +774,7 @@ export class PersonaOrchestrator extends EventEmitter {
     };
   }
 
-  private computeActionConfidence(verb: SkillmVerb, target: string): number {
+  private computeActionConfidence(verb: SkillmVerb, _target: string): number {
     const intel = this.state.intelligence;
     const baseConfidence: Record<SkillmVerb, number> = {
       DISCOVER: intel.patternRecognition,

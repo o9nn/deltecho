@@ -132,7 +132,7 @@ export class SecureIntegration {
     log.info('Encryption initialized');
   }
 
-  public validateInput(input: string, userId?: string): ValidationResult {
+  public validateInput(input: string, _userId?: string): ValidationResult {
     const result: ValidationResult = { valid: true, sanitized: input, errors: [], warnings: [] };
 
     if (input.length > this.config.maxInputLength!) {
