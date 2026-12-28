@@ -1,3 +1,35 @@
 packages:
-  - 'deep-tree-echo-core'
-  - 'deep-tree-echo-orchestrator'
+  - deep-tree-echo-core
+  - deep-tree-echo-orchestrator
+  - dove9
+  - packages/cognitive
+  - packages/reasoning
+  - packages/shared
+  - packages/ui-components
+  - packages/double-membrane
+  - packages/sys6-triality
+  - packages/membrane-transport
+  - packages/gesture-glyph
+  - packages/eventa
+  - delta-echo-desk
+  - delta-echo-desk/packages/*
+  - deltecho2
+  - deltecho2/packages/*
+  - dtecho-nakama-airi
+
+allowBuilds:
+  '@parcel/watcher': set this to true or false
+  core-js: set this to true or false
+  electron: set this to true or false
+  esbuild: set this to true or false
+  less: set this to true or false
+
+catalog:
+  '@deltachat/jsonrpc-client': 1.159.4
+  '@deltachat/stdio-rpc-server': 1.159.4
+  '@types/mime-types': ^2.1.4
+  '@webxdc/types': ^2.1.2
+  mime-types: ^2.1.35
+  sass: ^1.97.1
+  typescript: ^5.9.3
+  typescript-plugin-css-modules: ^5.2.0

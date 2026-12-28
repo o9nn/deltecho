@@ -10,17 +10,29 @@ jest.mock('../../../../shared/logger', () => ({
   })),
 }))
 
+// Mock runtime
+jest.mock('@deltachat-desktop/runtime-interface', () => ({
+  runtime: {
+    getDesktopSettings: jest.fn().mockResolvedValue({
+      deepTreeEchoBotMemories: '[]',
+      deepTreeEchoBotReflections: '[]',
+      deepTreeEchoBotMemoryEnabled: false,
+    }),
+    setDesktopSetting: jest.fn().mockResolvedValue(undefined),
+  },
+}))
+
 describe('RAGMemoryStore', () => {
   let memoryStore: RAGMemoryStore
 
   beforeEach(() => {
-    memoryStore = new RAGMemoryStore({
-      persistToDisk: false, // Disable disk persistence for tests
-    })
+    // Use singleton pattern - getInstance instead of new
+    memoryStore = RAGMemoryStore.getInstance()
+    memoryStore.setEnabled(true)
   })
 
   describe('addMemory', () => {
-    it('should add a memory and return it with ID and timestamp', async () => {
+    it('should add a memory successfully', async () => {
       const memory = {
         text: 'Test memory',
         sender: 'user' as const,
@@ -28,14 +40,14 @@ describe('RAGMemoryStore', () => {
         messageId: 456,
       }
 
-      const result = await memoryStore.addMemory(memory)
+      await memoryStore.addMemory(memory)
 
-      expect(result).toHaveProperty('id')
-      expect(result).toHaveProperty('timestamp')
-      expect(result.text).toBe(memory.text)
-      expect(result.sender).toBe(memory.sender)
-      expect(result.chatId).toBe(memory.chatId)
-      expect(result.messageId).toBe(memory.messageId)
+      // Verify by retrieving memories
+      const memories = memoryStore.getMemoriesByChatId(123)
+      expect(memories.length).toBeGreaterThan(0)
+      const lastMemory = memories[memories.length - 1]
+      expect(lastMemory.text).toBe(memory.text)
+      expect(lastMemory.sender).toBe(memory.sender)
     })
   })
 
@@ -45,14 +57,14 @@ describe('RAGMemoryStore', () => {
         text: 'Memory in chat 123',
         sender: 'user' as const,
         chatId: 123,
-        messageId: null,
+        messageId: 0,
       })
 
       await memoryStore.addMemory({
         text: 'Memory in chat 456',
         sender: 'bot' as const,
         chatId: 456,
-        messageId: null,
+        messageId: 0,
       })
 
       const memories123 = memoryStore.getMemoriesByChatId(123)
@@ -78,7 +90,7 @@ describe('RAGMemoryStore', () => {
           text: `Memory ${i}`,
           sender: i % 2 === 0 ? ('user' as const) : ('bot' as const),
           chatId: 123,
-          messageId: null,
+          messageId: 0,
         })
 
         // Small delay to ensure different timestamps
@@ -100,7 +112,7 @@ describe('RAGMemoryStore', () => {
           text: `Memory ${i}`,
           sender: 'user' as const,
           chatId: 123,
-          messageId: null,
+          messageId: 0,
         })
       }
 
@@ -115,21 +127,21 @@ describe('RAGMemoryStore', () => {
         text: 'I like apples and bananas',
         sender: 'user' as const,
         chatId: 123,
-        messageId: null,
+        messageId: 0,
       })
 
       await memoryStore.addMemory({
         text: 'Bananas are yellow',
         sender: 'bot' as const,
         chatId: 123,
-        messageId: null,
+        messageId: 0,
       })
 
       await memoryStore.addMemory({
         text: 'Apples are red or green',
         sender: 'user' as const,
         chatId: 123,
-        messageId: null,
+        messageId: 0,
       })
 
       const bananaResults = memoryStore.searchMemories('banana')
@@ -153,21 +165,21 @@ describe('RAGMemoryStore', () => {
         text: 'Memory in chat 123',
         sender: 'user' as const,
         chatId: 123,
-        messageId: null,
+        messageId: 0,
       })
 
       await memoryStore.addMemory({
         text: 'Another memory in chat 123',
         sender: 'bot' as const,
         chatId: 123,
-        messageId: null,
+        messageId: 0,
       })
 
       await memoryStore.addMemory({
         text: 'Memory in chat 456',
         sender: 'user' as const,
         chatId: 456,
-        messageId: null,
+        messageId: 0,
       })
 
       // Verify initial state
@@ -190,27 +202,27 @@ describe('RAGMemoryStore', () => {
         text: 'Memory 1 in chat 123',
         sender: 'user' as const,
         chatId: 123,
-        messageId: null,
+        messageId: 0,
       })
 
       await memoryStore.addMemory({
         text: 'Memory 2 in chat 123',
         sender: 'bot' as const,
         chatId: 123,
-        messageId: null,
+        messageId: 0,
       })
 
       await memoryStore.addMemory({
         text: 'Memory 1 in chat 456',
         sender: 'user' as const,
         chatId: 456,
-        messageId: null,
+        messageId: 0,
       })
 
       const stats = memoryStore.getStats()
 
       expect(stats.totalMemories).toBe(3)
-      expect(stats.chatCount).toBe(2)
+      expect(Object.keys(stats.memoriesByChat).length).toBe(2)
     })
   })
 })

@@ -1,19 +1,119 @@
 {
   "name": "deltecho-monorepo",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
-  "description": "Deltecho monorepo with Deep Tree Echo orchestrator",
+  "description": "Deltecho monorepo - Unified Deep Tree Echo cognitive ecosystem",
   "type": "module",
   "engines": {
     "node": ">=20",
     "pnpm": ">=9.6.0"
   },
   "scripts": {
-    "build:core": "cd deep-tree-echo-core && npm run build",
-    "check:core": "cd deep-tree-echo-core && npm run check:types",
-    "test:core": "cd deep-tree-echo-core && npm test"
+    "build": "pnpm -r build",
+    "build:all": "pnpm build:shared && pnpm build:core && pnpm build:dove9 && pnpm build:eventa && pnpm build:cognitive && pnpm build:reasoning && pnpm build:orchestrator && pnpm build:ui",
+    "lint": "eslint . --ext .ts --max-warnings 0",
+    "lint:fix": "eslint . --ext .ts --fix",
+    "format": "prettier --check \"**/*.{ts,json,md}\"",
+    "format:fix": "prettier --write \"**/*.{ts,json,md}\"",
+    "build:core": "pnpm --filter deep-tree-echo-core build",
+    "build:orchestrator": "pnpm --filter deep-tree-echo-orchestrator build",
+    "build:dove9": "pnpm --filter dove9 build",
+    "build:cognitive": "pnpm --filter @deltecho/cognitive build",
+    "build:reasoning": "pnpm --filter @deltecho/reasoning build",
+    "build:shared": "pnpm --filter @deltecho/shared build",
+    "build:ui": "pnpm --filter @deltecho/ui-components build",
+    "build:eventa": "pnpm --filter @deltecho/eventa build",
+    "check": "pnpm -r check:types",
+    "check:core": "pnpm --filter deep-tree-echo-core check:types",
+    "check:orchestrator": "pnpm --filter deep-tree-echo-orchestrator check:types",
+    "clean": "pnpm -r clean",
+    "test": "pnpm -r test",
+    "test:core": "pnpm --filter deep-tree-echo-core test",
+    "test:dove9": "pnpm --filter dove9 test",
+    "test:eventa": "pnpm --filter @deltecho/eventa test",
+    "test:orchestrator": "pnpm --filter deep-tree-echo-orchestrator test",
+    "test:e2e": "node --experimental-vm-modules node_modules/jest/bin/jest.js --config=jest.e2e.config.js",
+    "test:e2e:playwright": "pnpm --filter @deltecho/e2e-tests run e2e:cognitive:real && pnpm --filter @deltachat-desktop/e2e-tests run e2e:cognitive:real",
+    "test:membrane": "pnpm --filter @deltecho/membrane-transport test",
+    "test:glyph": "pnpm --filter @deltecho/gesture-glyph test",
+    "dev:desktop": "pnpm --filter deltecho2 dev",
+    "dev:electron": "pnpm --filter deltecho2 dev:electron",
+    "dev:nakama": "pnpm --filter dtecho-nakama-airi dev",
+    "build:nakama": "pnpm --filter dtecho-nakama-airi build",
+    "test:nakama": "pnpm --filter dtecho-nakama-airi test",
+    "check:nakama": "pnpm --filter dtecho-nakama-airi check",
+    "start:bot": "npx ts-node bin/deltecho-bot.ts",
+    "start:orchestrator": "pnpm --filter deep-tree-echo-orchestrator start"
+  },
+  "pnpm": {
+    "overrides": {
+      "qs": ">=6.14.1"
+    },
+    "packageExtensions": {
+      "lucide-react": {
+        "peerDependencies": {
+          "@types/react": "*"
+        },
+        "peerDependenciesMeta": {
+          "@types/react": {
+            "optional": true
+          }
+        }
+      },
+      "next-themes": {
+        "peerDependencies": {
+          "@types/react": "*"
+        },
+        "peerDependenciesMeta": {
+          "@types/react": {
+            "optional": true
+          }
+        }
+      },
+      "sonner": {
+        "peerDependencies": {
+          "@types/react": "*"
+        },
+        "peerDependenciesMeta": {
+          "@types/react": {
+            "optional": true
+          }
+        }
+      }
+    },
+    "supportedArchitectures": {
+      "os": [
+        "darwin",
+        "win32",
+        "linux"
+      ],
+      "cpu": [
+        "x64",
+        "ia32",
+        "arm64"
+      ]
+    },
+    "onlyBuiltDependencies": [
+      "electron",
+      "esbuild"
+    ]
   },
   "devDependencies": {
-    "typescript": "^5.4.5"
-  }
+    "@anthropic-ai/sdk": "^0.39.0",
+    "@deltachat/jsonrpc-client": "catalog:",
+    "@deltachat/stdio-rpc-server": "catalog:",
+    "@types/jest": "^29.5.14",
+    "@types/node": "^20.19.27",
+    "@typescript-eslint/eslint-plugin": "^7.18.0",
+    "@typescript-eslint/parser": "^7.18.0",
+    "eslint": "^8.57.1",
+    "eslint-config-prettier": "^9.1.2",
+    "eslint-plugin-prettier": "^5.5.4",
+    "jest": "^29.7.0",
+    "prettier": "^3.7.4",
+    "ts-jest": "^29.4.6",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.9.3"
+  },
+  "packageManager": "pnpm@9.6.0+sha512.38dc6fba8dba35b39340b9700112c2fe1e12f10b17134715a4aa98ccf7bb035e76fd981cf0bb384dfa98f8d6af5481c2bef2f4266a24bfa20c34eb7147ce0b5e"
 }

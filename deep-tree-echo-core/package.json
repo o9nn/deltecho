@@ -29,12 +29,34 @@
     "./embodiment": {
       "import": "./dist/embodiment/index.js",
       "types": "./dist/embodiment/index.d.ts"
+    },
+    "./adapters": {
+      "import": "./dist/adapters/index.js",
+      "types": "./dist/adapters/index.d.ts"
+    },
+    "./integration": {
+      "import": "./dist/integration/index.js",
+      "types": "./dist/integration/index.d.ts"
+    },
+    "./core-self": {
+      "import": "./dist/core-self/index.js",
+      "types": "./dist/core-self/index.d.ts"
+    },
+    "./tree-polytope-kernel": {
+      "import": "./dist/tree-polytope-kernel.js",
+      "types": "./dist/tree-polytope-kernel.d.ts"
+    },
+    "./config": {
+      "import": "./dist/config/index.js",
+      "types": "./dist/config/index.d.ts"
     }
   },
   "scripts": {
     "build": "tsc",
     "check:types": "tsc --noEmit",
-    "clean": "rm -rf dist"
+    "clean": "rm -rf dist",
+    "test": "NODE_OPTIONS='--experimental-vm-modules' jest",
+    "test:coverage": "NODE_OPTIONS='--experimental-vm-modules' jest --coverage"
   },
   "keywords": [
     "ai",
@@ -46,7 +68,10 @@
   "author": "",
   "license": "GPL-3.0-or-later",
   "devDependencies": {
+    "@types/jest": "^29.5.14",
     "@types/node": "^22.0.0",
-    "typescript": "^5.4.5"
+    "jest": "^29.7.0",
+    "ts-jest": "^29.4.6",
+    "typescript": "^5.9.3"
   }
 }

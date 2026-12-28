@@ -4,4 +4,20 @@ export {
   type CognitiveFunction,
   CognitiveFunctionType,
   type ParallelCognitiveResult,
-} from './LLMService'
+} from './LLMService.js';
+
+export {
+  EnhancedLLMService,
+  type LLMConfig,
+  type LLMMessage,
+  type LLMResponse,
+} from './EnhancedLLMService.js';
+
+export {
+  ESNAutognosisReservoir,
+  esnReservoir,
+  type ReservoirConfig,
+  type ReservoirState,
+  type AutognosisReport,
+  type TrainingSample,
+} from './ESNAutognosisReservoir.js';

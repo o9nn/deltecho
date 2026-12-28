@@ -1,30 +1,54 @@
-# Dependencies
-node_modules/
-.pnpm-store/
-
-# Build outputs
-dist/
-*.tsbuildinfo
+# Test coverage
+coverage/
+*.lcov
+.nyc_output/
 
 # IDE
+.vscode/*
+!.vscode/settings.json
+!.vscode/launch.json
+!.vscode/extensions.json
 .idea/
-.vscode/
 *.swp
 *.swo
+*~
 
-# OS files
-.DS_Store
-Thumbs.db
-
-# Logs
-*.log
-logs/
-
-# Environment
+# Environment variables
 .env
 .env.local
 .env.*.local
 
-# Test coverage
-coverage/
+# Logs
+*.log
+logs/
+npm-debug.log*
+pnpm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Build artifacts
+dist/
+build/
+*.tsbuildinfo
+
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Temporary files
+*.tmp
+.cache/
+
+# Native libraries (large binaries)
+native-libs/**/*.so
+
+# E2E generated artifacts
+**/packages/e2e-tests/test-results/
+**/packages/e2e-tests/playwright-report/
+
+# npm lockfile (we use pnpm)
 package-lock.json

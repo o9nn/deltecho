@@ -1,6 +1,6 @@
 /**
  * Full Inferno Kernel AGI Demo
- * 
+ *
  * Demonstrates the complete AGI operating system with all cognitive components
  * working together: AtomSpace, PLN reasoning, attention allocation, MOSES
  * learning, OpenPsi motivation, and distributed coordination.
@@ -108,7 +108,9 @@ async function runFullDemo() {
   const focusAtoms = attention.getAttentionalFocus()
   console.log('Atoms in attentional focus:')
   for (const atom of focusAtoms) {
-    console.log(`  - ${atom.name || atom.type} (STI: ${atom.attentionValue.sti.toFixed(0)})`)
+    console.log(
+      `  - ${atom.name || atom.type} (STI: ${atom.attentionValue.sti.toFixed(0)})`
+    )
   }
 
   // 6. Hebbian Learning
@@ -126,7 +128,7 @@ async function runFullDemo() {
   })
 
   // Define simple fitness function
-  const fitnessFunc = (program: any) => {
+  const fitnessFunc = (_program: any) => {
     // Simple fitness based on program complexity
     return Math.random() * 0.5 + 0.3
   }
@@ -208,9 +210,9 @@ async function runFullDemo() {
 
   // 10. Cognitive Processes
   console.log('\n10. Cognitive Processes...')
-  const reasoningPid = kernel.createCognitiveProcess('reasoning', 10)
-  const learningPid = kernel.createCognitiveProcess('learning', 8)
-  const attentionPid = kernel.createCognitiveProcess('attention', 7)
+  const _reasoningPid = kernel.createCognitiveProcess('reasoning', 10)
+  const _learningPid = kernel.createCognitiveProcess('learning', 8)
+  const _attentionPid = kernel.createCognitiveProcess('attention', 7)
 
   console.log('Active cognitive processes:')
   for (const proc of kernel.listProcesses()) {

@@ -1,6 +1,18 @@
 import { BrowserContext, expect, Page } from '@playwright/test'
 
-export const chatmailServer = 'https://ci-chatmail.testrun.org'
+// Chatmail account URI used for profile onboarding.
+//
+// The pinned Delta Chat core (v1.159.x) requires the relay's HTTPS `/new`
+// endpoint in a DCACCOUNT URI. Newer cores also accept `dcaccount:<domain>`,
+// but that form is deliberately avoided until the bundled core is upgraded.
+// The local HTTP form remains available only for explicit harness tests.
+const useLiveChatmail = process.env.E2E_LIVE_CHATMAIL === '1'
+const liveChatmailDomain =
+  process.env.DC_CHATMAIL_DOMAIN ?? 'ci-chatmail.testrun.org'
+
+export const chatmailAccountUri = useLiveChatmail
+  ? `dcaccount:https://${liveChatmailDomain}/new`
+  : `dcaccount:http://localhost:${process.env.MOCK_CHATMAIL_PORT ?? 4650}/new`
 
 export const userNames = ['Alice', 'Bob', 'Chris', 'Denis', 'Eve']
 
@@ -13,8 +25,14 @@ export type User = {
   password?: string
 }
 
+// Use HTTP in CI/test environment, HTTPS otherwise
+const BASE_URL =
+  process.env.CI || process.env.NODE_ENV === 'test'
+    ? 'http://localhost:3000/'
+    : 'https://localhost:3000/'
+
 export async function reloadPage(page: Page): Promise<void> {
-  await page.goto('https://localhost:3000/')
+  await page.goto(BASE_URL)
 }
 
 export async function clickThroughTestIds(
@@ -75,18 +93,23 @@ export async function createNewProfile(
   name: string,
   isFirstOnboarding: boolean
 ): Promise<User> {
-  await page.waitForSelector('.styles_module_account')
   const accountList = page.locator('.styles_module_account')
 
+  // On a fresh launch startup creates an unconfigured account and opens the
+  // onboarding dialog directly; there is no account item to wait for. Only
+  // subsequent profiles need the sidebar Add Profile action.
   if (!isFirstOnboarding) {
-    // add account to show onboarding screen
+    await expect(accountList.last()).toBeVisible()
     await page.getByTestId('add-account-button').click()
   }
-  // create a new account
-  await page.getByTestId('create-account-button').click()
+
+  const createAccountButton = page.getByTestId('create-account-button')
+  await expect(createAccountButton).toBeVisible()
+  await createAccountButton.click()
 
   await page.evaluate(
-    `navigator.clipboard.writeText('dcaccount:${chatmailServer}/new')`
+    accountUri => navigator.clipboard.writeText(accountUri),
+    chatmailAccountUri
   )
   await clickThroughTestIds(page, [
     'other-login-button',
@@ -232,10 +255,16 @@ export async function loadExistingProfiles(page: Page): Promise<User[]> {
   const existingProfiles: User[] = []
   await page.waitForSelector('.main-container')
   await expect(page.locator('.main-container')).toBeVisible()
-  // TODO: the next waitFor calls are needed when loading existing profiles
-  // and skipping the createProfiles step, but will never succeed if there
-  // are no profiles yet
-  await page.waitForSelector('button.styles_module_account')
+  // the account button only appears once at least one account exists, so
+  // on a fresh environment (no persisted profiles yet) there is nothing to
+  // wait for and we can safely treat this as "no existing profiles"
+  try {
+    await page.waitForSelector('button.styles_module_account', {
+      timeout: 5_000,
+    })
+  } catch {
+    return []
+  }
   await page.waitForSelector('button.styles_module_account[aria-busy=false]')
   const accountList = page.locator('button.styles_module_account')
   const existingAccountItems = await accountList.count()
