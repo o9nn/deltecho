@@ -2,7 +2,7 @@
  * Anthropic Claude Provider Implementation
  *
  * Production-ready implementation for Anthropic Claude API integration.
- * Supports Claude 3 Opus, Sonnet, and Haiku models.
+ * Supports the current Claude Opus, Sonnet, and Haiku models.
  */
 
 import {
@@ -15,35 +15,22 @@ import {
   registerProvider,
 } from './LLMProvider.js';
 import { getLogger } from '../../utils/logger.js';
+import {
+  ANTHROPIC_HEALTH_CHECK_MODEL,
+  AnthropicMessage,
+  anthropicHeaders,
+  anthropicMaxTokens,
+  anthropicText,
+} from './anthropic-wire.js';
 
 const log = getLogger('deep-tree-echo-core/cognitive/providers/AnthropicProvider');
-
-/**
- * Anthropic API response structure
- */
-interface AnthropicResponse {
-  id: string;
-  type: string;
-  role: string;
-  content: Array<{
-    type: string;
-    text: string;
-  }>;
-  model: string;
-  stop_reason: string;
-  stop_sequence: string | null;
-  usage: {
-    input_tokens: number;
-    output_tokens: number;
-  };
-}
 
 /**
  * Anthropic streaming event types
  */
 interface AnthropicStreamEvent {
   type: string;
-  message?: AnthropicResponse;
+  message?: AnthropicMessage;
   index?: number;
   content_block?: {
     type: string;
@@ -64,15 +51,10 @@ interface AnthropicStreamEvent {
  */
 export class AnthropicProvider extends LLMProvider {
   private static readonly DEFAULT_BASE_URL = 'https://api.anthropic.com/v1';
-  private static readonly API_VERSION = '2023-06-01';
   private static readonly DEFAULT_MODELS = [
-    'claude-3-opus-20240229',
-    'claude-3-sonnet-20240229',
-    'claude-3-haiku-20240307',
-    'claude-3-5-sonnet-20241022',
-    'claude-2.1',
-    'claude-2.0',
-    'claude-instant-1.2',
+    'claude-opus-5-6',
+    'claude-sonnet-5-6',
+    'claude-haiku-5-5',
   ];
 
   constructor(apiKey: string, baseUrl?: string) {
@@ -96,21 +78,15 @@ export class AnthropicProvider extends LLMProvider {
     try {
       const response = await fetch(`${this.baseUrl}/messages`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-api-key': this.apiKey,
-          'anthropic-version': AnthropicProvider.API_VERSION,
-        },
+        headers: anthropicHeaders(this.apiKey),
         body: JSON.stringify({
           model: config.model,
-          max_tokens: config.maxTokens ?? 1024,
+          max_tokens: anthropicMaxTokens(config.maxTokens ?? 1024),
           ...(systemMessage && { system: systemMessage.content }),
           messages: conversationMessages.map((m) => ({
             role: m.role === 'assistant' ? 'assistant' : 'user',
             content: m.content,
           })),
-          temperature: config.temperature ?? 0.7,
-          top_p: config.topP ?? 1,
           ...(config.stopSequences && { stop_sequences: config.stopSequences }),
         }),
       });
@@ -121,7 +97,7 @@ export class AnthropicProvider extends LLMProvider {
         throw new Error(`Anthropic API error: ${response.status}`);
       }
 
-      const data = (await response.json()) as AnthropicResponse;
+      const data = (await response.json()) as AnthropicMessage & { model: string };
 
       // Update health status
       this.health = {
@@ -130,19 +106,16 @@ export class AnthropicProvider extends LLMProvider {
         lastCheck: Date.now(),
       };
 
-      // Extract text content from response
-      const textContent = data.content
-        .filter((c) => c.type === 'text')
-        .map((c) => c.text)
-        .join('');
+      const promptTokens = data.usage?.input_tokens ?? 0;
+      const completionTokens = data.usage?.output_tokens ?? 0;
 
       return {
-        content: textContent,
-        finishReason: this.mapStopReason(data.stop_reason),
+        content: anthropicText(data),
+        finishReason: this.mapStopReason(data.stop_reason ?? 'end_turn'),
         usage: {
-          promptTokens: data.usage.input_tokens,
-          completionTokens: data.usage.output_tokens,
-          totalTokens: data.usage.input_tokens + data.usage.output_tokens,
+          promptTokens,
+          completionTokens,
+          totalTokens: promptTokens + completionTokens,
         },
         model: data.model,
         provider: this.name,
@@ -183,21 +156,15 @@ export class AnthropicProvider extends LLMProvider {
     try {
       const response = await fetch(`${this.baseUrl}/messages`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-api-key': this.apiKey,
-          'anthropic-version': AnthropicProvider.API_VERSION,
-        },
+        headers: anthropicHeaders(this.apiKey),
         body: JSON.stringify({
           model: config.model,
-          max_tokens: config.maxTokens ?? 1024,
+          max_tokens: anthropicMaxTokens(config.maxTokens ?? 1024),
           ...(systemMessage && { system: systemMessage.content }),
           messages: conversationMessages.map((m) => ({
             role: m.role === 'assistant' ? 'assistant' : 'user',
             content: m.content,
           })),
-          temperature: config.temperature ?? 0.7,
-          top_p: config.topP ?? 1,
           ...(config.stopSequences && { stop_sequences: config.stopSequences }),
           stream: true,
         }),
@@ -239,7 +206,7 @@ export class AnthropicProvider extends LLMProvider {
               switch (event.type) {
                 case 'message_start':
                   if (event.message?.usage) {
-                    inputTokens = event.message.usage.input_tokens;
+                    inputTokens = event.message.usage.input_tokens ?? 0;
                   }
                   break;
 
@@ -318,13 +285,9 @@ export class AnthropicProvider extends LLMProvider {
       // Anthropic doesn't have a dedicated health endpoint, so we make a minimal request
       const response = await fetch(`${this.baseUrl}/messages`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-api-key': this.apiKey,
-          'anthropic-version': AnthropicProvider.API_VERSION,
-        },
+        headers: anthropicHeaders(this.apiKey),
         body: JSON.stringify({
-          model: 'claude-3-haiku-20240307',
+          model: ANTHROPIC_HEALTH_CHECK_MODEL,
           max_tokens: 1,
           messages: [{ role: 'user', content: 'Hi' }],
         }),

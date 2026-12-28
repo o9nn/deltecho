@@ -10,6 +10,13 @@
  * Telegram, Discord, and other integrations.
  */
 
+import {
+  AnthropicMessage,
+  DEFAULT_ANTHROPIC_MODEL,
+  anthropicHeaders,
+  anthropicMaxTokens,
+  anthropicText,
+} from "../cognitive/providers/anthropic-wire.js";
 import { getLogger } from "../utils/logger.js";
 
 const logger = getLogger("MultiModalProcessor");
@@ -80,7 +87,7 @@ export class MultiModalProcessor {
 
   private constructor(config: MultiModalConfig) {
     this.config = {
-      anthropicModel: "claude-sonnet-4-20250514",
+      anthropicModel: DEFAULT_ANTHROPIC_MODEL,
       whisperModel: "whisper-1",
       ttsModel: "tts-1",
       ttsVoice: "alloy",
@@ -259,14 +266,10 @@ Be concise but comprehensive.`;
 
       const response = await fetch("https://api.anthropic.com/v1/messages", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-api-key": this.config.anthropicApiKey,
-          "anthropic-version": "2023-06-01",
-        },
+        headers: anthropicHeaders(this.config.anthropicApiKey),
         body: JSON.stringify({
           model: this.config.anthropicModel,
-          max_tokens: options?.maxTokens || 1024,
+          max_tokens: anthropicMaxTokens(options?.maxTokens || 1024),
           messages: [
             {
               role: "user",
@@ -294,13 +297,7 @@ Be concise but comprehensive.`;
         throw new Error(`Claude API error: ${response.status} - ${error}`);
       }
 
-      const result = (await response.json()) as {
-        content?: { type: string; text?: string }[];
-      };
-      const text =
-        result.content?.[0]?.type === "text"
-          ? result.content[0].text || ""
-          : "";
+      const text = anthropicText((await response.json()) as AnthropicMessage);
 
       // Parse structured response
       const analysis = this.parseImageAnalysis(text);
