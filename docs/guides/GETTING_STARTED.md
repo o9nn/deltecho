@@ -115,13 +115,13 @@ The fastest way to start is with the CLI tool:
 
 ```bash
 # Check status
-npx ts-node bin/deltecho-cli.ts status
+pnpm start:cli status
 
 # Interactive chat
-npx ts-node bin/deltecho-cli.ts chat
+pnpm start:cli chat
 
 # Triadic processing (all three cognitive cores)
-npx ts-node bin/deltecho-cli.ts triadic "Should I accept this job offer?"
+pnpm start:cli triadic "Should I accept this job offer?"
 ```
 
 ### Option 2: Running Examples
@@ -161,7 +161,7 @@ The Deltecho CLI provides a command-line interface for cognitive AI processing.
 **Interactive Chat:**
 
 ```bash
-npx ts-node bin/deltecho-cli.ts chat
+pnpm start:cli chat
 ```
 
 In chat mode, you can switch between cognitive modes:
@@ -175,7 +175,7 @@ In chat mode, you can switch between cognitive modes:
 **Triadic Processing:**
 
 ```bash
-npx ts-node bin/deltecho-cli.ts triadic "What are the implications of AI in healthcare?"
+pnpm start:cli triadic "What are the implications of AI in healthcare?"
 ```
 
 This processes your input through all three cognitive cores and provides:
@@ -188,7 +188,7 @@ This processes your input through all three cognitive cores and provides:
 **12-Step Cognitive Cycle:**
 
 ```bash
-npx ts-node bin/deltecho-cli.ts cycle "A customer is threatening to leave due to a service issue"
+pnpm start:cli cycle "A customer is threatening to leave due to a service issue"
 ```
 
 This runs the full 12-step cognitive loop with 3 concurrent streams.

@@ -202,6 +202,11 @@ export interface DeltaChatLogin {
   qr?: string;
   /** Name shown to other people */
   displayName?: string;
+  /**
+   * Further settings of the core, for mail servers that cannot be found
+   * automatically, such as { mail_server: 'imap.example.org' }
+   */
+  settings?: Record<string, string>;
 }
 
 /**
@@ -304,7 +309,7 @@ export class DeltaChatInterface extends EventEmitter {
     } else {
       await this.call('batch_set_config', [
         accountId,
-        { addr: login.email, mail_pw: login.password },
+        { addr: login.email, mail_pw: login.password, ...login.settings },
       ]);
     }
     await this.call('batch_set_config', [

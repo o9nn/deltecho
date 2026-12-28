@@ -1,4 +1,4 @@
-#!/usr/bin/env npx ts-node
+#!/usr/bin/env -S npx tsx
 /**
  * Deltecho CLI - Command Line Interface for Cognitive AI Testing
  *
@@ -6,7 +6,7 @@
  * Supports triadic processing, 12-step cognitive cycles, and provider management.
  *
  * Usage:
- *   npx ts-node bin/deltecho-cli.ts [command] [options]
+ *   pnpm start:cli [command] [options]
  *
  * Commands:
  *   chat         - Interactive chat with the cognitive AI
@@ -27,12 +27,13 @@
 import * as readline from 'readline';
 
 // Types
-enum CognitiveFunction {
-  COGNITIVE_CORE = 'cognitive_core',
-  AFFECTIVE_CORE = 'affective_core',
-  RELEVANCE_CORE = 'relevance_core',
-  GENERAL = 'general',
-}
+const CognitiveFunction = {
+  COGNITIVE_CORE: 'cognitive_core',
+  AFFECTIVE_CORE: 'affective_core',
+  RELEVANCE_CORE: 'relevance_core',
+  GENERAL: 'general',
+} as const;
+type CognitiveFunction = (typeof CognitiveFunction)[keyof typeof CognitiveFunction];
 
 interface ProviderConfig {
   provider: 'openai' | 'anthropic';
@@ -91,7 +92,7 @@ class ProviderManager {
       this.providers.set('anthropic', {
         provider: 'anthropic',
         apiKey: anthropicKey,
-        model: process.env.ANTHROPIC_MODEL || 'claude-3-sonnet-20240229',
+        model: process.env.ANTHROPIC_MODEL || 'claude-opus-5-6',
         temperature: 0.7,
         maxTokens: 2000,
       });
@@ -210,8 +211,8 @@ class LLMClient {
         model: config.model,
         system: systemPrompt,
         messages: [{ role: 'user', content: prompt }],
-        max_tokens: config.maxTokens,
-        temperature: config.temperature,
+        // Thinking counts towards max_tokens, so leave room for it
+        max_tokens: config.maxTokens + 8192,
       }),
     });
 
@@ -222,7 +223,10 @@ class LLMClient {
 
     const data = await response.json();
     return {
-      content: data.content?.[0]?.text || '',
+      content: data.content
+        .filter((block: { type: string }) => block.type === 'text')
+        .map((block: { text: string }) => block.text)
+        .join(''),
       provider: 'anthropic',
       model: config.model,
       usage: data.usage
@@ -330,7 +334,7 @@ class DeltechoCLI {
     console.log(`
 🧠 Deltecho CLI - Cognitive AI Command Line Interface
 
-Usage: npx ts-node bin/deltecho-cli.ts [command] [options]
+Usage: pnpm start:cli [command] [options]
 
 Commands:
   chat                    Interactive chat session
@@ -347,19 +351,19 @@ Environment Variables:
   ANTHROPIC_API_KEY       Anthropic API key
   DEFAULT_PROVIDER        Default provider (openai or anthropic)
   OPENAI_MODEL            OpenAI model (default: gpt-4-turbo-preview)
-  ANTHROPIC_MODEL         Anthropic model (default: claude-3-sonnet-20240229)
+  ANTHROPIC_MODEL         Anthropic model (default: claude-opus-5-6)
 
 Examples:
   # Interactive chat
-  npx ts-node bin/deltecho-cli.ts chat
+  pnpm start:cli chat
 
   # Triadic processing
-  npx ts-node bin/deltecho-cli.ts triadic "Should I accept this job offer?"
+  pnpm start:cli triadic "Should I accept this job offer?"
 
   # Single core processing
-  npx ts-node bin/deltecho-cli.ts cognitive "Analyze the pros and cons of remote work"
-  npx ts-node bin/deltecho-cli.ts affective "How might employees feel about layoffs?"
-  npx ts-node bin/deltecho-cli.ts relevance "What should we prioritize this quarter?"
+  pnpm start:cli cognitive "Analyze the pros and cons of remote work"
+  pnpm start:cli affective "How might employees feel about layoffs?"
+  pnpm start:cli relevance "What should we prioritize this quarter?"
 `);
   }
 

@@ -41,6 +41,18 @@ export function configFromEnv(env: Env = process.env): Partial<OrchestratorConfi
     return Number(value);
   };
 
+  const settings = (name: string): Record<string, string> | undefined => {
+    const value = text(name);
+    if (value === undefined) return undefined;
+    try {
+      return Object.fromEntries(
+        Object.entries(JSON.parse(value) as object).map(([key, setting]) => [key, String(setting)])
+      );
+    } catch {
+      throw new Error(`${name} must be a JSON object`);
+    }
+  };
+
   const tier = text('DEEP_TREE_ECHO_TIER_MODE')?.toUpperCase() as CognitiveTierMode | undefined;
   if (tier && !TIER_MODES.includes(tier)) {
     throw new Error(`DEEP_TREE_ECHO_TIER_MODE must be one of ${TIER_MODES.join(', ')}`);
@@ -82,6 +94,7 @@ export function configFromEnv(env: Env = process.env): Partial<OrchestratorConfi
         password: text('DELTACHAT_PASSWORD'),
         qr: text('DELTACHAT_QR'),
         displayName: text('DELTACHAT_NAME'),
+        settings: settings('DELTACHAT_SETTINGS'),
       },
     },
 

@@ -33,6 +33,7 @@
     "test:eventa": "pnpm --filter @deltecho/eventa test",
     "test:orchestrator": "pnpm --filter deep-tree-echo-orchestrator test",
     "test:e2e": "node --experimental-vm-modules node_modules/jest/bin/jest.js --config=jest.e2e.config.js",
+    "test:live-mail": "tests/live-mail/run.sh",
     "test:e2e:playwright": "pnpm --filter @deltecho/e2e-tests run e2e:cognitive:real && pnpm --filter @deltachat-desktop/e2e-tests run e2e:cognitive:real",
     "test:membrane": "pnpm --filter @deltecho/membrane-transport test",
     "test:glyph": "pnpm --filter @deltecho/gesture-glyph test",
@@ -42,7 +43,8 @@
     "build:nakama": "pnpm --filter dtecho-nakama-airi build",
     "test:nakama": "pnpm --filter dtecho-nakama-airi test",
     "check:nakama": "pnpm --filter dtecho-nakama-airi check",
-    "start:bot": "npx ts-node bin/deltecho-bot.ts",
+    "start:bot": "tsx bin/deltecho-bot.ts",
+    "start:cli": "tsx bin/deltecho-cli.ts",
     "start:orchestrator": "pnpm --filter deep-tree-echo-orchestrator start"
   },
   "pnpm": {
@@ -113,6 +115,7 @@
     "prettier": "^3.7.4",
     "ts-jest": "^29.4.6",
     "ts-node": "^10.9.2",
+    "tsx": "^4.21.0",
     "typescript": "^5.9.3"
   },
   "packageManager": "pnpm@9.6.0+sha512.38dc6fba8dba35b39340b9700112c2fe1e12f10b17134715a4aa98ccf7bb035e76fd981cf0bb384dfa98f8d6af5481c2bef2f4266a24bfa20c34eb7147ce0b5e"
