@@ -47,7 +47,12 @@ export interface CoreSelfConfig {
   apiLlmModel?: string;
   /** API LLM API key */
   apiLlmApiKey?: string;
-  /** Maximum conversation history to maintain */
+  /**
+   * Ask a language model configured elsewhere. Used like the API LLM above, and
+   * suits providers that are not OpenAI-compatible. Must reject on failure.
+   */
+  apiInference?: (messages: ChatMessage[]) => Promise<string>;
+  /** Maximum history to keep per conversation */
   maxConversationHistory: number;
 }
 
@@ -102,6 +107,9 @@ const DEFAULT_CORE_SELF_CONFIG: CoreSelfConfig = {
   maxConversationHistory: 50,
 };
 
+const DEFAULT_CONVERSATION = 'default';
+const REFLECTION_CONVERSATION = 'self-reflection';
+
 // ─── Core Self Engine ──────────────────────────────────────────────────
 
 export class CoreSelfEngine extends EventEmitter {
@@ -111,7 +119,8 @@ export class CoreSelfEngine extends EventEmitter {
   private readout: CognitiveReadout;
   private aar: AARRelation;
   private identity: IdentityMesh;
-  private conversationHistory: ChatMessage[] = [];
+  /** Kept apart so that one correspondent's words never reach another */
+  private conversations: Map<string, ChatMessage[]> = new Map();
   private totalInteractions = 0;
   private running = false;
 
@@ -127,13 +136,17 @@ export class CoreSelfEngine extends EventEmitter {
     this.identity = new IdentityMesh(this.config.identity);
 
     // Wire events
-    this.aar.on('cycle_complete', (state: AARState) => {
-      this.identity.updateReservoirState(Array.from(state.arenaState.slice(0, 32)));
-      this.emit('aar_cycle', state);
-    });
+    this.wireAAR();
 
     this.identity.on('stage_evolved', (evolution: { from: string; to: string }) => {
       this.emit('stage_evolved', evolution);
+    });
+  }
+
+  private wireAAR(): void {
+    this.aar.on('cycle_complete', (state: AARState) => {
+      this.identity.updateReservoirState(Array.from(state.arenaState.slice(0, 32)));
+      this.emit('aar_cycle', state);
     });
   }
 
@@ -161,9 +174,17 @@ export class CoreSelfEngine extends EventEmitter {
   /**
    * Process a user message through the full cognitive pipeline.
    * This is the primary interface for conversation.
+   *
+   * @param conversationId whom this is a conversation with; history is only
+   *        shared between messages that carry the same id
    */
-  async processMessage(userMessage: string, context?: string): Promise<CoreSelfResponse> {
+  async processMessage(
+    userMessage: string,
+    context?: string,
+    conversationId = DEFAULT_CONVERSATION
+  ): Promise<CoreSelfResponse> {
     const startTime = Date.now();
+    const history = this.conversations.get(conversationId) ?? [];
 
     // Step 1: Embed the input for the reservoir
     const inputEmbedding = this.textToEmbedding(userMessage);
@@ -192,47 +213,26 @@ export class CoreSelfEngine extends EventEmitter {
 
     const messages: ChatMessage[] = [
       { role: 'system', content: systemPrompt + cognitiveContext },
-      ...this.conversationHistory.slice(-this.config.maxConversationHistory),
+      ...history,
       { role: 'user', content: userMessage },
     ];
 
-    // Step 4: Generate response (try API first if enabled, fall back to Lucy)
-    let result: InferenceResult;
-    let source: CoreSelfResponse['source'] = 'core-self';
-
-    if (this.config.enableApiAugmentation && this.config.apiLlmBaseUrl) {
-      try {
-        result = await this.apiInference(messages);
-        source = 'api-augmented';
-      } catch {
-        // Fall back to Lucy
-        if (this.lucy.isHealthy()) {
-          result = await this.lucy.chatCompletion(messages);
-          source = 'core-self';
-        } else {
-          // Ultimate fallback: generate from reservoir state
-          result = this.reservoirFallback(userMessage, aarState);
-          source = 'fallback';
-        }
-      }
-    } else if (this.lucy.isHealthy()) {
-      result = await this.lucy.chatCompletion(messages);
-      source = 'core-self';
-    } else {
-      result = this.reservoirFallback(userMessage, aarState);
-      source = 'fallback';
-    }
+    // Step 4: Generate response (configured API first if enabled, then Lucy, then
+    // an honest statement that neither could answer)
+    const { result, source } = await this.infer(messages, userMessage, aarState);
 
     // Step 5: Update conversation history
-    this.conversationHistory.push(
-      { role: 'user', content: userMessage },
-      { role: 'assistant', content: result.content },
-    );
+    history.push({ role: 'user', content: userMessage });
+    if (source !== 'fallback') {
+      history.push({ role: 'assistant', content: result.content });
+    }
+    this.conversations.set(conversationId, history.slice(-this.config.maxConversationHistory));
 
-    // Step 6: Update identity mesh
+    // Step 6: Update identity mesh. Experiences surface in every later system
+    // prompt, so this records that a conversation happened, not what was said.
     this.identity.recordExperience({
       type: 'conversation',
-      content: `User: ${userMessage.slice(0, 100)} → DTE: ${result.content.slice(0, 100)}`,
+      content: `Exchanged messages with someone (${userMessage.length} characters in, ${result.content.length} out)`,
       significance: 0.5,
       emotionalImpact: aarState
         ? { valence: (aarState.coherence - 0.5) * 2, arousal: Math.min(1, aarState.energy) }
@@ -281,7 +281,7 @@ export class CoreSelfEngine extends EventEmitter {
       : 'Take a moment to reflect on your recent experiences. What stands out? What would you do differently?';
 
     this.identity.setCognitiveMode('reflection');
-    const response = await this.processMessage(prompt);
+    const response = await this.processMessage(prompt, undefined, REFLECTION_CONVERSATION);
     this.identity.setCognitiveMode('perception');
 
     // Record as reflection experience (higher significance)
@@ -330,6 +330,57 @@ export class CoreSelfEngine extends EventEmitter {
   }
 
   // ─── API Augmentation ──────────────────────────────────────────────
+
+  /**
+   * Try each available engine in order of preference
+   */
+  private async infer(
+    messages: ChatMessage[],
+    userMessage: string,
+    aarState: AARState | null
+  ): Promise<{ result: InferenceResult; source: CoreSelfResponse['source'] }> {
+    const { apiInference, apiLlmBaseUrl, enableApiAugmentation } = this.config;
+
+    if (enableApiAugmentation && (apiInference || apiLlmBaseUrl)) {
+      try {
+        const result = apiInference
+          ? await this.externalInference(apiInference, messages)
+          : await this.apiInference(messages);
+        return { result, source: 'api-augmented' };
+      } catch (error) {
+        this.emit('inference_error', { engine: 'api', error });
+      }
+    }
+
+    if (this.lucy.isHealthy()) {
+      try {
+        return { result: await this.lucy.chatCompletion(messages), source: 'core-self' };
+      } catch (error) {
+        this.emit('inference_error', { engine: 'lucy', error });
+      }
+    }
+
+    return { result: this.reservoirFallback(userMessage, aarState), source: 'fallback' };
+  }
+
+  private async externalInference(
+    inference: NonNullable<CoreSelfConfig['apiInference']>,
+    messages: ChatMessage[]
+  ): Promise<InferenceResult> {
+    const startTime = Date.now();
+    const content = await inference(messages);
+    if (!content) {
+      throw new Error('The language model returned an empty reply');
+    }
+    return {
+      content,
+      tokensGenerated: 0,
+      tokensPrompt: 0,
+      durationMs: Date.now() - startTime,
+      tokensPerSecond: 0,
+      finishReason: 'stop',
+    };
+  }
 
   private async apiInference(messages: ChatMessage[]): Promise<InferenceResult> {
     if (!this.config.apiLlmBaseUrl) {
@@ -418,7 +469,7 @@ export class CoreSelfEngine extends EventEmitter {
       reservoirEnergy: reservoirState.energy,
       identityStage: this.identity.getStage(),
       identityCoherence: this.identity.getCoherence(),
-      conversationLength: this.conversationHistory.length,
+      conversationLength: [...this.conversations.values()].reduce((n, h) => n + h.length, 0),
       totalInteractions: this.totalInteractions,
     };
   }
@@ -444,10 +495,14 @@ export class CoreSelfEngine extends EventEmitter {
   }
 
   /**
-   * Clear conversation history (but preserve identity and reservoir state)
+   * Clear one conversation, or all of them (but preserve identity and reservoir state)
    */
-  clearConversation(): void {
-    this.conversationHistory = [];
+  clearConversation(conversationId?: string): void {
+    if (conversationId === undefined) {
+      this.conversations.clear();
+    } else {
+      this.conversations.delete(conversationId);
+    }
   }
 
   /**
@@ -456,12 +511,14 @@ export class CoreSelfEngine extends EventEmitter {
   exportFullState(): {
     identity: string;
     reservoir: ReturnType<EchoReservoir['serialize']>;
-    conversationHistory: ChatMessage[];
+    conversations: Record<string, ChatMessage[]>;
   } {
     return {
       identity: this.identity.exportState(),
       reservoir: this.reservoir.serialize(),
-      conversationHistory: [...this.conversationHistory],
+      conversations: Object.fromEntries(
+        [...this.conversations].map(([id, history]) => [id, [...history]])
+      ),
     };
   }
 
@@ -472,12 +529,11 @@ export class CoreSelfEngine extends EventEmitter {
     this.identity.importState(data.identity);
     // Reconstruct reservoir from serialized state
     const restored = EchoReservoir.deserialize(data.reservoir);
-    // Copy state into our reservoir
-    const state = restored.getState();
     // Re-initialize with the same config
     this.reservoir = restored;
     this.aar = new AARRelation(this.reservoir, this.readout);
-    this.conversationHistory = [...data.conversationHistory];
+    this.wireAAR();
+    this.conversations = new Map(Object.entries(data.conversations));
     this.emit('state_imported');
   }
 }

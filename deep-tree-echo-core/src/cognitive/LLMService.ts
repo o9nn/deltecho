@@ -507,6 +507,21 @@ export class LLMService {
   }
 
   /**
+   * Continue a conversation given as role-tagged messages, using the general
+   * function. Unlike generateResponse this rejects on failure, so callers with
+   * another engine to try can tell that no answer was produced.
+   */
+  public async chat(
+    messages: Array<{ role: 'system' | 'user' | 'assistant'; content: string }>
+  ): Promise<string> {
+    const cognitiveFunction = this.getBestAvailableFunction(CognitiveFunctionType.GENERAL);
+    if (!this.isUsable(cognitiveFunction)) {
+      throw new Error('No language model is configured');
+    }
+    return this.runCompletion(cognitiveFunction, messages);
+  }
+
+  /**
    * Run one completion, letting failures propagate. Methods that interpret the
    * reply use this directly so that an apology is never parsed as an answer.
    */
@@ -529,6 +544,13 @@ export class LLMService {
       { role: 'user', content: input, images },
     ];
 
+    return this.runCompletion(cognitiveFunction, messages);
+  }
+
+  private async runCompletion(
+    cognitiveFunction: CognitiveFunction,
+    messages: ChatMessage[]
+  ): Promise<string> {
     const result = await this.callLLMAPI(cognitiveFunction.config, messages);
 
     cognitiveFunction.usage.lastUsed = Date.now();

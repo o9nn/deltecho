@@ -39,9 +39,11 @@ export class RAGMemoryStore {
   private memories: Memory[] = [];
   private reflections: ReflectionMemory[] = [];
   private enabled: boolean = false;
+  private enabledExplicitly: boolean = false;
   private storage: MemoryStorage;
   private memoryLimit: number;
   private reflectionLimit: number;
+  private loaded: Promise<void>;
 
   constructor(
     storage?: MemoryStorage,
@@ -50,13 +52,22 @@ export class RAGMemoryStore {
     this.storage = storage || new InMemoryStorage();
     this.memoryLimit = options?.memoryLimit || DEFAULT_MEMORY_LIMIT;
     this.reflectionLimit = options?.reflectionLimit || DEFAULT_REFLECTION_LIMIT;
-    this.loadMemories();
+    this.loaded = this.loadMemories();
+  }
+
+  /**
+   * Wait until previously stored memories have been loaded
+   */
+  public async ready(): Promise<void> {
+    await this.loaded;
   }
 
   /**
    * Enable or disable the memory storage
    */
   public setEnabled(enabled: boolean): void {
+    // An explicit choice outranks the stored one, which may still be loading
+    this.enabledExplicitly = true;
     this.enabled = enabled;
     log.info(`Memory system ${enabled ? 'enabled' : 'disabled'}`);
   }
@@ -99,7 +110,9 @@ export class RAGMemoryStore {
 
       // Load memory enabled setting
       const enabledData = await this.storage.load('deepTreeEchoBotMemoryEnabled');
-      this.enabled = enabledData === 'true';
+      if (!this.enabledExplicitly) {
+        this.enabled = enabledData === 'true';
+      }
     } catch (error) {
       log.error('Failed to load memories:', error);
       this.memories = [];
@@ -113,12 +126,12 @@ export class RAGMemoryStore {
   private async saveMemories(): Promise<void> {
     try {
       // Save conversation memories - limit to configured max to prevent excessive storage
-      const trimmedMemories = this.memories.slice(-this.memoryLimit);
-      await this.storage.save('deepTreeEchoBotMemories', JSON.stringify(trimmedMemories));
+      this.memories = this.memories.slice(-this.memoryLimit);
+      await this.storage.save('deepTreeEchoBotMemories', JSON.stringify(this.memories));
 
       // Save reflection memories - limit to configured max
-      const trimmedReflections = this.reflections.slice(-this.reflectionLimit);
-      await this.storage.save('deepTreeEchoBotReflections', JSON.stringify(trimmedReflections));
+      this.reflections = this.reflections.slice(-this.reflectionLimit);
+      await this.storage.save('deepTreeEchoBotReflections', JSON.stringify(this.reflections));
 
       log.info('Saved memories to persistent storage');
     } catch (error) {
@@ -130,6 +143,7 @@ export class RAGMemoryStore {
    * Store a new memory
    */
   public async storeMemory(memory: Omit<Memory, 'id' | 'timestamp' | 'embedding'>): Promise<void> {
+    await this.loaded;
     if (!this.enabled) return;
 
     try {
@@ -157,6 +171,7 @@ export class RAGMemoryStore {
     type: 'periodic' | 'focused' = 'periodic',
     aspect?: string
   ): Promise<void> {
+    await this.loaded;
     if (!this.enabled) return;
 
     try {
@@ -187,10 +202,14 @@ export class RAGMemoryStore {
   }
 
   /**
-   * Retrieve recent memories across all chats, ordered by timestamp
+   * Retrieve recent memories, newest first
+   *
+   * Pass a chatId whenever the result can reach a person or a prompt: without
+   * one, memories from every chat are mixed together.
    */
-  public retrieveRecentMemories(count: number = 10): string[] {
+  public retrieveRecentMemories(count: number = 10, chatId?: number): string[] {
     return this.memories
+      .filter((mem) => chatId === undefined || mem.chatId === chatId)
       .sort((a, b) => b.timestamp - a.timestamp)
       .slice(0, count)
       .map((mem) => `[${new Date(mem.timestamp).toLocaleString()}] ${mem.sender}: ${mem.text}`);
@@ -200,7 +219,7 @@ export class RAGMemoryStore {
    * Retrieve recent reflections, ordered by timestamp
    */
   public getRecentReflections(count: number = 5): ReflectionMemory[] {
-    return this.reflections.sort((a, b) => b.timestamp - a.timestamp).slice(0, count);
+    return [...this.reflections].sort((a, b) => b.timestamp - a.timestamp).slice(0, count);
   }
 
   /**
@@ -224,8 +243,10 @@ export class RAGMemoryStore {
   /**
    * Search memories using TF-IDF based semantic search
    * Ranks results by relevance score combining term frequency and recency
+   *
+   * @param chatId limit the search to one chat
    */
-  public searchMemories(query: string, limit: number = 5): Memory[] {
+  public searchMemories(query: string, limit: number = 5, chatId?: number): Memory[] {
     if (this.memories.length === 0) return [];
 
     // Tokenize query
@@ -236,7 +257,10 @@ export class RAGMemoryStore {
     const idfScores = this.calculateIDF();
 
     // Score each memory
-    const scoredMemories = this.memories.map((memory) => {
+    const searchable = this.memories.filter(
+      (memory) => chatId === undefined || memory.chatId === chatId
+    );
+    const scoredMemories = searchable.map((memory) => {
       const memoryTokens = this.tokenize(memory.text);
       const tfidfScore = this.calculateTFIDF(queryTokens, memoryTokens, idfScores);
 

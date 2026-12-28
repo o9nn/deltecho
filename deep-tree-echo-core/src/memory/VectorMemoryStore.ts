@@ -175,8 +175,9 @@ export class VectorMemoryStore {
   /**
    * Retrieve recent memories as formatted strings
    */
-  public retrieveRecentMemories(count: number = 10): string[] {
+  public retrieveRecentMemories(count: number = 10, chatId?: number): string[] {
     return this.memories
+      .filter((mem) => chatId === undefined || mem.chatId === chatId)
       .sort((a, b) => b.timestamp - a.timestamp)
       .slice(0, count)
       .map((mem) => `[${new Date(mem.timestamp).toLocaleString()}] ${mem.sender}: ${mem.text}`);
@@ -195,7 +196,7 @@ export class VectorMemoryStore {
    * Get recent reflections
    */
   public getRecentReflections(count: number = 5): ReflectionMemory[] {
-    return this.reflections.sort((a, b) => b.timestamp - a.timestamp).slice(0, count);
+    return [...this.reflections].sort((a, b) => b.timestamp - a.timestamp).slice(0, count);
   }
 
   /**
@@ -232,15 +233,23 @@ export class VectorMemoryStore {
    * This is the core autonomy upgrade — real cosine similarity over
    * dense vector embeddings instead of TF-IDF keyword matching.
    */
-  public async searchMemories(query: string, limit: number = 5): Promise<Memory[]> {
-    const results = await this.searchMemoriesWithScores(query, limit);
+  public async searchMemories(
+    query: string,
+    limit: number = 5,
+    chatId?: number
+  ): Promise<Memory[]> {
+    const results = await this.searchMemoriesWithScores(query, limit, chatId);
     return results.map(r => r.memory);
   }
 
   /**
    * Semantic search with similarity scores
    */
-  public async searchMemoriesWithScores(query: string, limit: number = 5): Promise<VectorSearchResult[]> {
+  public async searchMemoriesWithScores(
+    query: string,
+    limit: number = 5,
+    chatId?: number
+  ): Promise<VectorSearchResult[]> {
     if (this.memories.length === 0) return [];
 
     // Embed the query
@@ -250,6 +259,7 @@ export class VectorMemoryStore {
     const scored: VectorSearchResult[] = [];
 
     for (const memory of this.memories) {
+      if (chatId !== undefined && memory.chatId !== chatId) continue;
       const memoryEmbedding = this.vectorIndex.get(memory.id) || memory.embedding || [];
 
       if (memoryEmbedding.length === 0) continue;

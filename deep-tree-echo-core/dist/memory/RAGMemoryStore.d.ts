@@ -29,13 +29,19 @@ export declare class RAGMemoryStore {
     private memories;
     private reflections;
     private enabled;
+    private enabledExplicitly;
     private storage;
     private memoryLimit;
     private reflectionLimit;
+    private loaded;
     constructor(storage?: MemoryStorage, options?: {
         memoryLimit?: number;
         reflectionLimit?: number;
     });
+    /**
+     * Wait until previously stored memories have been loaded
+     */
+    ready(): Promise<void>;
     /**
      * Enable or disable the memory storage
      */
@@ -65,9 +71,12 @@ export declare class RAGMemoryStore {
      */
     getMemoriesByChat(chatId: number): Memory[];
     /**
-     * Retrieve recent memories across all chats, ordered by timestamp
+     * Retrieve recent memories, newest first
+     *
+     * Pass a chatId whenever the result can reach a person or a prompt: without
+     * one, memories from every chat are mixed together.
      */
-    retrieveRecentMemories(count?: number): string[];
+    retrieveRecentMemories(count?: number, chatId?: number): string[];
     /**
      * Retrieve recent reflections, ordered by timestamp
      */
@@ -83,8 +92,10 @@ export declare class RAGMemoryStore {
     /**
      * Search memories using TF-IDF based semantic search
      * Ranks results by relevance score combining term frequency and recency
+     *
+     * @param chatId limit the search to one chat
      */
-    searchMemories(query: string, limit?: number): Memory[];
+    searchMemories(query: string, limit?: number, chatId?: number): Memory[];
     /**
      * Tokenize text into normalized words
      */
