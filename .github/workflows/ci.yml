@@ -394,7 +394,7 @@ jobs:
   live-mail:
     name: Live conversations
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 40
     permissions:
       contents: read
     steps:
@@ -430,6 +430,11 @@ jobs:
       - name: The daemon
         run: sudo env "PATH=$PATH" tests/live-mail/run.sh
 
+      - name: The daemon in Docker
+        run: |
+          docker build -t deltecho .
+          sudo env "PATH=$PATH" tests/live-mail/run.sh conversation deltecho
+
       - name: The desktop apps in a browser
         run: |
           for app in deltecho2 delta-echo-desk; do
@@ -441,6 +446,13 @@ jobs:
         run: |
           for app in deltecho2 delta-echo-desk; do
             sudo env "PATH=$PATH" xvfb-run -a tests/live-mail/run.sh desktop "$app" electron
+          done
+
+      - name: The desktop apps as they are packaged
+        run: |
+          for app in deltecho2 delta-echo-desk; do
+            pnpm pack:desktop "$app" --linux --dir
+            sudo env "PATH=$PATH" xvfb-run -a tests/live-mail/run.sh desktop "$app" packaged
           done
 
   # ============================================

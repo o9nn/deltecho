@@ -2,6 +2,7 @@
 # Runs a test against a throwaway mail server on localhost.
 #
 #   run.sh                              Deep Tree Echo as a daemon
+#   run.sh conversation deltecho        the same in a Docker image of that name
 #   run.sh desktop deltecho2            Deep Tree Echo inside a desktop app
 #   run.sh desktop deltecho2 electron   (also with delta-echo-desk)
 #   run.sh desktop deltecho2 packaged   (after pnpm pack:desktop, see there)

@@ -14,7 +14,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `tests/live-mail`: people talk to Deep Tree Echo over a real mail server, as a daemon and inside each desktop app (browser and Electron)
 - `.env.example` documents every setting of the daemon, which now reads `.env`. A single `Dockerfile` and `docker-compose.yml` in the root replace the four that differed
 - The reasoning kernel is implemented: AtomSpace, pattern matching with variables, PLN, MOSES, OpenPsi, attention allocation and multi-node coordination
-- Settings for the model of the desktop bot
+- Settings for the model of the desktop bot, and working `/search` and `/screenshot` commands
+- `pnpm pack:desktop` makes installers of the desktop apps, which releases now contain
 
 #### Desktop Full-Feature Port (from deltecho-chat & delovecho)
 
@@ -45,11 +46,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `packages/inferno-kernel` in deltecho2 is now an alias of `@deltecho/reasoning`
 - The orchestrator's second, unused daemon
+- The compiled files of `delta-echo-desk`, which put an outdated app in place on every checkout
+- Releases for 32-bit Windows
 
 ### Security
 
 - What one person says to the bot no longer reaches others through shared histories, memories or cached replies
-- Dependencies: 284 known vulnerabilities down to 110. The rest need new major versions, mostly of build tools
+- Dependencies: 284 known vulnerabilities down to 63, almost all in build tools. Electron 41 replaces 39
 - Escaped user-supplied search queries before RegExp construction in DeepTreeEchoChatManager (regex injection/ReDoS)
 - Rejected shell metacharacters in AgentToolExecutor's command allowlist (prefix-anchored patterns were bypassable via command chaining)
 - Replaced Math.random()-based identifier generation with crypto.randomUUID() across AICompanionHub, connectors, and proactive messaging
@@ -64,6 +67,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The daemon did not start, receive messages, or remember across restarts
 - The desktop bot could not be turned on, reach a model, or save its settings in the browser edition
 - `delta-echo-desk` was packaged with an outdated frontend
+- Webhooks: signatures were checked on a rewritten body, and several allowed origins did not work
 - Saved AI companions were restored in an endless loop
 - The examples and the LLM API reference described an API that did not exist
 - Deflaked ConversationTrainingGenerator: output dir is re-created at write time so concurrent test cleanup can't race createWriteStream into ENOENT

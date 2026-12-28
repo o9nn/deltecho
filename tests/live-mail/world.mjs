@@ -84,6 +84,21 @@ export async function startCore(accounts) {
   return dc;
 }
 
+/** The app has no sign-in for a mail server without encryption, so do it here */
+export async function createBotAccount(accounts) {
+  const dc = await startCore(accounts);
+  const account = await dc.rpc.addAccount();
+  await dc.rpc.batchSetConfig(account, {
+    addr: bot,
+    mail_pw: 'test',
+    displayname: 'Deep Tree Echo',
+    bot: '1',
+    ...mailServer,
+  });
+  await dc.rpc.configure(account);
+  dc.close();
+}
+
 export async function startPerson(name) {
   const dc = await startCore(join(dir, name));
   cleanups.push(() => dc.close());

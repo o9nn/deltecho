@@ -14,15 +14,13 @@ import http from 'node:http';
 import { createRequire } from 'node:module';
 import { join, relative } from 'node:path';
 import {
-  bot,
   check,
   cleanups,
   dir,
   isAnswerTo,
-  mailServer,
   root,
   runTest,
-  startCore,
+  createBotAccount,
   startModel,
   startPerson,
   waitFor,
@@ -35,21 +33,6 @@ const { chromium, _electron } = createRequire(join(root, app, 'packages/e2e-test
 const PAGE_ADDRESS = '127.0.0.2';
 const WEB_PORT = '3198';
 const WEB_PASSWORD = 'test';
-
-/** The app has no sign-in for a mail server without encryption, so do it here */
-async function createAccount(accounts) {
-  const dc = await startCore(accounts);
-  const account = await dc.rpc.addAccount();
-  await dc.rpc.batchSetConfig(account, {
-    addr: bot,
-    mail_pw: 'test',
-    displayname: 'Deep Tree Echo',
-    bot: '1',
-    ...mailServer,
-  });
-  await dc.rpc.configure(account);
-  dc.close();
-}
 
 async function startServer(accounts) {
   const dist = join(root, app, 'packages/target-browser/dist');
@@ -134,7 +117,7 @@ async function openElectron() {
 }
 
 await runTest(async () => {
-  await createAccount(join(dir, 'accounts'));
+  await createBotAccount(join(dir, 'accounts'));
   const modelUrl = await startModel();
   const page = await (edition === 'browser' ? openBrowser() : openElectron());
 

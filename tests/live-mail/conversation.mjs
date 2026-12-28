@@ -4,9 +4,10 @@
  * Starts the daemon as it would run in production, plus a separate Delta Chat
  * core for each person, and checks what arrives.
  *
- * Run it with tests/live-mail/run.sh, which provides the mail server.
+ * Run it with tests/live-mail/run.sh, which provides the mail server. The name of
+ * a Docker image makes that the daemon: `run.sh conversation deltecho`.
  */
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import {
   bot,
@@ -16,32 +17,42 @@ import {
   isAnswerTo,
   mailServer,
   root,
+  run,
   runTest,
   startModel,
   startPerson,
   waitFor,
 } from './world.mjs';
 
+const image = process.argv[2];
+const volume = `dte-live-${run}`;
+if (image) cleanups.push(() => spawnSync('docker', ['volume', 'rm', volume]));
+
 async function startDaemon(modelUrl) {
-  const daemon = spawn(
-    process.execPath,
-    [join(root, 'deep-tree-echo-orchestrator/dist/bin/daemon.js')],
-    {
-      env: {
-        PATH: process.env.PATH,
-        HOME: dir,
-        NO_COLOR: 'true',
-        DEEP_TREE_ECHO_STATE_DIR: join(dir, 'state'),
-        DEEP_TREE_ECHO_LLM_ENDPOINT: modelUrl,
-        DEEP_TREE_ECHO_MILTER_SOCKET: join(dir, 'milter.sock'),
-        IPC_SOCKET_PATH: join(dir, 'ipc.sock'),
-        WEBHOOK_PORT: '3199',
-        DELTACHAT_EMAIL: bot,
-        DELTACHAT_PASSWORD: 'test',
-        DELTACHAT_SETTINGS: JSON.stringify(mailServer),
-      },
-    }
-  );
+  const settings = {
+    NO_COLOR: 'true',
+    DEEP_TREE_ECHO_LLM_ENDPOINT: modelUrl,
+    WEBHOOK_PORT: '3199',
+    DELTACHAT_EMAIL: bot,
+    DELTACHAT_PASSWORD: 'test',
+    DELTACHAT_SETTINGS: JSON.stringify(mailServer),
+  };
+  const daemon = image
+    ? spawn('docker', [
+        ...['run', '--rm', '--network', 'host', '-v', `${volume}:/state`],
+        ...Object.entries(settings).flatMap(([name, value]) => ['-e', `${name}=${value}`]),
+        image,
+      ])
+    : spawn(process.execPath, [join(root, 'deep-tree-echo-orchestrator/dist/bin/daemon.js')], {
+        env: {
+          ...settings,
+          PATH: process.env.PATH,
+          HOME: dir,
+          DEEP_TREE_ECHO_STATE_DIR: join(dir, 'state'),
+          DEEP_TREE_ECHO_MILTER_SOCKET: join(dir, 'milter.sock'),
+          IPC_SOCKET_PATH: join(dir, 'ipc.sock'),
+        },
+      });
   let log = '';
   daemon.stdout.on('data', (data) => (log += data));
   daemon.stderr.on('data', (data) => (log += data));

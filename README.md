@@ -147,6 +147,10 @@ Then open _Settings → Deep Tree Echo Bot_, turn it on, and enter an API key an
 
 The apps can only reach `api.openai.com`, `api.anthropic.com` and servers on your own computer. This limit protects your messages, see `connect-src` in `packages/frontend/static/main.html` of each app for how to add a provider.
 
+To make installers, run `pnpm build` and then `pnpm pack:desktop deltecho2` or `pnpm pack:desktop delta-echo-desk`. They end up in `packages/target-electron/dist` of the app.
+
+With _Enable Web Automation_, people can use `/search` (needs a model from OpenAI or Anthropic) and `/screenshot` (in the Electron app; only pages on the public internet).
+
 ### On the command line
 
 ```bash
@@ -159,6 +163,7 @@ pnpm start:bot          # a Claude bot for Delta Chat with tools, see bin/deltec
 ```bash
 pnpm test               # every package
 pnpm check              # types
+pnpm lint               # fails on errors, and on more warnings than there were
 pnpm test:e2e           # across packages
 pnpm test:e2e:playwright
 sudo pnpm test:live-mail                      # a conversation over a real mail server
