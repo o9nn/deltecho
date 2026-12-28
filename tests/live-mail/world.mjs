@@ -45,8 +45,14 @@ export async function waitFor(what, probe, timeout = 60_000) {
   throw new Error(`Timed out waiting for ${what}`);
 }
 
-/** A model that replies with the user messages it was shown */
+/**
+ * A model that replies with the user messages it was shown.
+ *
+ * Set LIVE_MODEL_URL to ask a real one instead, at an OpenAI-compatible
+ * chat completions address that needs no key.
+ */
 export async function startModel() {
+  if (process.env.LIVE_MODEL_URL) return process.env.LIVE_MODEL_URL;
   const server = http.createServer((request, response) => {
     // The desktop apps ask from a browser window
     response.setHeader('Access-Control-Allow-Origin', '*');
@@ -103,6 +109,13 @@ export async function startPerson(name) {
       }
     });
   };
+}
+
+/** Whether a reply is what the model made of a text, and not an apology */
+export function isAnswerTo(reply, text) {
+  if (!process.env.LIVE_MODEL_URL) return reply.includes(text);
+  console.log(`      "${text}" - "${reply.replace(/\s+/g, ' ')}"`);
+  return reply.trim() !== '' && !/API|error|language model|not configured/i.test(reply);
 }
 
 /** Runs a test and cleans up after it, whether it passed or not */

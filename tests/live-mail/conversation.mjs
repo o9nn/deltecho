@@ -13,6 +13,7 @@ import {
   check,
   cleanups,
   dir,
+  isAnswerTo,
   mailServer,
   root,
   runTest,
@@ -68,15 +69,15 @@ await runTest(async () => {
 
   const ada = await startPerson('ada');
   const first = await ada('My cat is called Turing');
-  check(first.text.includes('My cat is called Turing'), 'Ada gets a reply from the model');
+  check(isAnswerTo(first.text, 'My cat is called Turing'), 'Ada gets a reply from the model');
   check(first.isBot, 'the reply is marked as automatic');
 
-  const second = await ada('What did I just tell you?');
+  const second = await ada('What is my cat called?');
   check(second.text.includes('Turing'), 'the model is shown what Ada said before');
   check(second.showPadlock, 'the reply is end-to-end encrypted');
 
   const bob = await startPerson('bob');
-  const other = await bob('What do you know about cats?');
+  const other = await bob('What is my cat called?');
   check(!other.text.includes('Turing'), 'Bob does not learn what Ada said');
 
   const help = await ada('/help');
@@ -86,7 +87,7 @@ await runTest(async () => {
 
   console.log('After a restart');
   daemon = await startDaemon(modelUrl);
-  const third = await ada('Do you remember?');
+  const third = await ada('Remind me, what is the name of my cat?');
   check(third.text.includes('Turing'), 'the conversation continues');
   check(!daemon.log().includes(' ERROR '), 'nothing was logged as an error');
 });

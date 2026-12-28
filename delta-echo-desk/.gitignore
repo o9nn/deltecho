@@ -1,1 +1,8 @@
 node_modules
+
+# Built by `pnpm build`
+packages/frontend/html-dist
+packages/target-browser/dist
+packages/target-electron/bundle_out
+packages/target-electron/html-dist
+packages/target-tauri/html-dist
