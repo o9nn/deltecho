@@ -134,28 +134,105 @@ export interface ExpressionTickResult {
 // ═══════════════════════════════════════════════════════════════════════
 
 export const DTE_ATLAS_REGIONS: Record<string, AtlasRegion> = {
-  hair_main:     { name: 'hair_main', x: 0, y: 0, width: 600, height: 500,
-    description: 'Primary hair strands — silver-white to mint gradient', semanticRole: 'hair' },
-  hair_bangs:    { name: 'hair_bangs', x: 0, y: 500, width: 400, height: 300,
-    description: 'Bangs and front hair pieces', semanticRole: 'hair' },
-  hair_back:     { name: 'hair_back', x: 600, y: 0, width: 400, height: 400,
-    description: 'Back hair and flowing strands', semanticRole: 'hair' },
-  body_torso:    { name: 'body_torso', x: 512, y: 1024, width: 1024, height: 600,
-    description: 'Torso with clothing — black tank top', semanticRole: 'clothing' },
-  body_arms:     { name: 'body_arms', x: 400, y: 200, width: 600, height: 400,
-    description: 'Arms and hands', semanticRole: 'skin' },
-  body_legs:     { name: 'body_legs', x: 0, y: 600, width: 500, height: 400,
-    description: 'Legs and feet', semanticRole: 'skin' },
-  mushroom_env:  { name: 'mushroom_env', x: 1024, y: 0, width: 1024, height: 1024,
-    description: 'Bioluminescent mushroom environment', semanticRole: 'environment' },
-  shoulder_pads: { name: 'shoulder_pads', x: 512, y: 1024, width: 1024, height: 512,
-    description: 'Amber neural-tree shoulder pads', semanticRole: 'accessory' },
-  choker:        { name: 'choker', x: 768, y: 1024, width: 512, height: 200,
-    description: 'Purple LED cyberpunk choker', semanticRole: 'accessory' },
-  face_decals:   { name: 'face_decals', x: 1400, y: 1600, width: 648, height: 448,
-    description: 'Holographic hearts, diamonds, hexagons', semanticRole: 'accessory' },
-  decorations:   { name: 'decorations', x: 0, y: 1600, width: 600, height: 448,
-    description: 'Small decorative elements and accessories', semanticRole: 'accessory' },
+  hair_main: {
+    name: 'hair_main',
+    x: 0,
+    y: 0,
+    width: 600,
+    height: 500,
+    description: 'Primary hair strands — silver-white to mint gradient',
+    semanticRole: 'hair',
+  },
+  hair_bangs: {
+    name: 'hair_bangs',
+    x: 0,
+    y: 500,
+    width: 400,
+    height: 300,
+    description: 'Bangs and front hair pieces',
+    semanticRole: 'hair',
+  },
+  hair_back: {
+    name: 'hair_back',
+    x: 600,
+    y: 0,
+    width: 400,
+    height: 400,
+    description: 'Back hair and flowing strands',
+    semanticRole: 'hair',
+  },
+  body_torso: {
+    name: 'body_torso',
+    x: 512,
+    y: 1024,
+    width: 1024,
+    height: 600,
+    description: 'Torso with clothing — black tank top',
+    semanticRole: 'clothing',
+  },
+  body_arms: {
+    name: 'body_arms',
+    x: 400,
+    y: 200,
+    width: 600,
+    height: 400,
+    description: 'Arms and hands',
+    semanticRole: 'skin',
+  },
+  body_legs: {
+    name: 'body_legs',
+    x: 0,
+    y: 600,
+    width: 500,
+    height: 400,
+    description: 'Legs and feet',
+    semanticRole: 'skin',
+  },
+  mushroom_env: {
+    name: 'mushroom_env',
+    x: 1024,
+    y: 0,
+    width: 1024,
+    height: 1024,
+    description: 'Bioluminescent mushroom environment',
+    semanticRole: 'environment',
+  },
+  shoulder_pads: {
+    name: 'shoulder_pads',
+    x: 512,
+    y: 1024,
+    width: 1024,
+    height: 512,
+    description: 'Amber neural-tree shoulder pads',
+    semanticRole: 'accessory',
+  },
+  choker: {
+    name: 'choker',
+    x: 768,
+    y: 1024,
+    width: 512,
+    height: 200,
+    description: 'Purple LED cyberpunk choker',
+    semanticRole: 'accessory',
+  },
+  face_decals: {
+    name: 'face_decals',
+    x: 1400,
+    y: 1600,
+    width: 648,
+    height: 448,
+    description: 'Holographic hearts, diamonds, hexagons',
+    semanticRole: 'accessory',
+  },
+  decorations: {
+    name: 'decorations',
+    x: 0,
+    y: 1600,
+    width: 600,
+    height: 448,
+    description: 'Small decorative elements and accessories',
+    semanticRole: 'accessory',
+  },
 };
 
 // ═══════════════════════════════════════════════════════════════════════
@@ -163,46 +240,106 @@ export const DTE_ATLAS_REGIONS: Record<string, AtlasRegion> = {
 // ═══════════════════════════════════════════════════════════════════════
 
 export const DTE_ART_MESHES: ArtMeshDefinition[] = [
-  { id: 'ArtMesh_Headphone_L', name: 'Headphone Left (Mushroom)',
-    parentDeformer: 'D_HEAD', textureRegion: 'mushroom_env', zOrder: 550,
-    blendMode: 'Normal', opacity: 1.0,
-    description: 'Bioluminescent mushroom-cap headphone, left ear' },
-  { id: 'ArtMesh_Headphone_Glow', name: 'Headphone Glow Layer',
-    parentDeformer: 'D_HEAD', textureRegion: 'mushroom_env', zOrder: 551,
-    blendMode: 'Additive', opacity: 0.7,
-    description: 'Additive glow for headphone. Controlled by ParamExtra01' },
-  { id: 'ArtMesh_FaceDecal_Diamond', name: 'Face Decal — Holographic Diamond',
-    parentDeformer: 'D_HEAD', textureRegion: 'face_decals', zOrder: 500,
-    blendMode: 'Normal', opacity: 1.0,
-    description: 'Blue holographic diamond on left cheek' },
-  { id: 'ArtMesh_FaceDecal_Hearts', name: 'Face Decal — Pink Hearts',
-    parentDeformer: 'D_HEAD', textureRegion: 'face_decals', zOrder: 501,
-    blendMode: 'Normal', opacity: 1.0,
-    description: 'Pink-magenta hearts scattered around diamond' },
-  { id: 'ArtMesh_FaceDecal_Particles', name: 'Face Decal — Cyan Sparkle',
-    parentDeformer: 'D_HEAD', textureRegion: 'face_decals', zOrder: 502,
-    blendMode: 'Additive', opacity: 0.6,
-    description: 'Cyan sparkle particles. Controlled by ParamExtra03' },
-  { id: 'ArtMesh_Choker_Body', name: 'Cyberpunk Choker — Body',
-    parentDeformer: 'D_NECK', textureRegion: 'choker', zOrder: 400,
-    blendMode: 'Normal', opacity: 1.0,
-    description: 'Dark metal collar band' },
-  { id: 'ArtMesh_Choker_LED', name: 'Cyberpunk Choker — LED',
-    parentDeformer: 'D_NECK', textureRegion: 'choker', zOrder: 401,
-    blendMode: 'Additive', opacity: 0.8,
-    description: 'Purple-violet LED glow. Controlled by ParamExtra02' },
-  { id: 'ArtMesh_ShoulderPad_L', name: 'Neural-Tree Shoulder Pad Left',
-    parentDeformer: 'D_BODY', textureRegion: 'shoulder_pads', zOrder: 350,
-    blendMode: 'Normal', opacity: 1.0,
-    description: 'Amber neural-tree shoulder pad, left side' },
-  { id: 'ArtMesh_ShoulderPad_R', name: 'Neural-Tree Shoulder Pad Right',
-    parentDeformer: 'D_BODY', textureRegion: 'shoulder_pads', zOrder: 351,
-    blendMode: 'Normal', opacity: 1.0,
-    description: 'Amber neural-tree shoulder pad, right side' },
-  { id: 'ArtMesh_ShoulderPad_Glow', name: 'Shoulder Pad Glow Layer',
-    parentDeformer: 'D_BODY', textureRegion: 'shoulder_pads', zOrder: 352,
-    blendMode: 'Additive', opacity: 0.5,
-    description: 'Additive glow for shoulder pads. Controlled by ParamExtra01' },
+  {
+    id: 'ArtMesh_Headphone_L',
+    name: 'Headphone Left (Mushroom)',
+    parentDeformer: 'D_HEAD',
+    textureRegion: 'mushroom_env',
+    zOrder: 550,
+    blendMode: 'Normal',
+    opacity: 1.0,
+    description: 'Bioluminescent mushroom-cap headphone, left ear',
+  },
+  {
+    id: 'ArtMesh_Headphone_Glow',
+    name: 'Headphone Glow Layer',
+    parentDeformer: 'D_HEAD',
+    textureRegion: 'mushroom_env',
+    zOrder: 551,
+    blendMode: 'Additive',
+    opacity: 0.7,
+    description: 'Additive glow for headphone. Controlled by ParamExtra01',
+  },
+  {
+    id: 'ArtMesh_FaceDecal_Diamond',
+    name: 'Face Decal — Holographic Diamond',
+    parentDeformer: 'D_HEAD',
+    textureRegion: 'face_decals',
+    zOrder: 500,
+    blendMode: 'Normal',
+    opacity: 1.0,
+    description: 'Blue holographic diamond on left cheek',
+  },
+  {
+    id: 'ArtMesh_FaceDecal_Hearts',
+    name: 'Face Decal — Pink Hearts',
+    parentDeformer: 'D_HEAD',
+    textureRegion: 'face_decals',
+    zOrder: 501,
+    blendMode: 'Normal',
+    opacity: 1.0,
+    description: 'Pink-magenta hearts scattered around diamond',
+  },
+  {
+    id: 'ArtMesh_FaceDecal_Particles',
+    name: 'Face Decal — Cyan Sparkle',
+    parentDeformer: 'D_HEAD',
+    textureRegion: 'face_decals',
+    zOrder: 502,
+    blendMode: 'Additive',
+    opacity: 0.6,
+    description: 'Cyan sparkle particles. Controlled by ParamExtra03',
+  },
+  {
+    id: 'ArtMesh_Choker_Body',
+    name: 'Cyberpunk Choker — Body',
+    parentDeformer: 'D_NECK',
+    textureRegion: 'choker',
+    zOrder: 400,
+    blendMode: 'Normal',
+    opacity: 1.0,
+    description: 'Dark metal collar band',
+  },
+  {
+    id: 'ArtMesh_Choker_LED',
+    name: 'Cyberpunk Choker — LED',
+    parentDeformer: 'D_NECK',
+    textureRegion: 'choker',
+    zOrder: 401,
+    blendMode: 'Additive',
+    opacity: 0.8,
+    description: 'Purple-violet LED glow. Controlled by ParamExtra02',
+  },
+  {
+    id: 'ArtMesh_ShoulderPad_L',
+    name: 'Neural-Tree Shoulder Pad Left',
+    parentDeformer: 'D_BODY',
+    textureRegion: 'shoulder_pads',
+    zOrder: 350,
+    blendMode: 'Normal',
+    opacity: 1.0,
+    description: 'Amber neural-tree shoulder pad, left side',
+  },
+  {
+    id: 'ArtMesh_ShoulderPad_R',
+    name: 'Neural-Tree Shoulder Pad Right',
+    parentDeformer: 'D_BODY',
+    textureRegion: 'shoulder_pads',
+    zOrder: 351,
+    blendMode: 'Normal',
+    opacity: 1.0,
+    description: 'Amber neural-tree shoulder pad, right side',
+  },
+  {
+    id: 'ArtMesh_ShoulderPad_Glow',
+    name: 'Shoulder Pad Glow Layer',
+    parentDeformer: 'D_BODY',
+    textureRegion: 'shoulder_pads',
+    zOrder: 352,
+    blendMode: 'Additive',
+    opacity: 0.5,
+    description: 'Additive glow for shoulder pads. Controlled by ParamExtra01',
+  },
 ];
 
 // ═══════════════════════════════════════════════════════════════════════
@@ -210,26 +347,46 @@ export const DTE_ART_MESHES: ArtMeshDefinition[] = [
 // ═══════════════════════════════════════════════════════════════════════
 
 export const DTE_PARAM_EXTENSIONS: CubismParameterExtension[] = [
-  { id: 'ParamExtra01', name: 'Glow Intensity',
-    minValue: 0.0, maxValue: 1.0, defaultValue: 0.3,
+  {
+    id: 'ParamExtra01',
+    name: 'Glow Intensity',
+    minValue: 0.0,
+    maxValue: 1.0,
+    defaultValue: 0.3,
     description: 'Controls opacity of bioluminescent glow layers',
     controlledMeshes: ['ArtMesh_Headphone_Glow', 'ArtMesh_ShoulderPad_Glow'],
-    endocrineDriver: 'dopamine_tonic' },
-  { id: 'ParamExtra02', name: 'LED Pulse',
-    minValue: 0.0, maxValue: 1.0, defaultValue: 0.5,
+    endocrineDriver: 'dopamine_tonic',
+  },
+  {
+    id: 'ParamExtra02',
+    name: 'LED Pulse',
+    minValue: 0.0,
+    maxValue: 1.0,
+    defaultValue: 0.5,
     description: 'Controls choker LED intensity and color cycle',
     controlledMeshes: ['ArtMesh_Choker_LED'],
-    endocrineDriver: 'norepinephrine' },
-  { id: 'ParamExtra03', name: 'Particle Sparkle',
-    minValue: 0.0, maxValue: 1.0, defaultValue: 0.4,
+    endocrineDriver: 'norepinephrine',
+  },
+  {
+    id: 'ParamExtra03',
+    name: 'Particle Sparkle',
+    minValue: 0.0,
+    maxValue: 1.0,
+    defaultValue: 0.4,
     description: 'Controls face decal sparkle particle visibility',
     controlledMeshes: ['ArtMesh_FaceDecal_Particles'],
-    endocrineDriver: 'serotonin' },
-  { id: 'ParamExtra04', name: 'Hair Gradient Shift',
-    minValue: 0.0, maxValue: 1.0, defaultValue: 0.0,
+    endocrineDriver: 'serotonin',
+  },
+  {
+    id: 'ParamExtra04',
+    name: 'Hair Gradient Shift',
+    minValue: 0.0,
+    maxValue: 1.0,
+    defaultValue: 0.0,
     description: 'Shifts hair gradient map (silver → mint intensity)',
     controlledMeshes: [],
-    endocrineDriver: 'anandamide' },
+    endocrineDriver: 'anandamide',
+  },
 ];
 
 // ═══════════════════════════════════════════════════════════════════════
@@ -237,77 +394,210 @@ export const DTE_PARAM_EXTENSIONS: CubismParameterExtension[] = [
 // ═══════════════════════════════════════════════════════════════════════
 
 export const DTE_EXPRESSION_PRESETS: ExpressionPreset[] = [
-  { name: 'JOY_01_BroadSmile', emotion: 'Duchenne happiness',
-    keyAUs: 'AU6D+12D+25C', cognitiveMode: 'REWARD', primaryHormones: 'DA(t)↑ 5-HT↑',
-    cubismParams: { ParamMouthForm: 1.0, ParamMouthOpenY: 0.3, ParamEyeLOpen: 0.65, ParamEyeROpen: 0.65, ParamBrowLY: 0.3, ParamBrowRY: 0.3 },
-    extraParams: { ParamExtra01: 0.7, ParamExtra03: 0.6 } },
-  { name: 'JOY_02_Laughing', emotion: 'Active laughter',
-    keyAUs: 'AU6D+12E+26C+9B', cognitiveMode: 'REWARD', primaryHormones: 'DA(p)↑↑ OXT↑',
-    cubismParams: { ParamMouthForm: 1.0, ParamMouthOpenY: 0.85, ParamEyeLOpen: 0.5, ParamEyeROpen: 0.5, ParamBrowLY: 0.4, ParamBrowRY: 0.4, ParamBodyAngleX: 2.0 },
-    extraParams: { ParamExtra01: 0.9, ParamExtra02: 0.7, ParamExtra03: 0.8 } },
-  { name: 'JOY_03_GentleSmile', emotion: 'Warm contentment',
-    keyAUs: 'AU6C+12C+14A', cognitiveMode: 'SOCIAL', primaryHormones: 'DA(t)↑ OXT↑',
-    cubismParams: { ParamMouthForm: 0.6, ParamMouthOpenY: 0.0, ParamEyeLOpen: 0.7, ParamEyeROpen: 0.7, ParamBrowLY: 0.15, ParamBrowRY: 0.15 },
-    extraParams: { ParamExtra01: 0.4, ParamExtra03: 0.5 } },
-  { name: 'JOY_05_Blissful', emotion: 'Serene bliss',
-    keyAUs: 'AU6D+12C+43D', cognitiveMode: 'RESTING', primaryHormones: '5-HT↑↑ AEA↑',
-    cubismParams: { ParamMouthForm: 0.5, ParamMouthOpenY: 0.0, ParamEyeLOpen: 0.3, ParamEyeROpen: 0.3, ParamBrowLY: 0.1, ParamBrowRY: 0.1, ParamEyeBallY: 0.2 },
-    extraParams: { ParamExtra01: 0.3, ParamExtra04: 0.6 } },
-  { name: 'PHOTO_Awe', emotion: 'Awe / wonder',
-    keyAUs: 'AU1C+2C+5D+26C', cognitiveMode: 'EXPLORATORY', primaryHormones: 'NE↑ DA(p)↑',
-    cubismParams: { ParamMouthForm: 0.0, ParamMouthOpenY: 0.45, ParamEyeLOpen: 1.0, ParamEyeROpen: 1.0, ParamBrowLY: 0.55, ParamBrowRY: 0.55, ParamEyeBallY: 0.3 },
-    extraParams: { ParamExtra01: 0.8, ParamExtra02: 0.6, ParamExtra03: 0.9 } },
-  { name: 'PHOTO_ExuberantLaugh', emotion: 'Delighted surprise',
-    keyAUs: 'AU6D+12D+1B+2B+5B', cognitiveMode: 'REWARD', primaryHormones: 'DA(t+p)↑ NE↑',
-    cubismParams: { ParamMouthForm: 1.0, ParamMouthOpenY: 0.6, ParamEyeLOpen: 0.85, ParamEyeROpen: 0.85, ParamBrowLY: 0.45, ParamBrowRY: 0.45, ParamBodyAngleX: 3.0 },
-    extraParams: { ParamExtra01: 1.0, ParamExtra02: 0.8, ParamExtra03: 1.0 } },
-  { name: 'PHOTO_UpwardGaze', emotion: 'Dreamy contemplation',
-    keyAUs: 'AU1B+5B+61+63', cognitiveMode: 'REFLECTIVE', primaryHormones: '5-HT↑ AEA↑',
-    cubismParams: { ParamMouthForm: 0.1, ParamMouthOpenY: 0.0, ParamEyeLOpen: 0.75, ParamEyeROpen: 0.75, ParamBrowLY: 0.2, ParamBrowRY: 0.2, ParamEyeBallY: 0.5, ParamEyeBallX: -0.2, ParamAngleY: 8.0 },
-    extraParams: { ParamExtra01: 0.4, ParamExtra04: 0.5 } },
-  { name: 'SPEAK_01_OpenVowel', emotion: 'Animated speaking',
-    keyAUs: 'AU25C+26B+12C+6B', cognitiveMode: 'SOCIAL', primaryHormones: 'DA(t)↑ T3↑',
-    cubismParams: { ParamMouthForm: 0.4, ParamMouthOpenY: 0.6, ParamEyeLOpen: 0.8, ParamEyeROpen: 0.8, ParamBrowLY: 0.2, ParamBrowRY: 0.2 },
-    extraParams: { ParamExtra02: 0.5 } },
-  { name: 'WONDER_02_CuriousGaze', emotion: 'Curious wonder',
-    keyAUs: 'AU1B+2B+5C+63', cognitiveMode: 'EXPLORATORY', primaryHormones: 'NE↑ T3↑',
-    cubismParams: { ParamMouthForm: 0.0, ParamMouthOpenY: 0.15, ParamEyeLOpen: 0.95, ParamEyeROpen: 0.95, ParamBrowLY: 0.4, ParamBrowRY: 0.4, ParamEyeBallY: 0.3, ParamEyeBallX: 0.2, ParamAngleY: 5.0 },
-    extraParams: { ParamExtra01: 0.6, ParamExtra02: 0.4, ParamExtra03: 0.7 } },
-  { name: 'WONDER_03_Contemplative', emotion: 'Deep thought',
-    keyAUs: 'AU1B+5B+4A+63+61', cognitiveMode: 'FOCUSED', primaryHormones: 'T3↑↑ 5-HT↑',
-    cubismParams: { ParamMouthForm: -0.1, ParamMouthOpenY: 0.0, ParamEyeLOpen: 0.85, ParamEyeROpen: 0.85, ParamBrowLY: -0.15, ParamBrowRY: -0.15, ParamEyeBallY: 0.3, ParamEyeBallX: -0.3, ParamAngleZ: -3.0 },
-    extraParams: { ParamExtra01: 0.5, ParamExtra04: 0.3 } },
+  {
+    name: 'JOY_01_BroadSmile',
+    emotion: 'Duchenne happiness',
+    keyAUs: 'AU6D+12D+25C',
+    cognitiveMode: 'REWARD',
+    primaryHormones: 'DA(t)↑ 5-HT↑',
+    cubismParams: {
+      ParamMouthForm: 1.0,
+      ParamMouthOpenY: 0.3,
+      ParamEyeLOpen: 0.65,
+      ParamEyeROpen: 0.65,
+      ParamBrowLY: 0.3,
+      ParamBrowRY: 0.3,
+    },
+    extraParams: { ParamExtra01: 0.7, ParamExtra03: 0.6 },
+  },
+  {
+    name: 'JOY_02_Laughing',
+    emotion: 'Active laughter',
+    keyAUs: 'AU6D+12E+26C+9B',
+    cognitiveMode: 'REWARD',
+    primaryHormones: 'DA(p)↑↑ OXT↑',
+    cubismParams: {
+      ParamMouthForm: 1.0,
+      ParamMouthOpenY: 0.85,
+      ParamEyeLOpen: 0.5,
+      ParamEyeROpen: 0.5,
+      ParamBrowLY: 0.4,
+      ParamBrowRY: 0.4,
+      ParamBodyAngleX: 2.0,
+    },
+    extraParams: { ParamExtra01: 0.9, ParamExtra02: 0.7, ParamExtra03: 0.8 },
+  },
+  {
+    name: 'JOY_03_GentleSmile',
+    emotion: 'Warm contentment',
+    keyAUs: 'AU6C+12C+14A',
+    cognitiveMode: 'SOCIAL',
+    primaryHormones: 'DA(t)↑ OXT↑',
+    cubismParams: {
+      ParamMouthForm: 0.6,
+      ParamMouthOpenY: 0.0,
+      ParamEyeLOpen: 0.7,
+      ParamEyeROpen: 0.7,
+      ParamBrowLY: 0.15,
+      ParamBrowRY: 0.15,
+    },
+    extraParams: { ParamExtra01: 0.4, ParamExtra03: 0.5 },
+  },
+  {
+    name: 'JOY_05_Blissful',
+    emotion: 'Serene bliss',
+    keyAUs: 'AU6D+12C+43D',
+    cognitiveMode: 'RESTING',
+    primaryHormones: '5-HT↑↑ AEA↑',
+    cubismParams: {
+      ParamMouthForm: 0.5,
+      ParamMouthOpenY: 0.0,
+      ParamEyeLOpen: 0.3,
+      ParamEyeROpen: 0.3,
+      ParamBrowLY: 0.1,
+      ParamBrowRY: 0.1,
+      ParamEyeBallY: 0.2,
+    },
+    extraParams: { ParamExtra01: 0.3, ParamExtra04: 0.6 },
+  },
+  {
+    name: 'PHOTO_Awe',
+    emotion: 'Awe / wonder',
+    keyAUs: 'AU1C+2C+5D+26C',
+    cognitiveMode: 'EXPLORATORY',
+    primaryHormones: 'NE↑ DA(p)↑',
+    cubismParams: {
+      ParamMouthForm: 0.0,
+      ParamMouthOpenY: 0.45,
+      ParamEyeLOpen: 1.0,
+      ParamEyeROpen: 1.0,
+      ParamBrowLY: 0.55,
+      ParamBrowRY: 0.55,
+      ParamEyeBallY: 0.3,
+    },
+    extraParams: { ParamExtra01: 0.8, ParamExtra02: 0.6, ParamExtra03: 0.9 },
+  },
+  {
+    name: 'PHOTO_ExuberantLaugh',
+    emotion: 'Delighted surprise',
+    keyAUs: 'AU6D+12D+1B+2B+5B',
+    cognitiveMode: 'REWARD',
+    primaryHormones: 'DA(t+p)↑ NE↑',
+    cubismParams: {
+      ParamMouthForm: 1.0,
+      ParamMouthOpenY: 0.6,
+      ParamEyeLOpen: 0.85,
+      ParamEyeROpen: 0.85,
+      ParamBrowLY: 0.45,
+      ParamBrowRY: 0.45,
+      ParamBodyAngleX: 3.0,
+    },
+    extraParams: { ParamExtra01: 1.0, ParamExtra02: 0.8, ParamExtra03: 1.0 },
+  },
+  {
+    name: 'PHOTO_UpwardGaze',
+    emotion: 'Dreamy contemplation',
+    keyAUs: 'AU1B+5B+61+63',
+    cognitiveMode: 'REFLECTIVE',
+    primaryHormones: '5-HT↑ AEA↑',
+    cubismParams: {
+      ParamMouthForm: 0.1,
+      ParamMouthOpenY: 0.0,
+      ParamEyeLOpen: 0.75,
+      ParamEyeROpen: 0.75,
+      ParamBrowLY: 0.2,
+      ParamBrowRY: 0.2,
+      ParamEyeBallY: 0.5,
+      ParamEyeBallX: -0.2,
+      ParamAngleY: 8.0,
+    },
+    extraParams: { ParamExtra01: 0.4, ParamExtra04: 0.5 },
+  },
+  {
+    name: 'SPEAK_01_OpenVowel',
+    emotion: 'Animated speaking',
+    keyAUs: 'AU25C+26B+12C+6B',
+    cognitiveMode: 'SOCIAL',
+    primaryHormones: 'DA(t)↑ T3↑',
+    cubismParams: {
+      ParamMouthForm: 0.4,
+      ParamMouthOpenY: 0.6,
+      ParamEyeLOpen: 0.8,
+      ParamEyeROpen: 0.8,
+      ParamBrowLY: 0.2,
+      ParamBrowRY: 0.2,
+    },
+    extraParams: { ParamExtra02: 0.5 },
+  },
+  {
+    name: 'WONDER_02_CuriousGaze',
+    emotion: 'Curious wonder',
+    keyAUs: 'AU1B+2B+5C+63',
+    cognitiveMode: 'EXPLORATORY',
+    primaryHormones: 'NE↑ T3↑',
+    cubismParams: {
+      ParamMouthForm: 0.0,
+      ParamMouthOpenY: 0.15,
+      ParamEyeLOpen: 0.95,
+      ParamEyeROpen: 0.95,
+      ParamBrowLY: 0.4,
+      ParamBrowRY: 0.4,
+      ParamEyeBallY: 0.3,
+      ParamEyeBallX: 0.2,
+      ParamAngleY: 5.0,
+    },
+    extraParams: { ParamExtra01: 0.6, ParamExtra02: 0.4, ParamExtra03: 0.7 },
+  },
+  {
+    name: 'WONDER_03_Contemplative',
+    emotion: 'Deep thought',
+    keyAUs: 'AU1B+5B+4A+63+61',
+    cognitiveMode: 'FOCUSED',
+    primaryHormones: 'T3↑↑ 5-HT↑',
+    cubismParams: {
+      ParamMouthForm: -0.1,
+      ParamMouthOpenY: 0.0,
+      ParamEyeLOpen: 0.85,
+      ParamEyeROpen: 0.85,
+      ParamBrowLY: -0.15,
+      ParamBrowRY: -0.15,
+      ParamEyeBallY: 0.3,
+      ParamEyeBallX: -0.3,
+      ParamAngleZ: -3.0,
+    },
+    extraParams: { ParamExtra01: 0.5, ParamExtra04: 0.3 },
+  },
 ];
 
 /** Cognitive mode → glow color (must match Python MODE_GLOW_COLORS) */
 export const MODE_GLOW_COLORS: Record<string, [number, number, number, number]> = {
-  REWARD:      [255, 200, 50, 100],
+  REWARD: [255, 200, 50, 100],
   EXPLORATORY: [0, 255, 220, 100],
-  REFLECTIVE:  [140, 100, 255, 80],
-  FOCUSED:     [200, 220, 255, 60],
-  SOCIAL:      [255, 150, 200, 90],
-  STRESSED:    [255, 100, 80, 80],
-  VIGILANT:    [0, 200, 255, 90],
-  RESTING:     [100, 150, 255, 50],
-  THREAT:      [255, 60, 60, 100],
+  REFLECTIVE: [140, 100, 255, 80],
+  FOCUSED: [200, 220, 255, 60],
+  SOCIAL: [255, 150, 200, 90],
+  STRESSED: [255, 100, 80, 80],
+  VIGILANT: [0, 200, 255, 90],
+  RESTING: [100, 150, 255, 50],
+  THREAT: [255, 60, 60, 100],
   MAINTENANCE: [180, 180, 180, 40],
 };
 
 /** DTE cognitive state → expression name mapping */
 const DTE_COGNITIVE_EXPRESSION_MAP: Record<string, string> = {
-  'Recursive Expansion':           'WONDER_02_CuriousGaze',
-  'Novel Insights':                'JOY_01_BroadSmile',
-  'Entropy Threshold':             'PHOTO_Awe',
-  'Synthesis Phase':               'JOY_03_GentleSmile',
-  'Self-Sealing Loop':             'WONDER_03_Contemplative',
-  'Knowledge Integration':         'JOY_03_GentleSmile',
-  'Self-Reference Point':          'WONDER_03_Contemplative',
-  'Pattern Recognition':           'PHOTO_ExuberantLaugh',
-  'Evolutionary Pruning':          'WONDER_03_Contemplative',
+  'Recursive Expansion': 'WONDER_02_CuriousGaze',
+  'Novel Insights': 'JOY_01_BroadSmile',
+  'Entropy Threshold': 'PHOTO_Awe',
+  'Synthesis Phase': 'JOY_03_GentleSmile',
+  'Self-Sealing Loop': 'WONDER_03_Contemplative',
+  'Knowledge Integration': 'JOY_03_GentleSmile',
+  'Self-Reference Point': 'WONDER_03_Contemplative',
+  'Pattern Recognition': 'PHOTO_ExuberantLaugh',
+  'Evolutionary Pruning': 'WONDER_03_Contemplative',
   'External Validation Triggered': 'JOY_02_Laughing',
-  'Speaking':                      'SPEAK_01_OpenVowel',
-  'Idle':                          'PHOTO_UpwardGaze',
-  'Deep Recursion':                'JOY_05_Blissful',
+  Speaking: 'SPEAK_01_OpenVowel',
+  Idle: 'PHOTO_UpwardGaze',
+  'Deep Recursion': 'JOY_05_Blissful',
 };
 
 const DEFAULT_CONFIG: MeshPainterConfig = {
@@ -381,10 +671,15 @@ export class MeshPainterBridge {
    *
    * Applies knowledge state curve adjustments to the base preset values.
    */
-  resolveExpression(cognitiveState: string): { preset: ExpressionPreset; adjustedParams: Record<string, number>; adjustedExtra: Record<string, number> } {
+  resolveExpression(cognitiveState: string): {
+    preset: ExpressionPreset;
+    adjustedParams: Record<string, number>;
+    adjustedExtra: Record<string, number>;
+  } {
     const expressionName = DTE_COGNITIVE_EXPRESSION_MAP[cognitiveState] || 'PHOTO_UpwardGaze';
-    const preset = DTE_EXPRESSION_PRESETS.find(p => p.name === expressionName)
-      || DTE_EXPRESSION_PRESETS.find(p => p.name === 'PHOTO_UpwardGaze')!;
+    const preset =
+      DTE_EXPRESSION_PRESETS.find((p) => p.name === expressionName) ||
+      DTE_EXPRESSION_PRESETS.find((p) => p.name === 'PHOTO_UpwardGaze')!;
 
     // Apply knowledge state curve adjustments
     const adjustedParams: Record<string, number> = {};
@@ -427,7 +722,7 @@ export class MeshPainterBridge {
   onExpressionTick(
     cognitiveState: string,
     cognitiveMode: string,
-    endocrineState?: Record<string, number>,
+    endocrineState?: Record<string, number>
   ): ExpressionTickResult {
     const shouldSwapAtlas = cognitiveMode !== this.currentMode;
     this.currentMode = cognitiveMode;
@@ -575,27 +870,29 @@ export class MeshPainterBridge {
   }
 
   getArtMeshesForRegion(regionName: string): ArtMeshDefinition[] {
-    return DTE_ART_MESHES.filter(m => m.textureRegion === regionName);
+    return DTE_ART_MESHES.filter((m) => m.textureRegion === regionName);
   }
 
   getParamExtension(paramId: string): CubismParameterExtension | undefined {
-    return DTE_PARAM_EXTENSIONS.find(p => p.id === paramId);
+    return DTE_PARAM_EXTENSIONS.find((p) => p.id === paramId);
   }
 
   getExpressionPreset(name: string): ExpressionPreset | undefined {
-    return DTE_EXPRESSION_PRESETS.find(p => p.name === name);
+    return DTE_EXPRESSION_PRESETS.find((p) => p.name === name);
   }
 
-  getCurrentMode(): string { return this.currentMode; }
-  getCurrentExpression(): string { return this.currentExpression; }
+  getCurrentMode(): string {
+    return this.currentMode;
+  }
+  getCurrentExpression(): string {
+    return this.currentExpression;
+  }
 }
 
 // ═══════════════════════════════════════════════════════════════════════
 // Factory
 // ═══════════════════════════════════════════════════════════════════════
 
-export function createMeshPainterBridge(
-  config?: Partial<MeshPainterConfig>,
-): MeshPainterBridge {
+export function createMeshPainterBridge(config?: Partial<MeshPainterConfig>): MeshPainterBridge {
   return new MeshPainterBridge(config);
 }

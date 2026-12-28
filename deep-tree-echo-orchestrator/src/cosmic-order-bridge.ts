@@ -48,7 +48,11 @@ function termCount(n: SystemLevel): number {
 const PARTICULAR_SEQUENCE = [1, 4, 2, 8, 5, 7] as const;
 
 /** Triadic recurrence pairs */
-const TRIADIC_PAIRS: ReadonlyArray<[SystemLevel, SystemLevel]> = [[1, 4], [2, 5], [3, 6]];
+const TRIADIC_PAIRS: ReadonlyArray<[SystemLevel, SystemLevel]> = [
+  [1, 4],
+  [2, 5],
+  [3, 6],
+];
 
 // ============================================================
 // System Level State
@@ -166,7 +170,8 @@ const LEVEL_DEFINITIONS: Record<SystemLevel, LevelDefinition> = {
     centres: ['C₁:Idea', 'C₂:Form'],
     cycleSteps: 2,
     triadicMirror: 5,
-    principle: 'The dyad — Idea and Form. Two orientations: Expressive (outward) and Regenerative (inward).',
+    principle:
+      'The dyad — Idea and Form. Two orientations: Expressive (outward) and Regenerative (inward).',
   },
   3: {
     level: 3,
@@ -174,8 +179,9 @@ const LEVEL_DEFINITIONS: Record<SystemLevel, LevelDefinition> = {
     centres: ['C₁:Idea', 'C₂:Knowledge', 'C₃:Form'],
     cycleSteps: 12,
     triadicMirror: 6,
-    principle: 'The triad — Idea, Knowledge, Form. Three mutually closed centres. ' +
-      'Nature\'s movie projector: space frames alternate with quantum frames.',
+    principle:
+      'The triad — Idea, Knowledge, Form. Three mutually closed centres. ' +
+      "Nature's movie projector: space frames alternate with quantum frames.",
   },
   4: {
     level: 4,
@@ -183,7 +189,8 @@ const LEVEL_DEFINITIONS: Record<SystemLevel, LevelDefinition> = {
     centres: ['C₁:Idea', 'C₂:Knowledge', 'C₃:Routine', 'C₄:Form'],
     cycleSteps: 12,
     triadicMirror: 1,
-    principle: 'Four centres → 9 terms via the 1/7 particular sequence (1→4→2→8→5→7). ' +
+    principle:
+      'Four centres → 9 terms via the 1/7 particular sequence (1→4→2→8→5→7). ' +
       'Knowledge differentiates from Idea; Routine mediates between Knowledge and Form.',
   },
   5: {
@@ -192,7 +199,8 @@ const LEVEL_DEFINITIONS: Record<SystemLevel, LevelDefinition> = {
     centres: ['C₁:Idea', 'C₂:Somatic/Sensation', 'C₃:Autonomic/Emotion', 'C₄:Routine', 'C₅:Form'],
     cycleSteps: 60,
     triadicMirror: 2,
-    principle: 'Two enneagrams: one Expressive, one Regenerative. ' +
+    principle:
+      'Two enneagrams: one Expressive, one Regenerative. ' +
       'Knowledge splits into Somatic (sensation) and Autonomic (emotion/affect) — ' +
       'the older nervous system divisions. The tetrad = orthogonal dyad pair. ' +
       '4 tensor bundles × 3 dyadic edges.',
@@ -210,7 +218,8 @@ const LEVEL_DEFINITIONS: Record<SystemLevel, LevelDefinition> = {
     ],
     cycleSteps: 30,
     triadicMirror: 3,
-    principle: 'Three enneagrams in cyclic closure (Means→Goal→Consequence). ' +
+    principle:
+      'Three enneagrams in cyclic closure (Means→Goal→Consequence). ' +
       'The Cerebral/Neocortex centre appears for the first time — requiring ≥6 layers ' +
       '(neurons) for full neocortical architecture. Knowledge fully differentiates into ' +
       'Cerebral (cognition), Somatic (sensation), and Autonomic (emotion/affect). ' +
@@ -335,11 +344,11 @@ export class CosmicOrderBridge extends EventEmitter {
       const validation = this.validate();
       if (!validation.valid) {
         log.error('Cosmic order structural validation failed:');
-        validation.details.forEach(d => log.error(`  ${d}`));
+        validation.details.forEach((d) => log.error(`  ${d}`));
         throw new Error('Cosmic order structural validation failed');
       }
       log.info('Cosmic order structural validation passed');
-      validation.details.forEach(d => log.info(`  ${d}`));
+      validation.details.forEach((d) => log.info(`  ${d}`));
     }
 
     this.running = true;
@@ -541,7 +550,11 @@ export class CosmicOrderBridge extends EventEmitter {
   /**
    * Check triadic resonance between mirror pairs
    */
-  private checkTriadicResonance(): Array<{ lower: SystemLevel; upper: SystemLevel; active: boolean }> {
+  private checkTriadicResonance(): Array<{
+    lower: SystemLevel;
+    upper: SystemLevel;
+    active: boolean;
+  }> {
     const resonances: Array<{ lower: SystemLevel; upper: SystemLevel; active: boolean }> = [];
 
     for (const [lower, upper] of TRIADIC_PAIRS) {

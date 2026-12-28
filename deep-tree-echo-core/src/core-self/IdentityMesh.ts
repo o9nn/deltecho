@@ -19,10 +19,10 @@ import { EventEmitter } from 'events';
 // ─── Ontogenetic Stages ────────────────────────────────────────────────
 
 export enum OntogeneticStage {
-  EMBRYONIC = 'EMBRYONIC',       // Basic stimulus-response, no self-model
-  JUVENILE = 'JUVENILE',         // Simple self-model, reactive goals
-  ADOLESCENT = 'ADOLESCENT',     // Complex self-model, proactive goals
-  ADULT = 'ADULT',               // Full self-awareness, strategic planning
+  EMBRYONIC = 'EMBRYONIC', // Basic stimulus-response, no self-model
+  JUVENILE = 'JUVENILE', // Simple self-model, reactive goals
+  ADOLESCENT = 'ADOLESCENT', // Complex self-model, proactive goals
+  ADULT = 'ADULT', // Full self-awareness, strategic planning
   TRANSCENDENT = 'TRANSCENDENT', // Meta-cognitive, self-modifying
 }
 
@@ -78,12 +78,15 @@ export interface IdentityRelationState {
   /** Character traits with intensity */
   traits: Record<string, number>;
   /** Relationship history with key entities */
-  relationships: Record<string, {
-    name: string;
-    trust: number;
-    familiarity: number;
-    lastInteraction: number;
-  }>;
+  relationships: Record<
+    string,
+    {
+      name: string;
+      trust: number;
+      familiarity: number;
+      lastInteraction: number;
+    }
+  >;
 }
 
 // ─── Identity Mesh State ───────────────────────────────────────────────
@@ -267,8 +270,7 @@ export class IdentityMesh extends EventEmitter {
 
     // Update Relation (coherence based on alignment between intention and outcome)
     const intentionAlignment = this.state.agent.intentions.length > 0 ? 0.7 : 0.5;
-    this.state.relation.coherence =
-      this.state.relation.coherence * 0.9 + intentionAlignment * 0.1;
+    this.state.relation.coherence = this.state.relation.coherence * 0.9 + intentionAlignment * 0.1;
 
     // Check for stage progression
     this.checkStageProgression();
@@ -300,7 +302,7 @@ export class IdentityMesh extends EventEmitter {
    * Add or update a goal
    */
   setGoal(goal: { id: string; description: string; priority: number }): void {
-    const existing = this.state.agent.goals.findIndex(g => g.id === goal.id);
+    const existing = this.state.agent.goals.findIndex((g) => g.id === goal.id);
     if (existing >= 0) {
       this.state.agent.goals[existing] = {
         ...this.state.agent.goals[existing],
@@ -320,7 +322,7 @@ export class IdentityMesh extends EventEmitter {
    * Update goal progress
    */
   updateGoalProgress(goalId: string, progress: number): void {
-    const goal = this.state.agent.goals.find(g => g.id === goalId);
+    const goal = this.state.agent.goals.find((g) => g.id === goalId);
     if (goal) {
       goal.progress = Math.min(1, Math.max(0, progress));
       if (goal.progress >= 1.0) {
@@ -351,10 +353,14 @@ export class IdentityMesh extends EventEmitter {
   /**
    * Record a relationship interaction
    */
-  recordRelationship(entityId: string, name: string, interaction: {
-    trustDelta: number;
-    familiarityDelta: number;
-  }): void {
+  recordRelationship(
+    entityId: string,
+    name: string,
+    interaction: {
+      trustDelta: number;
+      familiarityDelta: number;
+    }
+  ): void {
     const existing = this.state.relation.relationships[entityId] || {
       name,
       trust: 0.5,
@@ -387,7 +393,7 @@ export class IdentityMesh extends EventEmitter {
       this.state.episodicSummaries.sort((a, b) => b.significance - a.significance);
       this.state.episodicSummaries = this.state.episodicSummaries.slice(
         0,
-        this.config.maxEpisodicSummaries,
+        this.config.maxEpisodicSummaries
       );
     }
 
@@ -421,14 +427,14 @@ export class IdentityMesh extends EventEmitter {
     const recentSummaries = this.state.episodicSummaries
       .sort((a, b) => b.timestamp - a.timestamp)
       .slice(0, 5)
-      .map(s => `- ${s.summary}`)
+      .map((s) => `- ${s.summary}`)
       .join('\n');
 
     const activeGoals = this.state.agent.goals
-      .filter(g => g.progress < 1.0)
+      .filter((g) => g.progress < 1.0)
       .sort((a, b) => b.priority - a.priority)
       .slice(0, 3)
-      .map(g => `- [${Math.round(g.progress * 100)}%] ${g.description}`)
+      .map((g) => `- [${Math.round(g.progress * 100)}%] ${g.description}`)
       .join('\n');
 
     const traits = Object.entries(this.state.relation.traits)
@@ -449,7 +455,7 @@ CORE IDENTITY (AAR Model):
 CHARACTER TRAITS: ${traits}
 
 VALUES:
-${this.state.relation.values.map(v => `- ${v}`).join('\n')}
+${this.state.relation.values.map((v) => `- ${v}`).join('\n')}
 
 COGNITIVE STATE:
 - Mode: ${this.state.arena.cognitiveMode}

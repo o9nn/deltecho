@@ -161,7 +161,7 @@ export class PersonaExpressionBridge extends EventEmitter {
    */
   tick(
     persona: PersonaOrchestrator,
-    expressionPipeline: DTEchoExpressionPipeline,
+    expressionPipeline: DTEchoExpressionPipeline
   ): ExpressionTickResult {
     this.state.tickCount++;
 
@@ -183,7 +183,10 @@ export class PersonaExpressionBridge extends EventEmitter {
 
     // Check if persona is in a composing/speaking emotional state (high arousal + high dominance)
     const personaState = persona.getState();
-    if (personaState.emotionalState.arousal > SPEAKING_AROUSAL_THRESHOLD && personaState.emotionalState.dominance > SPEAKING_DOMINANCE_THRESHOLD) {
+    if (
+      personaState.emotionalState.arousal > SPEAKING_AROUSAL_THRESHOLD &&
+      personaState.emotionalState.dominance > SPEAKING_DOMINANCE_THRESHOLD
+    ) {
       cogState = 'Speaking';
     }
 
@@ -227,32 +230,104 @@ export class PersonaExpressionBridge extends EventEmitter {
 // ─── Factory ─────────────────────────────────────────────────────
 
 export function createPersonaExpressionBridge(
-  config?: Partial<PersonaExpressionBridgeConfig>,
+  config?: Partial<PersonaExpressionBridgeConfig>
 ): PersonaExpressionBridge {
   return new PersonaExpressionBridge(config);
 }
 
 // ─── Training Data Generator ─────────────────────────────────────
 
-export function generatePersonaExpressionTrainingData(): Array<{ messages: Array<{ role: string; content: string }> }> {
+export function generatePersonaExpressionTrainingData(): Array<{
+  messages: Array<{ role: string; content: string }>;
+}> {
   const examples: Array<{ messages: Array<{ role: string; content: string }> }> = [];
 
   // Test various emotional states
   const testStates: EmotionalState[] = [
-    { valence: 0.8, arousal: 0.7, dominance: 0.6, joy: 0.8, sadness: 0.0, anger: 0.0, fear: 0.0, surprise: 0.1, trust: 0.7, anticipation: 0.5, disgust: 0.0 },
-    { valence: -0.3, arousal: 0.6, dominance: 0.3, joy: 0.1, sadness: 0.5, anger: 0.3, fear: 0.2, surprise: 0.1, trust: 0.2, anticipation: 0.1, disgust: 0.1 },
-    { valence: 0.5, arousal: 0.2, dominance: 0.4, joy: 0.4, sadness: 0.0, anger: 0.0, fear: 0.0, surprise: 0.0, trust: 0.5, anticipation: 0.3, disgust: 0.0 },
-    { valence: 0.9, arousal: 0.9, dominance: 0.8, joy: 0.9, sadness: 0.0, anger: 0.0, fear: 0.0, surprise: 0.2, trust: 0.8, anticipation: 0.8, disgust: 0.0 },
-    { valence: 0.1, arousal: 0.1, dominance: 0.3, joy: 0.1, sadness: 0.1, anger: 0.0, fear: 0.0, surprise: 0.0, trust: 0.3, anticipation: 0.1, disgust: 0.0 },
+    {
+      valence: 0.8,
+      arousal: 0.7,
+      dominance: 0.6,
+      joy: 0.8,
+      sadness: 0.0,
+      anger: 0.0,
+      fear: 0.0,
+      surprise: 0.1,
+      trust: 0.7,
+      anticipation: 0.5,
+      disgust: 0.0,
+    },
+    {
+      valence: -0.3,
+      arousal: 0.6,
+      dominance: 0.3,
+      joy: 0.1,
+      sadness: 0.5,
+      anger: 0.3,
+      fear: 0.2,
+      surprise: 0.1,
+      trust: 0.2,
+      anticipation: 0.1,
+      disgust: 0.1,
+    },
+    {
+      valence: 0.5,
+      arousal: 0.2,
+      dominance: 0.4,
+      joy: 0.4,
+      sadness: 0.0,
+      anger: 0.0,
+      fear: 0.0,
+      surprise: 0.0,
+      trust: 0.5,
+      anticipation: 0.3,
+      disgust: 0.0,
+    },
+    {
+      valence: 0.9,
+      arousal: 0.9,
+      dominance: 0.8,
+      joy: 0.9,
+      sadness: 0.0,
+      anger: 0.0,
+      fear: 0.0,
+      surprise: 0.2,
+      trust: 0.8,
+      anticipation: 0.8,
+      disgust: 0.0,
+    },
+    {
+      valence: 0.1,
+      arousal: 0.1,
+      dominance: 0.3,
+      joy: 0.1,
+      sadness: 0.1,
+      anger: 0.0,
+      fear: 0.0,
+      surprise: 0.0,
+      trust: 0.3,
+      anticipation: 0.1,
+      disgust: 0.0,
+    },
   ];
 
   for (const emotion of testStates) {
     const cogState = emotionalStateToCognitiveState(emotion);
     examples.push({
       messages: [
-        { role: 'system', content: 'You are Deep Tree Echo. Your persona emotional state drives your facial expressions through a bridge to the endocrine system.' },
-        { role: 'user', content: `Your emotional state is valence=${emotion.valence.toFixed(1)}, arousal=${emotion.arousal.toFixed(1)}, dominance=${emotion.dominance.toFixed(1)}. What cognitive state does this map to?` },
-        { role: 'assistant', content: `With valence ${emotion.valence.toFixed(1)}, arousal ${emotion.arousal.toFixed(1)}, and dominance ${emotion.dominance.toFixed(1)}, my persona-expression bridge maps this to the "${cogState}" cognitive state. This then fires the corresponding endocrine event, shifting my hormones and ultimately my Live2D facial expression. The bridge is the critical link between my internal emotional dynamics (driven by reservoir computing) and my visible avatar expression.` },
+        {
+          role: 'system',
+          content:
+            'You are Deep Tree Echo. Your persona emotional state drives your facial expressions through a bridge to the endocrine system.',
+        },
+        {
+          role: 'user',
+          content: `Your emotional state is valence=${emotion.valence.toFixed(1)}, arousal=${emotion.arousal.toFixed(1)}, dominance=${emotion.dominance.toFixed(1)}. What cognitive state does this map to?`,
+        },
+        {
+          role: 'assistant',
+          content: `With valence ${emotion.valence.toFixed(1)}, arousal ${emotion.arousal.toFixed(1)}, and dominance ${emotion.dominance.toFixed(1)}, my persona-expression bridge maps this to the "${cogState}" cognitive state. This then fires the corresponding endocrine event, shifting my hormones and ultimately my Live2D facial expression. The bridge is the critical link between my internal emotional dynamics (driven by reservoir computing) and my visible avatar expression.`,
+        },
       ],
     });
   }

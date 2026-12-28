@@ -26,7 +26,7 @@ describe('Orchestrator ↔ EchoAgentLoop Integration', () => {
       enableDoubleMembrane: false, // Requires @deltecho/double-membrane package
       enableProactiveLoop: true,
       enableAutonomyPipeline: false, // Needs LLM config
-      enableCoreSelf: false,         // Needs Lucy config
+      enableCoreSelf: false, // Needs Lucy config
       // Enable EchoAgentLoop
       enableEchoAgentLoop: true,
       echoAgentLoop: {
@@ -79,7 +79,7 @@ describe('Orchestrator ↔ EchoAgentLoop Integration', () => {
       await orchestrator.start();
 
       // Wait for a few ticks
-      await new Promise(resolve => setTimeout(resolve, 200));
+      await new Promise((resolve) => setTimeout(resolve, 200));
 
       const loop = orchestrator.getEchoAgentLoop()!;
       const metrics = loop.getMetrics();
@@ -90,7 +90,7 @@ describe('Orchestrator ↔ EchoAgentLoop Integration', () => {
       jest.setTimeout(10000);
       await orchestrator.start();
 
-      await new Promise(resolve => setTimeout(resolve, 150));
+      await new Promise((resolve) => setTimeout(resolve, 150));
 
       const loop = orchestrator.getEchoAgentLoop()!;
       const state = loop.getGrandCycleState();

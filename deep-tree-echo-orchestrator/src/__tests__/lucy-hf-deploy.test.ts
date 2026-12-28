@@ -1,5 +1,9 @@
 import { describe, it, expect, jest, beforeEach, afterEach } from '@jest/globals';
-import { LucyHFDeploy, type LucyHFDeployConfig, type LucyIdentityMetadata } from '../lucy-hf-deploy.js';
+import {
+  LucyHFDeploy,
+  type LucyHFDeployConfig,
+  type LucyIdentityMetadata,
+} from '../lucy-hf-deploy.js';
 
 describe('LucyHFDeploy', () => {
   let deploy: LucyHFDeploy;

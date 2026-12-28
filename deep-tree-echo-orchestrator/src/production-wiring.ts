@@ -384,7 +384,11 @@ export class ProductionOrchestrationWiring extends EventEmitter {
     }
 
     // Feedback loop 4: EchoAgentLoop → Dove9 → DeltaChat
-    if (this.config.enableEchoAgentLoop && this.config.enableDove9Bridge && this.config.enableDeltaChat) {
+    if (
+      this.config.enableEchoAgentLoop &&
+      this.config.enableDove9Bridge &&
+      this.config.enableDeltaChat
+    ) {
       log.info('  Wired: EchoAgentLoop → Dove9 → DeltaChat');
     }
 
@@ -460,11 +464,9 @@ export class ProductionOrchestrationWiring extends EventEmitter {
    */
   getStatus(): WiringStatus {
     const components = Array.from(this.components.values());
-    const enabledComponents = components.filter(c => c.enabled);
-    const healthyCount = enabledComponents.filter(c => c.healthy).length;
-    const healthScore = enabledComponents.length > 0
-      ? healthyCount / enabledComponents.length
-      : 0;
+    const enabledComponents = components.filter((c) => c.enabled);
+    const healthyCount = enabledComponents.filter((c) => c.healthy).length;
+    const healthScore = enabledComponents.length > 0 ? healthyCount / enabledComponents.length : 0;
 
     return {
       phase: this.phase,
@@ -503,7 +505,7 @@ export class ProductionOrchestrationWiring extends EventEmitter {
 
   private registerComponent(key: string, status: ComponentStatus): void {
     this.components.set(key, status);
-      this.emit('component_registered', { key, status });
+    this.emit('component_registered', { key, status });
   }
 
   private logComponentSummary(): void {

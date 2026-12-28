@@ -105,7 +105,8 @@ const DEFAULT_CONFIG: ToolExecutionEngineConfig = {
 export class ToolExecutionEngine extends EventEmitter {
   private config: ToolExecutionEngineConfig;
   private tools: Map<string, ToolDefinition> = new Map();
-  private customHandlers: Map<string, (args: Record<string, unknown>) => Promise<unknown>> = new Map();
+  private customHandlers: Map<string, (args: Record<string, unknown>) => Promise<unknown>> =
+    new Map();
   private callHistory: ToolResult[] = [];
   private rateLimitCounters: Map<string, { count: number; resetAt: number }> = new Map();
 
@@ -125,8 +126,19 @@ export class ToolExecutionEngine extends EventEmitter {
         type: 'shell',
         description: 'Execute a shell command and return stdout/stderr',
         parameters: [
-          { name: 'command', type: 'string', description: 'Shell command to execute', required: true },
-          { name: 'timeout', type: 'number', description: 'Timeout in ms', required: false, default: this.config.defaultTimeout },
+          {
+            name: 'command',
+            type: 'string',
+            description: 'Shell command to execute',
+            required: true,
+          },
+          {
+            name: 'timeout',
+            type: 'number',
+            description: 'Timeout in ms',
+            required: false,
+            default: this.config.defaultTimeout,
+          },
         ],
         timeout: this.config.defaultTimeout,
       });
@@ -139,7 +151,13 @@ export class ToolExecutionEngine extends EventEmitter {
         description: 'Read a file and return its contents',
         parameters: [
           { name: 'path', type: 'string', description: 'File path to read', required: true },
-          { name: 'encoding', type: 'string', description: 'File encoding', required: false, default: 'utf-8' },
+          {
+            name: 'encoding',
+            type: 'string',
+            description: 'File encoding',
+            required: false,
+            default: 'utf-8',
+          },
         ],
       });
 
@@ -159,7 +177,13 @@ export class ToolExecutionEngine extends EventEmitter {
         description: 'List files in a directory',
         parameters: [
           { name: 'path', type: 'string', description: 'Directory path', required: true },
-          { name: 'recursive', type: 'boolean', description: 'List recursively', required: false, default: false },
+          {
+            name: 'recursive',
+            type: 'boolean',
+            description: 'List recursively',
+            required: false,
+            default: false,
+          },
         ],
       });
     }
@@ -171,7 +195,13 @@ export class ToolExecutionEngine extends EventEmitter {
         description: 'Make an HTTP request',
         parameters: [
           { name: 'url', type: 'string', description: 'Request URL', required: true },
-          { name: 'method', type: 'string', description: 'HTTP method', required: false, default: 'GET' },
+          {
+            name: 'method',
+            type: 'string',
+            description: 'HTTP method',
+            required: false,
+            default: 'GET',
+          },
           { name: 'headers', type: 'object', description: 'Request headers', required: false },
           { name: 'body', type: 'string', description: 'Request body', required: false },
         ],
@@ -242,7 +272,7 @@ export class ToolExecutionEngine extends EventEmitter {
       };
     };
   }> {
-    return [...this.tools.values()].map(tool => ({
+    return [...this.tools.values()].map((tool) => ({
       type: 'function' as const,
       function: {
         name: tool.name,
@@ -250,13 +280,16 @@ export class ToolExecutionEngine extends EventEmitter {
         parameters: {
           type: 'object' as const,
           properties: Object.fromEntries(
-            tool.parameters.map(p => [p.name, {
-              type: p.type,
-              description: p.description,
-              ...(p.default !== undefined ? { default: p.default } : {}),
-            }])
+            tool.parameters.map((p) => [
+              p.name,
+              {
+                type: p.type,
+                description: p.description,
+                ...(p.default !== undefined ? { default: p.default } : {}),
+              },
+            ])
           ),
-          required: tool.parameters.filter(p => p.required).map(p => p.name),
+          required: tool.parameters.filter((p) => p.required).map((p) => p.name),
         },
       },
     }));
@@ -327,7 +360,9 @@ export class ToolExecutionEngine extends EventEmitter {
 
     this.callHistory.push(result);
     this.emit('tool_call_complete', { call, result });
-    log.info(`Tool ${call.toolName} completed: success=${result.success}, duration=${result.duration}ms`);
+    log.info(
+      `Tool ${call.toolName} completed: success=${result.success}, duration=${result.duration}ms`
+    );
 
     return result;
   }
@@ -400,7 +435,10 @@ export class ToolExecutionEngine extends EventEmitter {
     return { stdout: stdout.trim(), stderr: stderr.trim() };
   }
 
-  private async executeFilesystem(toolName: string, args: Record<string, unknown>): Promise<unknown> {
+  private async executeFilesystem(
+    toolName: string,
+    args: Record<string, unknown>
+  ): Promise<unknown> {
     const fs = await import('node:fs/promises');
     const path = String(args.path || '');
 
@@ -424,7 +462,7 @@ export class ToolExecutionEngine extends EventEmitter {
         const entries = await fs.readdir(path, { withFileTypes: true });
         return {
           path,
-          entries: entries.map(e => ({
+          entries: entries.map((e) => ({
             name: e.name,
             isDirectory: e.isDirectory(),
             isFile: e.isFile(),
@@ -557,10 +595,9 @@ export class ToolExecutionEngine extends EventEmitter {
     registeredTools: number;
   } {
     const total = this.callHistory.length;
-    const successful = this.callHistory.filter(r => r.success).length;
-    const avgDuration = total > 0
-      ? this.callHistory.reduce((sum, r) => sum + r.duration, 0) / total
-      : 0;
+    const successful = this.callHistory.filter((r) => r.success).length;
+    const avgDuration =
+      total > 0 ? this.callHistory.reduce((sum, r) => sum + r.duration, 0) / total : 0;
 
     return {
       totalCalls: total,

@@ -79,10 +79,7 @@ export class MailRateLimiter {
     this.config = { ...DEFAULT_RATE_LIMITER_CONFIG, ...config };
 
     // Schedule periodic cleanup of expired state
-    this.cleanupInterval = setInterval(
-      () => this.cleanupExpiredState(),
-      this.config.windowMs * 2
-    );
+    this.cleanupInterval = setInterval(() => this.cleanupExpiredState(), this.config.windowMs * 2);
   }
 
   /**

@@ -45,7 +45,7 @@ describe('Echobeats System 5 Tetradic', () => {
     }
 
     // Check symmetry names
-    const symmetries = bundles.map(b => b.symmetry);
+    const symmetries = bundles.map((b) => b.symmetry);
     expect(symmetries).toContain('operational');
     expect(symmetries).toContain('executive');
     expect(symmetries).toContain('reflective');
@@ -59,7 +59,7 @@ describe('Echobeats System 5 Tetradic', () => {
 
     // Each thread should appear in exactly 3 bundles
     for (let threadId = 0; threadId < 4; threadId++) {
-      const count = bundles.filter(b => b.threads.includes(threadId)).length;
+      const count = bundles.filter((b) => b.threads.includes(threadId)).length;
       expect(count).toBe(3);
     }
   });
@@ -83,7 +83,7 @@ describe('Echobeats System 5 Tetradic', () => {
     echobeats.evolveToSystem5();
 
     const shells = echobeats.getShells();
-    const sys5Shell = shells.find(s => s.name === 'system5-tetrad');
+    const sys5Shell = shells.find((s) => s.name === 'system5-tetrad');
     expect(sys5Shell).toBeDefined();
     expect(sys5Shell!.termCount).toBe(9);
     expect(sys5Shell!.activeStreams.length).toBe(4);
@@ -395,7 +395,9 @@ describe('DeltaChatAutonomyBridge', () => {
     mockPipeline.processWithCoreSelf.mockRejectedValue(new Error('LLM unavailable') as never);
 
     // Add error listener to prevent Node.js unhandled error
-    bridge.on('error', () => { /* expected */ });
+    bridge.on('error', () => {
+      /* expected */
+    });
 
     const response = await bridge.processMessage({
       chatId: 1,

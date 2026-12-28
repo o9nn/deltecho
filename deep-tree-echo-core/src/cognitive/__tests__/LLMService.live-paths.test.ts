@@ -149,7 +149,9 @@ describe('LLMService live paths', () => {
   it('analyses a message from model output', async () => {
     service.setConfig({ apiKey: 'k', apiEndpoint: OPENAI });
     stubFetch(() => ({
-      json: openai('{"sentiment":"positive","topics":["tea"],"complexity":0.2,"intentClass":"chat"}'),
+      json: openai(
+        '{"sentiment":"positive","topics":["tea"],"complexity":0.2,"intentClass":"chat"}'
+      ),
     }));
     const result = await service.analyzeMessage('I love tea');
     expect(result).toMatchObject({ sentiment: 'positive', topics: ['tea'], intentClass: 'chat' });

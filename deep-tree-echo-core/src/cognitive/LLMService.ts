@@ -893,7 +893,10 @@ ${content}`
       );
 
       const { isSensitive, category, explanation, recommendedAction } = verdict;
-      if (typeof isSensitive !== 'boolean' || !CONTENT_ACTIONS.includes(String(recommendedAction))) {
+      if (
+        typeof isSensitive !== 'boolean' ||
+        !CONTENT_ACTIONS.includes(String(recommendedAction))
+      ) {
         throw new Error('Content evaluation returned an unrecognised verdict');
       }
       return {

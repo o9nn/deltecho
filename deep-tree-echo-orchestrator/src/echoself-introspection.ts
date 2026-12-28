@@ -272,7 +272,7 @@ export class EchoselfIntrospection extends EventEmitter {
 
     // Create concept nodes and link them
     const conceptIds: string[] = [];
-    for (const concept of (turn.concepts || [])) {
+    for (const concept of turn.concepts || []) {
       const existing = this.findNodeByLabel(concept, 'concept');
       if (existing) {
         this.accessNode(existing.id);
@@ -301,7 +301,7 @@ export class EchoselfIntrospection extends EventEmitter {
     }
 
     // Create entity nodes
-    for (const entity of (turn.entities || [])) {
+    for (const entity of turn.entities || []) {
       const existing = this.findNodeByLabel(entity, 'entity');
       if (existing) {
         this.accessNode(existing.id);
@@ -399,16 +399,14 @@ export class EchoselfIntrospection extends EventEmitter {
 
     // Calculate memory distribution
     const memoryDistribution = {
-      declarative: nodes.filter(n => n.memoryType === 'declarative').length,
-      procedural: nodes.filter(n => n.memoryType === 'procedural').length,
-      episodic: nodes.filter(n => n.memoryType === 'episodic').length,
-      intentional: nodes.filter(n => n.memoryType === 'intentional').length,
+      declarative: nodes.filter((n) => n.memoryType === 'declarative').length,
+      procedural: nodes.filter((n) => n.memoryType === 'procedural').length,
+      episodic: nodes.filter((n) => n.memoryType === 'episodic').length,
+      intentional: nodes.filter((n) => n.memoryType === 'intentional').length,
     };
 
     // Simple clustering by memory type
-    const clusterCentroids = this.config.enableClustering
-      ? this.computeClusters(nodes)
-      : [];
+    const clusterCentroids = this.config.enableClustering ? this.computeClusters(nodes) : [];
 
     // Calculate total weight and coherence
     const totalWeight = nodes.reduce((sum, n) => sum + n.weight, 0);
@@ -442,9 +440,7 @@ export class EchoselfIntrospection extends EventEmitter {
    */
   getDashboardData(): IntrospectionDashboardData {
     return {
-      currentSnapshot: this.snapshots.length > 0
-        ? this.snapshots[this.snapshots.length - 1]
-        : null,
+      currentSnapshot: this.snapshots.length > 0 ? this.snapshots[this.snapshots.length - 1] : null,
       evolutionTimeline: this.evolutionTimeline.slice(-100),
       identity: { ...this.identityState },
       snapshotCount: this.snapshots.length,
@@ -520,7 +516,9 @@ export class EchoselfIntrospection extends EventEmitter {
     return undefined;
   }
 
-  private computeClusters(nodes: HypergraphNode[]): Array<{ id: number; center: number[]; size: number; label: string }> {
+  private computeClusters(
+    nodes: HypergraphNode[]
+  ): Array<{ id: number; center: number[]; size: number; label: string }> {
     // Group by memory type as simple clustering
     const groups: Record<string, HypergraphNode[]> = {};
     for (const node of nodes) {
@@ -541,7 +539,7 @@ export class EchoselfIntrospection extends EventEmitter {
     if (nodes.length === 0) return 0;
 
     // Coherence = (weighted edge density) * (access distribution entropy)
-    const maxEdges = nodes.length * (nodes.length - 1) / 2;
+    const maxEdges = (nodes.length * (nodes.length - 1)) / 2;
     const edgeDensity = maxEdges > 0 ? edges.length / maxEdges : 0;
 
     // Access distribution entropy (higher = more uniform access)

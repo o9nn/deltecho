@@ -51,7 +51,7 @@ describe('VectorMemoryStore', () => {
       expect(memories[0].embedding).toBeDefined();
       expect(memories[0].embedding!.length).toBe(64);
       // Should NOT be empty array (the old mock behavior)
-      expect(memories[0].embedding!.some(v => v !== 0)).toBe(true);
+      expect(memories[0].embedding!.some((v) => v !== 0)).toBe(true);
     });
 
     it('should not store when disabled', async () => {
@@ -105,19 +105,44 @@ describe('VectorMemoryStore', () => {
   describe('Semantic Search', () => {
     beforeEach(async () => {
       // Store a variety of memories
-      await store.storeMemory({ chatId: 1, messageId: 1, sender: 'user', text: 'I love programming in TypeScript' });
-      await store.storeMemory({ chatId: 1, messageId: 2, sender: 'bot', text: 'TypeScript is great for type safety' });
-      await store.storeMemory({ chatId: 1, messageId: 3, sender: 'user', text: 'What is the weather like today?' });
-      await store.storeMemory({ chatId: 1, messageId: 4, sender: 'bot', text: 'I can help with coding questions' });
-      await store.storeMemory({ chatId: 1, messageId: 5, sender: 'user', text: 'Tell me about machine learning' });
+      await store.storeMemory({
+        chatId: 1,
+        messageId: 1,
+        sender: 'user',
+        text: 'I love programming in TypeScript',
+      });
+      await store.storeMemory({
+        chatId: 1,
+        messageId: 2,
+        sender: 'bot',
+        text: 'TypeScript is great for type safety',
+      });
+      await store.storeMemory({
+        chatId: 1,
+        messageId: 3,
+        sender: 'user',
+        text: 'What is the weather like today?',
+      });
+      await store.storeMemory({
+        chatId: 1,
+        messageId: 4,
+        sender: 'bot',
+        text: 'I can help with coding questions',
+      });
+      await store.storeMemory({
+        chatId: 1,
+        messageId: 5,
+        sender: 'user',
+        text: 'Tell me about machine learning',
+      });
     });
 
     it('should find semantically related memories', async () => {
       const results = await store.searchMemories('TypeScript programming', 3);
       expect(results.length).toBeGreaterThan(0);
       // The TypeScript-related memories should be in the results
-      const texts = results.map(r => r.text);
-      const hasTypeScript = texts.some(t => t.includes('TypeScript'));
+      const texts = results.map((r) => r.text);
+      const hasTypeScript = texts.some((t) => t.includes('TypeScript'));
       expect(hasTypeScript).toBe(true);
     });
 
@@ -170,9 +195,24 @@ describe('VectorMemoryStore', () => {
 
   describe('Similar Memory Finding', () => {
     it('should find memories similar to a given memory', async () => {
-      await store.storeMemory({ chatId: 1, messageId: 1, sender: 'user', text: 'I love TypeScript programming' });
-      await store.storeMemory({ chatId: 1, messageId: 2, sender: 'user', text: 'TypeScript is my favorite language' });
-      await store.storeMemory({ chatId: 1, messageId: 3, sender: 'user', text: 'The weather is nice today' });
+      await store.storeMemory({
+        chatId: 1,
+        messageId: 1,
+        sender: 'user',
+        text: 'I love TypeScript programming',
+      });
+      await store.storeMemory({
+        chatId: 1,
+        messageId: 2,
+        sender: 'user',
+        text: 'TypeScript is my favorite language',
+      });
+      await store.storeMemory({
+        chatId: 1,
+        messageId: 3,
+        sender: 'user',
+        text: 'The weather is nice today',
+      });
 
       const memories = store.getMemoriesByChat(1);
       const similar = await store.findSimilarMemories(memories[0].id, 0.1);
@@ -230,7 +270,12 @@ describe('VectorMemoryStore', () => {
 
   describe('Persistence', () => {
     it('should save and reload memories', async () => {
-      await store.storeMemory({ chatId: 1, messageId: 1, sender: 'user', text: 'persistent memory' });
+      await store.storeMemory({
+        chatId: 1,
+        messageId: 1,
+        sender: 'user',
+        text: 'persistent memory',
+      });
       await store.flush();
 
       // Create a new store with the same storage

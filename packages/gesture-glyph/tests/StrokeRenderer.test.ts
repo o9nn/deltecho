@@ -21,11 +21,14 @@ function makeAction(overrides: Partial<Action> = {}): Action {
 }
 
 function makeTrajectory(actions: Action[] = [], overrides: Partial<Trajectory> = {}): Trajectory {
-  const acts = actions.length > 0 ? actions : [
-    makeAction({ timestamp: 1000 }),
-    makeAction({ timestamp: 2000 }),
-    makeAction({ timestamp: 3000 }),
-  ];
+  const acts =
+    actions.length > 0
+      ? actions
+      : [
+          makeAction({ timestamp: 1000 }),
+          makeAction({ timestamp: 2000 }),
+          makeAction({ timestamp: 3000 }),
+        ];
   return {
     id: 'traj-test',
     goal: 'test goal',
@@ -254,10 +257,7 @@ describe('StrokeRenderer', () => {
     });
 
     it('should handle actions with no location and no direction', () => {
-      const actions = [
-        makeAction({ timestamp: 1000 }),
-        makeAction({ timestamp: 2000 }),
-      ];
+      const actions = [makeAction({ timestamp: 1000 }), makeAction({ timestamp: 2000 })];
       const glyph = renderer.render(makeTrajectory(actions));
       const stroke = glyph.data as Stroke;
       expect(stroke.points).toHaveLength(2);

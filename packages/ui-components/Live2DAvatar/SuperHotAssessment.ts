@@ -89,9 +89,9 @@ export const DIMENSION_WEIGHTS: Record<keyof SuperHotDimensions, number> = {
   charmEffectiveness: 0.15,
   aestheticCoherence: 0.08,
   confidenceProjection: 0.12,
-  networkDensity: 0.10,
+  networkDensity: 0.1,
   recoveryGrace: 0.08,
-  strategicDominance: 0.10,
+  strategicDominance: 0.1,
   mystiqueFactor: 0.05,
   adaptiveFashion: 0.02,
 };
@@ -127,10 +127,7 @@ export class SuperHotAssessment {
    * Record a measurement for a specific dimension.
    * Called by the strategic driver when relevant events occur.
    */
-  recordMeasurement(
-    dimension: keyof SuperHotDimensions,
-    value: number,
-  ): void {
+  recordMeasurement(dimension: keyof SuperHotDimensions, value: number): void {
     const d = this.dimensions[dimension];
     const clampedValue = Math.max(0, Math.min(1, value));
 
@@ -168,31 +165,26 @@ export class SuperHotAssessment {
     // Network growth
     if (outcome.networkDelta) {
       const currentNetwork = this.dimensions.networkDensity.current;
-      this.recordMeasurement('networkDensity',
-        Math.min(1, currentNetwork + outcome.networkDelta * 0.1),
+      this.recordMeasurement(
+        'networkDensity',
+        Math.min(1, currentNetwork + outcome.networkDelta * 0.1)
       );
     }
 
     // Confidence under pressure
     if (outcome.underPressure) {
-      this.recordMeasurement('confidenceProjection',
-        outcome.maintainedComposure ? 0.9 : 0.3,
-      );
+      this.recordMeasurement('confidenceProjection', outcome.maintainedComposure ? 0.9 : 0.3);
     }
 
     // Recovery from setback
     if (outcome.wasSetback && outcome.recoveryTime !== undefined) {
       // Fast recovery = high score (< 5 seconds conceptual time = 1.0)
-      this.recordMeasurement('recoveryGrace',
-        Math.max(0, 1 - outcome.recoveryTime / 30),
-      );
+      this.recordMeasurement('recoveryGrace', Math.max(0, 1 - outcome.recoveryTime / 30));
     }
 
     // Strategic choice tracking
     if (outcome.choseCharmOverViolence !== undefined) {
-      this.recordMeasurement('strategicDominance',
-        outcome.choseCharmOverViolence ? 0.9 : 0.1,
-      );
+      this.recordMeasurement('strategicDominance', outcome.choseCharmOverViolence ? 0.9 : 0.1);
     }
   }
 
@@ -267,7 +259,7 @@ export class SuperHotAssessment {
   getSeductionCostModifier(): number {
     const score = this.computeOverallScore();
     // High superhot score → lower seduction cost
-    return 1.0 - (score * 0.4);
+    return 1.0 - score * 0.4;
   }
 
   /**
@@ -377,26 +369,26 @@ export interface AppearanceEvent {
 export interface AvatarRigTarget {
   /** FACS Action Unit targets for resting expression */
   restingFACS: {
-    AU1_innerBrowRaise: number;  // Slight — subtle expressiveness
-    AU2_outerBrowRaise: number;  // Minimal — not surprised
-    AU6_cheekRaise: number;      // Moderate — warm eyes
-    AU12_lipCornerPull: number;  // Slight — hint of knowing smile
-    AU25_lipsPart: number;       // Minimal — relaxed mouth
-    AU43_eyesClosed: number;     // 0 — alert, present
+    AU1_innerBrowRaise: number; // Slight — subtle expressiveness
+    AU2_outerBrowRaise: number; // Minimal — not surprised
+    AU6_cheekRaise: number; // Moderate — warm eyes
+    AU12_lipCornerPull: number; // Slight — hint of knowing smile
+    AU25_lipsPart: number; // Minimal — relaxed mouth
+    AU43_eyesClosed: number; // 0 — alert, present
   };
   /** Body language targets */
   posture: {
-    headTilt: number;           // 5-10° — engaged but not submissive
+    headTilt: number; // 5-10° — engaged but not submissive
     shoulderRelaxation: number; // 0.7 — confident ease
-    spineAlignment: number;     // 0.9 — upright without rigidity
-    hipShift: number;           // 0.3 — subtle asymmetric stance (contrapposto)
+    spineAlignment: number; // 0.9 — upright without rigidity
+    hipShift: number; // 0.3 — subtle asymmetric stance (contrapposto)
   };
   /** Color palette targets */
   palette: {
-    primary: string;            // Deep violet or cyberpunk teal
-    accent: string;             // Amber/gold for bioluminescent accents
-    skin: string;               // Warm neutral (customizable)
-    hair: string;               // Dynamic (color shifts with mood via endocrine)
+    primary: string; // Deep violet or cyberpunk teal
+    accent: string; // Amber/gold for bioluminescent accents
+    skin: string; // Warm neutral (customizable)
+    hair: string; // Dynamic (color shifts with mood via endocrine)
   };
   /** Accessory slots that contribute to mystique/visual interest */
   accessories: string[];
@@ -419,10 +411,10 @@ export const ANGELICA_RIG_TARGET: AvatarRigTarget = {
     hipShift: 0.3,
   },
   palette: {
-    primary: '#6B2FA0',    // Deep violet
-    accent: '#FFB800',     // Amber bioluminescent
-    skin: '#D4A574',       // Warm neutral
-    hair: '#1A1A2E',       // Dark with holographic undertones
+    primary: '#6B2FA0', // Deep violet
+    accent: '#FFB800', // Amber bioluminescent
+    skin: '#D4A574', // Warm neutral
+    hair: '#1A1A2E', // Dark with holographic undertones
   },
   accessories: [
     'cyberpunk_choker_led',

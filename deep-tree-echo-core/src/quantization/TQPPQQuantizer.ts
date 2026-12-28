@@ -32,7 +32,10 @@ const PRIMES: number[] = (() => {
   for (let n = 2; primes.length < 100; n++) {
     let isPrime = true;
     for (let i = 0; i < primes.length && primes[i] * primes[i] <= n; i++) {
-      if (n % primes[i] === 0) { isPrime = false; break; }
+      if (n % primes[i] === 0) {
+        isPrime = false;
+        break;
+      }
     }
     if (isPrime) primes.push(n);
   }
@@ -138,15 +141,14 @@ export function quantizeWeights(weights: number[]): {
   sparsity: number;
 } {
   const threshold = optimalThreshold(weights);
-  const ternary = weights.map(w => ternaryQuantize(w, threshold));
+  const ternary = weights.map((w) => ternaryQuantize(w, threshold));
 
   // Compute scaling factor: alpha = mean(|w_i|) for non-zero entries
   const nonZero = weights.filter((_, i) => ternary[i] !== 0);
-  const alpha = nonZero.length > 0
-    ? nonZero.reduce((a, b) => a + Math.abs(b), 0) / nonZero.length
-    : 1.0;
+  const alpha =
+    nonZero.length > 0 ? nonZero.reduce((a, b) => a + Math.abs(b), 0) / nonZero.length : 1.0;
 
-  const sparsity = ternary.filter(t => t === 0).length / ternary.length;
+  const sparsity = ternary.filter((t) => t === 0).length / ternary.length;
 
   return { ternary, alpha, threshold, sparsity };
 }
@@ -185,7 +187,8 @@ export function buildCodebook(bits: number = 8): PPQCodebook {
     const sign = signed >= 0 ? 1 : -1;
 
     // Decoded value: log-uniform spacing
-    const value = sign * (absVal === 0 ? 0 : Math.pow(2, (absVal - 1) / (halfLevels - 1) * 4 - 2));
+    const value =
+      sign * (absVal === 0 ? 0 : Math.pow(2, ((absVal - 1) / (halfLevels - 1)) * 4 - 2));
 
     matulas.push(matula);
     values.push(value);
@@ -228,7 +231,7 @@ export function zmacDotProduct(
   weights: Trit[],
   activations: number[],
   alpha: number,
-  codebook: PPQCodebook,
+  codebook: PPQCodebook
 ): number {
   let acc = 0;
   const len = Math.min(weights.length, activations.length);
@@ -253,9 +256,9 @@ export function zmacGemv(
   weightRows: Trit[][],
   activations: number[],
   alpha: number,
-  codebook: PPQCodebook,
+  codebook: PPQCodebook
 ): number[] {
-  return weightRows.map(row => zmacDotProduct(row, activations, alpha, codebook));
+  return weightRows.map((row) => zmacDotProduct(row, activations, alpha, codebook));
 }
 
 /**
@@ -266,7 +269,7 @@ export function zmacLinear(
   activations: number[],
   alpha: number,
   bias: number[],
-  codebook: PPQCodebook,
+  codebook: PPQCodebook
 ): number[] {
   const y = zmacGemv(weightRows, activations, alpha, codebook);
   for (let i = 0; i < y.length; i++) {
@@ -287,7 +290,7 @@ export interface HardwareCost {
 export const HARDWARE_COSTS: Record<string, HardwareCost> = {
   INT8: {
     gatesPerMAC: 96,
-    energyPerMAC_pJ: 0.20,
+    energyPerMAC_pJ: 0.2,
     criticalPathDepth: 16,
     description: 'Standard 8×8 array multiplier + adder',
   },
@@ -311,7 +314,7 @@ export const HARDWARE_COSTS: Record<string, HardwareCost> = {
 export function estimateInferenceCost(
   inputDim: number,
   outputDim: number,
-  method: 'INT8' | 'NF4' | 'TQ_PPQ',
+  method: 'INT8' | 'NF4' | 'TQ_PPQ'
 ): {
   totalMACs: number;
   totalGates: number;
@@ -321,7 +324,7 @@ export function estimateInferenceCost(
   const cost = HARDWARE_COSTS[method];
   const totalMACs = inputDim * outputDim;
   const totalGates = totalMACs * cost.gatesPerMAC;
-  const totalEnergy_nJ = totalMACs * cost.energyPerMAC_pJ / 1000;
+  const totalEnergy_nJ = (totalMACs * cost.energyPerMAC_pJ) / 1000;
   const int8Cost = HARDWARE_COSTS.INT8;
   const speedupVsINT8 = int8Cost.criticalPathDepth / cost.criticalPathDepth;
 
@@ -334,11 +337,8 @@ export function estimateInferenceCost(
  * Quantize a reservoir state vector using PPQ encoding.
  * Maps continuous reservoir activations to Matula-encoded integers.
  */
-export function quantizeReservoirState(
-  state: number[],
-  codebook: PPQCodebook,
-): number[] {
-  return state.map(v => quantizeActivation(v, codebook));
+export function quantizeReservoirState(state: number[], codebook: PPQCodebook): number[] {
+  return state.map((v) => quantizeActivation(v, codebook));
 }
 
 /**
@@ -352,10 +352,8 @@ export function quantizeReadoutWeights(weights: number[][]): {
 } {
   const flat = weights.flat();
   const { alpha, threshold } = quantizeWeights(flat);
-  const ternaryWeights = weights.map(row =>
-    row.map(w => ternaryQuantize(w, threshold))
-  );
-  const totalZeros = ternaryWeights.flat().filter(t => t === 0).length;
+  const ternaryWeights = weights.map((row) => row.map((w) => ternaryQuantize(w, threshold)));
+  const totalZeros = ternaryWeights.flat().filter((t) => t === 0).length;
   const sparsity = totalZeros / flat.length;
 
   return { ternaryWeights, alpha, sparsity };
@@ -372,7 +370,7 @@ export function tqppqInference(
   reservoirState: number[],
   readoutWeights: number[][],
   bias: number[],
-  codebook?: PPQCodebook,
+  codebook?: PPQCodebook
 ): {
   output: number[];
   sparsity: number;
@@ -392,10 +390,12 @@ export function tqppqInference(
   // Energy savings estimate
   const tqppqCost = estimateInferenceCost(reservoirState.length, readoutWeights.length, 'TQ_PPQ');
   const int8Cost = estimateInferenceCost(reservoirState.length, readoutWeights.length, 'INT8');
-  const energySavings = 1 - (tqppqCost.totalEnergy_nJ / int8Cost.totalEnergy_nJ);
+  const energySavings = 1 - tqppqCost.totalEnergy_nJ / int8Cost.totalEnergy_nJ;
 
-  log.info(`TQ⊗PPQ inference: ${reservoirState.length}→${readoutWeights.length}, ` +
-    `sparsity=${(sparsity * 100).toFixed(1)}%, energy savings=${(energySavings * 100).toFixed(1)}%`);
+  log.info(
+    `TQ⊗PPQ inference: ${reservoirState.length}→${readoutWeights.length}, ` +
+      `sparsity=${(sparsity * 100).toFixed(1)}%, energy savings=${(energySavings * 100).toFixed(1)}%`
+  );
 
   return { output, sparsity, energySavings };
 }

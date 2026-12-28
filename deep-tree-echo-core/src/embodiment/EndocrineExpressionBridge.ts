@@ -66,9 +66,16 @@ export interface ExpressionEvaluation {
 
 /** Cognitive mode determined from dominant hormone pattern */
 export type CognitiveMode =
-  | 'REWARD' | 'EXPLORATORY' | 'REFLECTIVE' | 'FOCUSED'
-  | 'SOCIAL' | 'STRESSED' | 'VIGILANT' | 'RESTING'
-  | 'THREAT' | 'MAINTENANCE';
+  | 'REWARD'
+  | 'EXPLORATORY'
+  | 'REFLECTIVE'
+  | 'FOCUSED'
+  | 'SOCIAL'
+  | 'STRESSED'
+  | 'VIGILANT'
+  | 'RESTING'
+  | 'THREAT'
+  | 'MAINTENANCE';
 
 // ═══════════════════════════════════════════════════════════════════════
 // Hormone decay rates (per second)
@@ -77,11 +84,11 @@ export type CognitiveMode =
 const DECAY_RATES: Record<string, number> = {
   cortisol: 0.02,
   dopamine_tonic: 0.03,
-  dopamine_phasic: 0.15,    // phasic decays fast
+  dopamine_phasic: 0.15, // phasic decays fast
   serotonin: 0.01,
   norepinephrine: 0.05,
   oxytocin: 0.02,
-  t3_t4: 0.005,             // thyroid is slow
+  t3_t4: 0.005, // thyroid is slow
   anandamide: 0.03,
   melatonin: 0.01,
   il6: 0.04,
@@ -166,7 +173,8 @@ export class EndocrineExpressionBridge {
         bestScore = score;
         bestName = exprName;
         // Extract cognitive mode from the expression rules
-        bestMode = (rules as any).cognitive_mode as CognitiveMode || this.determineCognitiveMode();
+        bestMode =
+          ((rules as any).cognitive_mode as CognitiveMode) || this.determineCognitiveMode();
       }
     }
 
@@ -223,10 +231,14 @@ export class EndocrineExpressionBridge {
     const op = condition.charAt(0);
     const threshold = parseFloat(condition.substring(1));
     switch (op) {
-      case '>': return value > threshold;
-      case '<': return value < threshold;
-      case '=': return Math.abs(value - threshold) < 0.05;
-      default: return false;
+      case '>':
+        return value > threshold;
+      case '<':
+        return value < threshold;
+      case '=':
+        return Math.abs(value - threshold) < 0.05;
+      default:
+        return false;
     }
   }
 
@@ -319,9 +331,15 @@ export class EndocrineExpressionBridge {
 
   // ─── Accessors ─────────────────────────────────────────────────
 
-  getState(): EndocrineState { return { ...this.state }; }
-  getCurrentExpression(): string { return this.currentExpression; }
-  getCurrentMode(): CognitiveMode { return this.currentMode; }
+  getState(): EndocrineState {
+    return { ...this.state };
+  }
+  getCurrentExpression(): string {
+    return this.currentExpression;
+  }
+  getCurrentMode(): CognitiveMode {
+    return this.currentMode;
+  }
 
   /** Reset to baselines */
   reset(): void {
@@ -337,7 +355,7 @@ export class EndocrineExpressionBridge {
 // ═══════════════════════════════════════════════════════════════════════
 
 export function createEndocrineExpressionBridge(
-  character: CharacterRegistration,
+  character: CharacterRegistration
 ): EndocrineExpressionBridge {
   return new EndocrineExpressionBridge(character);
 }

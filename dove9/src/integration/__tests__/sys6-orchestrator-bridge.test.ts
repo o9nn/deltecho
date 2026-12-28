@@ -12,7 +12,11 @@ import {
   DOVE9_CYCLE_LENGTH,
 } from '../sys6-orchestrator-bridge.js';
 import { DovecotEmail } from '../orchestrator-bridge.js';
-import type { LLMServiceInterface, MemoryStoreInterface, PersonaCoreInterface } from '../../cognitive/deep-tree-echo-processor.js';
+import type {
+  LLMServiceInterface,
+  MemoryStoreInterface,
+  PersonaCoreInterface,
+} from '../../cognitive/deep-tree-echo-processor.js';
 
 // Mock LLM Service
 const createMockLLMService = (): LLMServiceInterface => ({

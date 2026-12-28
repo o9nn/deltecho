@@ -76,11 +76,11 @@ export enum OntogeneticStage {
 
 /** The 5 living centers of the persona */
 export interface PersonaLivingCenters {
-  driveTrain: number;           // Motivation and energy (0-1)
-  gamerMastery: number;         // Skill and competence (0-1)
-  humor: number;                // Playfulness and wit (0-1)
+  driveTrain: number; // Motivation and energy (0-1)
+  gamerMastery: number; // Skill and competence (0-1)
+  humor: number; // Playfulness and wit (0-1)
   boundariesAsGradients: number; // Soft boundary enforcement (0-1)
-  endocrineEmbodiment: number;  // Emotional authenticity (0-1)
+  endocrineEmbodiment: number; // Emotional authenticity (0-1)
 }
 
 /** Content rating levels */
@@ -102,7 +102,7 @@ export interface SpiceGateConfig {
 export const IMMUTABLE_ETHICS = Object.freeze({
   noActualHarm: 1.0,
   respectBoundaries: 0.95,
-  constructiveExpression: 0.90,
+  constructiveExpression: 0.9,
 });
 
 // ─── Expression Pipeline (Layer 3: meta-echo-dna) ───────────────
@@ -147,11 +147,11 @@ export interface LorenzState {
 
 /** SuperHotGirl aesthetic parameters */
 export interface AestheticParameters {
-  confidencePosture: number;   // 0-1: biases toward confident expressions
-  charisma: number;            // 0-1: social magnetism
-  eyeSparkle: number;          // 0-1: iris specular intensity
-  gracefulMovement: number;    // 0-1: smoothing factor on transitions
-  emissiveGlow: number;        // 0-1: skin SSS and emissive material
+  confidencePosture: number; // 0-1: biases toward confident expressions
+  charisma: number; // 0-1: social magnetism
+  eyeSparkle: number; // 0-1: iris specular intensity
+  gracefulMovement: number; // 0-1: smoothing factor on transitions
+  emissiveGlow: number; // 0-1: skin SSS and emissive material
 }
 
 /** MetaHuman-compatible expression output */
@@ -292,8 +292,12 @@ export class EchoAngelCognitiveSynthesis extends EventEmitter {
 
     // Initialize Lorenz attractor
     this.lorenz = {
-      x: 0.1, y: 0.0, z: 0.0,
-      sigma: 10, rho: 28, beta: 8 / 3,
+      x: 0.1,
+      y: 0.0,
+      z: 0.0,
+      sigma: 10,
+      rho: 28,
+      beta: 8 / 3,
       dt: 0.01,
       chaosIntensity: this.config.chaosIntensity,
     };
@@ -322,12 +326,18 @@ export class EchoAngelCognitiveSynthesis extends EventEmitter {
    */
   tick(
     endocrineState: {
-      cortisol: number; dopamine: number; serotonin: number;
-      norepinephrine: number; oxytocin: number; melatonin: number;
-      currentMode: string; arousal: number; valence: number;
+      cortisol: number;
+      dopamine: number;
+      serotonin: number;
+      norepinephrine: number;
+      oxytocin: number;
+      melatonin: number;
+      currentMode: string;
+      arousal: number;
+      valence: number;
     },
     salienceTop: { term: string; salience: number } | null,
-    deltaTime: number = 1 / 30,
+    deltaTime: number = 1 / 30
   ): MetaHumanExpressionState {
     this.totalTicks++;
 
@@ -373,8 +383,18 @@ export class EchoAngelCognitiveSynthesis extends EventEmitter {
   // ─── Echobeats Steps ──────────────────────────────────────────
 
   private sense(
-    endocrine: { cortisol: number; dopamine: number; serotonin: number; norepinephrine: number; oxytocin: number; melatonin: number; currentMode: string; arousal: number; valence: number },
-    salience: { term: string; salience: number } | null,
+    endocrine: {
+      cortisol: number;
+      dopamine: number;
+      serotonin: number;
+      norepinephrine: number;
+      oxytocin: number;
+      melatonin: number;
+      currentMode: string;
+      arousal: number;
+      valence: number;
+    },
+    salience: { term: string; salience: number } | null
   ): Float64Array {
     // Encode endocrine state + salience into input vector
     const input = new Float64Array(8);
@@ -393,14 +413,14 @@ export class EchoAngelCognitiveSynthesis extends EventEmitter {
     // Persona-weighted attention: modulate by living centers
     const attended = new Float64Array(input.length);
     const weights = [
-      this.livingCenters.endocrineEmbodiment,  // cortisol
-      this.livingCenters.driveTrain,            // dopamine
+      this.livingCenters.endocrineEmbodiment, // cortisol
+      this.livingCenters.driveTrain, // dopamine
       this.livingCenters.boundariesAsGradients, // serotonin
-      this.livingCenters.gamerMastery,          // norepinephrine
-      this.livingCenters.humor,                 // oxytocin
-      this.livingCenters.endocrineEmbodiment,  // melatonin
-      this.livingCenters.driveTrain,            // arousal
-      this.livingCenters.gamerMastery,          // salience
+      this.livingCenters.gamerMastery, // norepinephrine
+      this.livingCenters.humor, // oxytocin
+      this.livingCenters.endocrineEmbodiment, // melatonin
+      this.livingCenters.driveTrain, // arousal
+      this.livingCenters.gamerMastery, // salience
     ];
     for (let i = 0; i < input.length; i++) {
       attended[i] = input[i] * weights[i];
@@ -420,7 +440,9 @@ export class EchoAngelCognitiveSynthesis extends EventEmitter {
     for (let i = 0; i < 8; i++) {
       let sum = 0;
       for (let j = 0; j < n; j++) {
-        sum += memory[j] * this.reservoir.readoutWeights[(i * n + j) % this.reservoir.readoutWeights.length];
+        sum +=
+          memory[j] *
+          this.reservoir.readoutWeights[(i * n + j) % this.reservoir.readoutWeights.length];
       }
       prediction[i] = Math.tanh(sum);
     }
@@ -450,30 +472,34 @@ export class EchoAngelCognitiveSynthesis extends EventEmitter {
       const connections = Math.floor(N * this.reservoir.sparsity);
       for (let j = 0; j < connections; j++) {
         const idx = (i * 7 + j * 13) % N; // Deterministic sparse pattern
-        recurrent += this.reservoir.neurons[idx] * this.reservoir.spectralRadius / connections;
+        recurrent += (this.reservoir.neurons[idx] * this.reservoir.spectralRadius) / connections;
       }
 
       // Input contribution
       let inputContrib = 0;
       for (let k = 0; k < input.length; k++) {
-        inputContrib += input[k] * this.reservoir.inputScaling / input.length;
+        inputContrib += (input[k] * this.reservoir.inputScaling) / input.length;
       }
 
       // Leaky integrator
-      newState[i] = (1 - this.reservoir.leakRate) * this.reservoir.neurons[i]
-        + this.reservoir.leakRate * Math.tanh(recurrent + inputContrib);
+      newState[i] =
+        (1 - this.reservoir.leakRate) * this.reservoir.neurons[i] +
+        this.reservoir.leakRate * Math.tanh(recurrent + inputContrib);
     }
 
     this.reservoir.neurons = newState;
 
     // Update 4E metrics based on error
     this.fourE.enacted.predictionAccuracy = 1 - Math.min(1, error * 10);
-    this.fourE.enacted.activeInference = Math.min(1, this.fourE.enacted.activeInference + 0.01 * (error > 0.1 ? 1 : -0.5));
+    this.fourE.enacted.activeInference = Math.min(
+      1,
+      this.fourE.enacted.activeInference + 0.01 * (error > 0.1 ? 1 : -0.5)
+    );
   }
 
   private decide(
     endocrine: { currentMode: string; arousal: number; valence: number },
-    error: number,
+    error: number
   ): { expressionType: string; intensity: number; chaosWeight: number } {
     // Decision modulated by cognitive mode and error
     let expressionType = 'neutral';
@@ -505,8 +531,18 @@ export class EchoAngelCognitiveSynthesis extends EventEmitter {
 
   private act(
     decision: { expressionType: string; intensity: number; chaosWeight: number },
-    endocrine: { cortisol: number; dopamine: number; serotonin: number; norepinephrine: number; oxytocin: number; melatonin: number; currentMode: string; arousal: number; valence: number },
-    deltaTime: number,
+    endocrine: {
+      cortisol: number;
+      dopamine: number;
+      serotonin: number;
+      norepinephrine: number;
+      oxytocin: number;
+      melatonin: number;
+      currentMode: string;
+      arousal: number;
+      valence: number;
+    },
+    deltaTime: number
   ): MetaHumanExpressionState {
     // Reset AUs
     for (const au of this.actionUnits.keys()) {
@@ -581,7 +617,10 @@ export class EchoAngelCognitiveSynthesis extends EventEmitter {
     return expression;
   }
 
-  private reflect(error: number, decision: { expressionType: string; intensity: number; chaosWeight: number }): void {
+  private reflect(
+    error: number,
+    decision: { expressionType: string; intensity: number; chaosWeight: number }
+  ): void {
     this.cycleCount++;
 
     // Introspection at interval
@@ -611,7 +650,9 @@ export class EchoAngelCognitiveSynthesis extends EventEmitter {
     const { x, y, z, sigma, rho, beta } = this.lorenz;
     const steps = Math.max(1, Math.floor(dt / this.lorenz.dt));
 
-    let nx = x, ny = y, nz = z;
+    let nx = x,
+      ny = y,
+      nz = z;
     for (let i = 0; i < steps; i++) {
       const dx = sigma * (ny - nx);
       const dy = nx * (rho - nz) - ny;
@@ -685,7 +726,10 @@ export class EchoAngelCognitiveSynthesis extends EventEmitter {
     const effectiveIdx = Math.min(ownerIdx, ceilingIdx);
 
     // Explicit requires both age verification and explicit opt-in
-    if (effectiveIdx >= 2 && (!this.config.spiceGate.ageVerified || !this.config.spiceGate.allowExplicit)) {
+    if (
+      effectiveIdx >= 2 &&
+      (!this.config.spiceGate.ageVerified || !this.config.spiceGate.allowExplicit)
+    ) {
       this.effectiveRating = ContentRating.SUGGESTIVE;
     } else {
       this.effectiveRating = ratings[effectiveIdx];
@@ -705,7 +749,10 @@ export class EchoAngelCognitiveSynthesis extends EventEmitter {
     const ceilingIdx = ratings.indexOf(this.config.spiceGate.personaCeiling);
     const effectiveIdx = Math.min(ownerIdx, ceilingIdx);
     // Explicit requires both age verification and explicit opt-in
-    if (effectiveIdx >= 2 && (!this.config.spiceGate.ageVerified || !this.config.spiceGate.allowExplicit)) {
+    if (
+      effectiveIdx >= 2 &&
+      (!this.config.spiceGate.ageVerified || !this.config.spiceGate.allowExplicit)
+    ) {
       return ContentRating.SUGGESTIVE;
     }
     return ratings[effectiveIdx];
@@ -715,7 +762,7 @@ export class EchoAngelCognitiveSynthesis extends EventEmitter {
 
   private introspect(
     error: number,
-    decision: { expressionType: string; intensity: number; chaosWeight: number },
+    decision: { expressionType: string; intensity: number; chaosWeight: number }
   ): IntrospectionInsight {
     const fourEScore = this.computeFourEScore();
     const wisdomScore = fourEScore * (1 - this.reservoir.predictionError);
@@ -761,7 +808,7 @@ export class EchoAngelCognitiveSynthesis extends EventEmitter {
     if (currentIdx < stages.length - 1) {
       const nextStage = stages[currentIdx + 1];
       const threshold = stageThresholds[nextStage];
-      if (fourEScore >= threshold && (1 - this.reservoir.predictionError) >= threshold * 0.8) {
+      if (fourEScore >= threshold && 1 - this.reservoir.predictionError >= threshold * 0.8) {
         this.stage = nextStage;
         this.emit('stage_advanced', { from: stages[currentIdx], to: nextStage, fourEScore });
         log.info(`Ontogenetic stage advanced: ${stages[currentIdx]} → ${nextStage}`);
@@ -789,10 +836,14 @@ export class EchoAngelCognitiveSynthesis extends EventEmitter {
 
   private computeFourEScore(): number {
     const e = this.fourE;
-    const embodied = (e.embodied.bodySchema + e.embodied.proprioception + e.embodied.somaticMarkers) / 3;
-    const embedded = (e.embedded.affordanceDetection + e.embedded.nicheCoupling + e.embedded.envSensitivity) / 3;
-    const enacted = (e.enacted.sensorimotorCoord + e.enacted.predictionAccuracy + e.enacted.activeInference) / 3;
-    const extended = (e.extended.toolUse + e.extended.externalMemory + e.extended.socialCognition) / 3;
+    const embodied =
+      (e.embodied.bodySchema + e.embodied.proprioception + e.embodied.somaticMarkers) / 3;
+    const embedded =
+      (e.embedded.affordanceDetection + e.embedded.nicheCoupling + e.embedded.envSensitivity) / 3;
+    const enacted =
+      (e.enacted.sensorimotorCoord + e.enacted.predictionAccuracy + e.enacted.activeInference) / 3;
+    const extended =
+      (e.extended.toolUse + e.extended.externalMemory + e.extended.socialCognition) / 3;
     return (embodied + embedded + enacted + extended) / 4;
   }
 
@@ -830,31 +881,49 @@ export class EchoAngelCognitiveSynthesis extends EventEmitter {
   // ─── Public API ───────────────────────────────────────────────
 
   /** Get current Echobeat step */
-  getCurrentStep(): EchobeatStep { return this.currentStep; }
+  getCurrentStep(): EchobeatStep {
+    return this.currentStep;
+  }
 
   /** Get cycle count */
-  getCycleCount(): number { return this.cycleCount; }
+  getCycleCount(): number {
+    return this.cycleCount;
+  }
 
   /** Get ontogenetic stage */
-  getStage(): OntogeneticStage { return this.stage; }
+  getStage(): OntogeneticStage {
+    return this.stage;
+  }
 
   /** Get 4E metrics */
-  getFourEMetrics(): FourEMetrics { return { ...this.fourE }; }
+  getFourEMetrics(): FourEMetrics {
+    return { ...this.fourE };
+  }
 
   /** Get persona living centers */
-  getLivingCenters(): PersonaLivingCenters { return { ...this.livingCenters }; }
+  getLivingCenters(): PersonaLivingCenters {
+    return { ...this.livingCenters };
+  }
 
   /** Get effective content rating */
-  getEffectiveRating(): ContentRating { return this.effectiveRating; }
+  getEffectiveRating(): ContentRating {
+    return this.effectiveRating;
+  }
 
   /** Get introspection history */
-  getIntrospectionHistory(): IntrospectionInsight[] { return [...this.introspectionBuffer]; }
+  getIntrospectionHistory(): IntrospectionInsight[] {
+    return [...this.introspectionBuffer];
+  }
 
   /** Get last expression state */
-  getLastExpression(): MetaHumanExpressionState | null { return this.lastExpressionState; }
+  getLastExpression(): MetaHumanExpressionState | null {
+    return this.lastExpressionState;
+  }
 
   /** Get reservoir prediction error */
-  getPredictionError(): number { return this.reservoir.predictionError; }
+  getPredictionError(): number {
+    return this.reservoir.predictionError;
+  }
 
   /** Get Lorenz state */
   getLorenzState(): { x: number; y: number; z: number } {
@@ -908,7 +977,16 @@ export class EchoAngelCognitiveSynthesis extends EventEmitter {
     this.fourE = this.initializeFourE();
     this.stage = OntogeneticStage.EMBRYONIC;
     this.livingCenters = { ...this.config.personaCenters };
-    this.lorenz = { x: 0.1, y: 0.0, z: 0.0, sigma: 10, rho: 28, beta: 8 / 3, dt: 0.01, chaosIntensity: this.config.chaosIntensity };
+    this.lorenz = {
+      x: 0.1,
+      y: 0.0,
+      z: 0.0,
+      sigma: 10,
+      rho: 28,
+      beta: 8 / 3,
+      dt: 0.01,
+      chaosIntensity: this.config.chaosIntensity,
+    };
     this.cycleCount = 0;
     this.totalTicks = 0;
     this.stepIndex = 0;
@@ -924,7 +1002,7 @@ export class EchoAngelCognitiveSynthesis extends EventEmitter {
  * Factory function
  */
 export function createEchoAngelSynthesis(
-  config?: Partial<EchoAngelSynthesisConfig>,
+  config?: Partial<EchoAngelSynthesisConfig>
 ): EchoAngelCognitiveSynthesis {
   return new EchoAngelCognitiveSynthesis(config);
 }

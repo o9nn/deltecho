@@ -58,7 +58,12 @@ describe('System5TelemetryShell', () => {
 
     it('should cycle through all 6 dyadic pairs', () => {
       const expectedPairs: Array<[number, number]> = [
-        [1, 3], [1, 4], [2, 3], [2, 4], [3, 4], [1, 2],
+        [1, 3],
+        [1, 4],
+        [2, 3],
+        [2, 4],
+        [3, 4],
+        [1, 2],
       ];
 
       for (let i = 0; i < 6; i++) {
@@ -284,7 +289,9 @@ describe('System5TelemetryShell', () => {
 
     it('should emit collection_complete event', () => {
       let emitted = false;
-      telemetry.on('collection_complete', () => { emitted = true; });
+      telemetry.on('collection_complete', () => {
+        emitted = true;
+      });
 
       telemetry['collect']();
       expect(emitted).toBe(true);

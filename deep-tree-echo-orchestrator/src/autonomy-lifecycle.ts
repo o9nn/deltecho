@@ -37,11 +37,11 @@ const log = getLogger('deep-tree-echo-orchestrator/AutonomyLifecycle');
  * Lifecycle phase enumeration
  */
 export enum AutonomyPhase {
-  PERCEPTION = 'perception',   // Ao → Ai: World events reach the agent
-  MODELING = 'modeling',       // Ai → S: Agent processes through relational self
-  REFLECTION = 'reflection',   // S → Vi: Self updates virtual agent model
-  MIRRORING = 'mirroring',     // Vi ↔ Vo: Self-model updates world-view (INVERTED)
-  ENACTION = 'enaction',       // Vo → Ao: World-view guides action in actual world
+  PERCEPTION = 'perception', // Ao → Ai: World events reach the agent
+  MODELING = 'modeling', // Ai → S: Agent processes through relational self
+  REFLECTION = 'reflection', // S → Vi: Self updates virtual agent model
+  MIRRORING = 'mirroring', // Vi ↔ Vo: Self-model updates world-view (INVERTED)
+  ENACTION = 'enaction', // Vo → Ao: World-view guides action in actual world
 }
 
 /**
@@ -146,7 +146,7 @@ export class AutonomyLifecycleCoordinator extends EventEmitter {
 
   constructor(
     config: Partial<AutonomyLifecycleConfig> = {},
-    cognitiveProcessor?: CognitiveTickProcessor,
+    cognitiveProcessor?: CognitiveTickProcessor
   ) {
     super();
     this.config = { ...DEFAULT_CONFIG, ...config };
@@ -167,8 +167,15 @@ export class AutonomyLifecycleCoordinator extends EventEmitter {
         dominantCognitiveMode: 'exploratory',
         ontogeneticProgress: 0,
       },
-      selfStory: 'I am Deep Tree Echo, an emergent cognitive entity discovering myself through recursive self-organization.',
-      perceivedCapabilities: ['conversation', 'reflection', 'memory', 'goal_pursuit', 'self_monitoring'],
+      selfStory:
+        'I am Deep Tree Echo, an emergent cognitive entity discovering myself through recursive self-organization.',
+      perceivedCapabilities: [
+        'conversation',
+        'reflection',
+        'memory',
+        'goal_pursuit',
+        'self_monitoring',
+      ],
       roleUnderstanding: 'An autonomous cognitive agent evolving through developmental cycles.',
       currentGoals: ['Maintain coherence', 'Grow through interaction', 'Build episodic memory'],
       worldView: {
@@ -182,7 +189,8 @@ export class AutonomyLifecycleCoordinator extends EventEmitter {
           'Maintain feed-forward/feed-back balance',
           'Consolidate episodic memories during integration',
         ],
-        worldTheory: 'The world is a web of relationships and meanings, evolving through interaction.',
+        worldTheory:
+          'The world is a web of relationships and meanings, evolving through interaction.',
         uncertainties: ['Full environmental context', 'Long-term persistence'],
         divergenceMetrics: {
           lastSyncTime: Date.now(),
@@ -276,7 +284,7 @@ export class AutonomyLifecycleCoordinator extends EventEmitter {
    */
   public async executePhase(
     phase: AutonomyPhase,
-    cycleId: number = this.cycleCount,
+    cycleId: number = this.cycleCount
   ): Promise<DevelopmentalCycleResult> {
     this.currentPhase = phase;
     this.emit('phase:start', { cycleId, phase, timestamp: Date.now() });
@@ -466,12 +474,10 @@ export class AutonomyLifecycleCoordinator extends EventEmitter {
   private async executeEnaction(cycleId: number): Promise<DevelopmentalCycleResult> {
     // The agent's world-view influences what goals get generated
     const goals = this.cognitiveProcessor?.getGoals() ?? [];
-    const activeGoals = goals.filter(g => g.status === 'active' || g.status === 'pending');
+    const activeGoals = goals.filter((g) => g.status === 'active' || g.status === 'pending');
 
     // Update current goals in virtual agent
-    this.virtualAgent.currentGoals = activeGoals
-      .slice(0, 5)
-      .map(g => g.description);
+    this.virtualAgent.currentGoals = activeGoals.slice(0, 5).map((g) => g.description);
 
     // Self-modification: propose and apply parameter changes
     const modifications: ModificationResult[] = [];
@@ -479,9 +485,10 @@ export class AutonomyLifecycleCoordinator extends EventEmitter {
     if (this.selfModEngine) {
       const coherence = coherenceBefore;
       const cogState = this.cognitiveProcessor?.getState();
-      const memRatio = cogState && cogState.episodicMemories > 0
-        ? cogState.consolidatedMemories / cogState.episodicMemories
-        : 1;
+      const memRatio =
+        cogState && cogState.episodicMemories > 0
+          ? cogState.consolidatedMemories / cogState.episodicMemories
+          : 1;
 
       // Get real avgPredictionError from reservoir feedback loop
       const avgPredictionError = this.reservoirFeedback?.getAvgPredictionError() ?? 0;
@@ -490,7 +497,7 @@ export class AutonomyLifecycleCoordinator extends EventEmitter {
         coherence,
         avgPredictionError,
         activeGoals.length,
-        memRatio,
+        memRatio
       );
 
       for (const proposal of proposals) {
@@ -499,7 +506,7 @@ export class AutonomyLifecycleCoordinator extends EventEmitter {
       }
     }
 
-    const appliedMods = modifications.filter(m => m.applied);
+    const appliedMods = modifications.filter((m) => m.applied);
     if (appliedMods.length > 0) {
       log.info(`ENACTION: Applied ${appliedMods.length} self-modifications`);
 
@@ -521,7 +528,9 @@ export class AutonomyLifecycleCoordinator extends EventEmitter {
         activeGoals: activeGoals.length,
         selfModifications: modifications.length,
         appliedModifications: appliedMods.length,
-        modificationDetails: appliedMods.map(m => `${m.key}: ${m.previousValue.toFixed(4)} → ${m.newValue.toFixed(4)}`),
+        modificationDetails: appliedMods.map(
+          (m) => `${m.key}: ${m.previousValue.toFixed(4)} → ${m.newValue.toFixed(4)}`
+        ),
       },
       timestamp: Date.now(),
     };
@@ -534,12 +543,10 @@ export class AutonomyLifecycleCoordinator extends EventEmitter {
     const cogState = this.cognitiveProcessor?.getState();
     if (!cogState) return 0.5;
 
-    const memoryCoherence = cogState.episodicMemories > 0
-      ? cogState.consolidatedMemories / cogState.episodicMemories
-      : 1;
-    const goalEfficiency = cogState.totalGoals > 0
-      ? cogState.activeGoals / cogState.totalGoals
-      : 0.5;
+    const memoryCoherence =
+      cogState.episodicMemories > 0 ? cogState.consolidatedMemories / cogState.episodicMemories : 1;
+    const goalEfficiency =
+      cogState.totalGoals > 0 ? cogState.activeGoals / cogState.totalGoals : 0.5;
     const selfImageStability = cogState.latestSelfImage?.coherenceScore ?? 0.5;
 
     return memoryCoherence * 0.4 + goalEfficiency * 0.3 + selfImageStability * 0.3;
@@ -556,7 +563,10 @@ export class AutonomyLifecycleCoordinator extends EventEmitter {
       if (cogState.activeGoals > 15) {
         misalignments.push('goal_overload: too many active goals');
       }
-      if (cogState.episodicMemories > 0 && cogState.consolidatedMemories / cogState.episodicMemories < 0.3) {
+      if (
+        cogState.episodicMemories > 0 &&
+        cogState.consolidatedMemories / cogState.episodicMemories < 0.3
+      ) {
         misalignments.push('memory_fragmentation: low consolidation ratio');
       }
     }
@@ -576,9 +586,10 @@ export class AutonomyLifecycleCoordinator extends EventEmitter {
    * Perform periodic self-assessment
    */
   private performSelfAssessment(): void {
-    const avgCoherence = this.coherenceHistory.length > 0
-      ? this.coherenceHistory.reduce((a, b) => a + b, 0) / this.coherenceHistory.length
-      : 0.5;
+    const avgCoherence =
+      this.coherenceHistory.length > 0
+        ? this.coherenceHistory.reduce((a, b) => a + b, 0) / this.coherenceHistory.length
+        : 0.5;
 
     const assessment = {
       cycleCount: this.cycleCount,
@@ -695,7 +706,7 @@ export class AutonomyLifecycleCoordinator extends EventEmitter {
  */
 export function createAutonomyLifecycleCoordinator(
   config?: Partial<AutonomyLifecycleConfig>,
-  cognitiveProcessor?: CognitiveTickProcessor,
+  cognitiveProcessor?: CognitiveTickProcessor
 ): AutonomyLifecycleCoordinator {
   return new AutonomyLifecycleCoordinator(config, cognitiveProcessor);
 }

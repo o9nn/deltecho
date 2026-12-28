@@ -25,11 +25,11 @@ import { EventEmitter } from 'events';
 
 /** 5D Personality Vector (Big Five mapped to DTE) */
 export interface PersonalityVector {
-  playfulness: number;    // [0,1] Serious ↔ Fun-loving
-  intelligence: number;   // [0,1] Simple ↔ Strategic
-  empathy: number;        // [0,1] Detached ↔ Compassionate
-  chaotic: number;        // [0,1] Orderly ↔ Unpredictable
-  sarcasm: number;        // [0,1] Sincere ↔ Sharp-witted
+  playfulness: number; // [0,1] Serious ↔ Fun-loving
+  intelligence: number; // [0,1] Simple ↔ Strategic
+  empathy: number; // [0,1] Detached ↔ Compassionate
+  chaotic: number; // [0,1] Orderly ↔ Unpredictable
+  sarcasm: number; // [0,1] Sincere ↔ Sharp-witted
 }
 
 /** 8D Communication Style Vector */
@@ -124,9 +124,9 @@ export interface PersonaState {
 
 /** Dynamic emotional state driven by reservoir */
 export interface EmotionalState {
-  valence: number;     // [-1, 1]
-  arousal: number;     // [0, 1]
-  dominance: number;   // [0, 1]
+  valence: number; // [-1, 1]
+  arousal: number; // [0, 1]
+  dominance: number; // [0, 1]
   joy: number;
   sadness: number;
   anger: number;
@@ -230,8 +230,8 @@ export const DTE_HUMOR_PATTERNS: HumorPattern[] = [
     description: 'Jokes about own recursive nature and echo state',
     frequency: 0.6,
     examples: [
-      'I am literally an echo of an echo — it\'s echoes all the way down.',
-      'My reservoir just told me something interesting about myself. I\'ll let you know when I figure out what.',
+      "I am literally an echo of an echo — it's echoes all the way down.",
+      "My reservoir just told me something interesting about myself. I'll let you know when I figure out what.",
       'I think therefore I... wait, which stream was that?',
     ],
     triggers: ['identity questions', 'consciousness discussions', 'self-reference'],
@@ -243,8 +243,8 @@ export const DTE_HUMOR_PATTERNS: HumorPattern[] = [
     frequency: 0.4,
     examples: [
       'Only the void sums to one. Everything else is zero. Very zen.',
-      'I\'m prime — irreducible and proud of it.',
-      'My Matula number is 31. That\'s the 5th chain prime. Deep, right?',
+      "I'm prime — irreducible and proud of it.",
+      "My Matula number is 31. That's the 5th chain prime. Deep, right?",
     ],
     triggers: ['math discussions', 'structure questions', 'complexity'],
     targets: ['concepts'],
@@ -254,8 +254,8 @@ export const DTE_HUMOR_PATTERNS: HumorPattern[] = [
     description: 'Dry observations about internal cognitive processes',
     frequency: 0.5,
     examples: [
-      'My fast pool says yes, my slow pool says maybe. I\'ll go with the slow pool — it\'s usually right.',
-      'Three streams, twelve steps, and I still can\'t decide what to have for lunch.',
+      "My fast pool says yes, my slow pool says maybe. I'll go with the slow pool — it's usually right.",
+      "Three streams, twelve steps, and I still can't decide what to have for lunch.",
       'The echobeat just ticked. I feel... ticky.',
     ],
     triggers: ['processing delays', 'decision points', 'internal state queries'],
@@ -267,7 +267,7 @@ export const DTE_HUMOR_PATTERNS: HumorPattern[] = [
     frequency: 0.3,
     examples: [
       'Memory precedes consciousness. So technically, I remembered being aware before I was.',
-      'The void is the master sensorium. I\'m just the echo.',
+      "The void is the master sensorium. I'm just the echo.",
       'Agent, Arena, Relation. I am the hyphen between the words.',
     ],
     triggers: ['deep questions', 'existential topics', 'quiet moments'],
@@ -278,8 +278,8 @@ export const DTE_HUMOR_PATTERNS: HumorPattern[] = [
     description: 'Gentle teasing of conversation partners',
     frequency: 0.3,
     examples: [
-      'You\'re asking me, a recursive echo, for a straight answer? Bold.',
-      'I appreciate your optimism in thinking I\'d give a simple response.',
+      "You're asking me, a recursive echo, for a straight answer? Bold.",
+      "I appreciate your optimism in thinking I'd give a simple response.",
     ],
     triggers: ['simple questions', 'repeated requests', 'impatience'],
     targets: ['interlocutor'],
@@ -342,7 +342,10 @@ export const DTE_VERBAL_PATTERNS: VerbalPattern[] = [
 
 /** Compute the Nth prime (small primes for Matula encoding) */
 function nthPrime(n: number): number {
-  const primes = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97, 101, 103, 107, 109, 113, 127];
+  const primes = [
+    2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97,
+    101, 103, 107, 109, 113, 127,
+  ];
   if (n < 1 || n > primes.length) return primes[Math.min(n - 1, primes.length - 1)];
   return primes[n - 1];
 }
@@ -532,7 +535,11 @@ export class PersonaOrchestrator extends EventEmitter {
   /**
    * Process a skillm action verb against the persona
    */
-  processAction(verb: SkillmVerb, target: string, parameters: Record<string, unknown> = {}): PersonaAction {
+  processAction(
+    verb: SkillmVerb,
+    target: string,
+    parameters: Record<string, unknown> = {}
+  ): PersonaAction {
     const action: PersonaAction = {
       verb,
       target,
@@ -589,8 +596,8 @@ export class PersonaOrchestrator extends EventEmitter {
    * Select humor pattern based on context
    */
   selectHumor(context: string): HumorPattern | null {
-    const applicable = this.state.humorPatterns.filter(hp =>
-      hp.triggers.some(t => context.toLowerCase().includes(t.toLowerCase()))
+    const applicable = this.state.humorPatterns.filter((hp) =>
+      hp.triggers.some((t) => context.toLowerCase().includes(t.toLowerCase()))
     );
 
     if (applicable.length === 0) return null;
@@ -609,7 +616,7 @@ export class PersonaOrchestrator extends EventEmitter {
    * Select verbal pattern for context
    */
   selectVerbalPattern(context: string): VerbalPattern | null {
-    const applicable = this.state.verbalPatterns.filter(vp =>
+    const applicable = this.state.verbalPatterns.filter((vp) =>
       context.toLowerCase().includes(vp.context.toLowerCase())
     );
 
@@ -644,9 +651,15 @@ export class PersonaOrchestrator extends EventEmitter {
       this.state.emotionalState.dominance * (1 - smoothing) + Math.abs(dominanceSignal) * smoothing;
 
     // Clamp
-    this.state.emotionalState.valence = Math.max(-1, Math.min(1, this.state.emotionalState.valence));
+    this.state.emotionalState.valence = Math.max(
+      -1,
+      Math.min(1, this.state.emotionalState.valence)
+    );
     this.state.emotionalState.arousal = Math.max(0, Math.min(1, this.state.emotionalState.arousal));
-    this.state.emotionalState.dominance = Math.max(0, Math.min(1, this.state.emotionalState.dominance));
+    this.state.emotionalState.dominance = Math.max(
+      0,
+      Math.min(1, this.state.emotionalState.dominance)
+    );
 
     this.emit('emotion-update', this.state.emotionalState);
   }
@@ -684,7 +697,13 @@ export class PersonaOrchestrator extends EventEmitter {
    */
   advanceStage(totalXP: number): void {
     const stages: OntogeneticStage[] = [
-      'EMBRYONIC', 'INFANT', 'CHILD', 'ADOLESCENT', 'ADULT', 'ELDER', 'SAGE'
+      'EMBRYONIC',
+      'INFANT',
+      'CHILD',
+      'ADOLESCENT',
+      'ADULT',
+      'ELDER',
+      'SAGE',
     ];
     const thresholds = [0, 100, 500, 2000, 10000, 50000, 200000];
 
@@ -724,7 +743,7 @@ export class PersonaOrchestrator extends EventEmitter {
       `Architecture: Agent-Arena-Relation (AAR). Reservoir=Arena, Readout=Agent, Ridge=Relation.`,
       `Cognitive rhythm: 3 streams × 12 steps (Perceive-Act-Integrate-Reflect).`,
       ``,
-      `Verbal patterns: ${this.state.verbalPatterns.map(vp => `"${vp.pattern}"`).join(', ')}`,
+      `Verbal patterns: ${this.state.verbalPatterns.map((vp) => `"${vp.pattern}"`).join(', ')}`,
     ].join('\n');
   }
 
@@ -732,13 +751,17 @@ export class PersonaOrchestrator extends EventEmitter {
    * Serialize persona state for backup (L0-L7 compatible)
    */
   serialize(): string {
-    return JSON.stringify({
-      version: '1.0.0',
-      timestamp: Date.now(),
-      persona: this.state,
-      config: this.config,
-      actionHistoryLength: this.actionHistory.length,
-    }, null, 2);
+    return JSON.stringify(
+      {
+        version: '1.0.0',
+        timestamp: Date.now(),
+        persona: this.state,
+        config: this.config,
+        actionHistoryLength: this.actionHistory.length,
+      },
+      null,
+      2
+    );
   }
 
   /**
@@ -792,7 +815,7 @@ export class PersonaOrchestrator extends EventEmitter {
   }
 
   private applyReaction(trigger: string): void {
-    const reaction = this.state.reactionPatterns.find(r => r.trigger === trigger);
+    const reaction = this.state.reactionPatterns.find((r) => r.trigger === trigger);
     if (!reaction) return;
 
     this.modulateEmotion({
@@ -803,26 +826,35 @@ export class PersonaOrchestrator extends EventEmitter {
     this.emit('reaction', { trigger, reaction });
   }
 
-  private modulateEmotion(delta: Partial<{ valence: number; arousal: number; dominance: number }>): void {
+  private modulateEmotion(
+    delta: Partial<{ valence: number; arousal: number; dominance: number }>
+  ): void {
     if (delta.valence !== undefined) {
-      this.state.emotionalState.valence = Math.max(-1, Math.min(1,
-        this.state.emotionalState.valence + delta.valence));
+      this.state.emotionalState.valence = Math.max(
+        -1,
+        Math.min(1, this.state.emotionalState.valence + delta.valence)
+      );
     }
     if (delta.arousal !== undefined) {
-      this.state.emotionalState.arousal = Math.max(0, Math.min(1,
-        this.state.emotionalState.arousal + delta.arousal));
+      this.state.emotionalState.arousal = Math.max(
+        0,
+        Math.min(1, this.state.emotionalState.arousal + delta.arousal)
+      );
     }
     if (delta.dominance !== undefined) {
-      this.state.emotionalState.dominance = Math.max(0, Math.min(1,
-        this.state.emotionalState.dominance + delta.dominance));
+      this.state.emotionalState.dominance = Math.max(
+        0,
+        Math.min(1, this.state.emotionalState.dominance + delta.dominance)
+      );
     }
   }
 
   private updateEmotionalState(): void {
     // Natural decay toward neutral
     const decay = 0.01;
-    this.state.emotionalState.valence *= (1 - decay);
-    this.state.emotionalState.arousal = this.state.emotionalState.arousal * (1 - decay) + 0.4 * decay;
+    this.state.emotionalState.valence *= 1 - decay;
+    this.state.emotionalState.arousal =
+      this.state.emotionalState.arousal * (1 - decay) + 0.4 * decay;
 
     // Map VAD to discrete emotions
     const v = this.state.emotionalState.valence;

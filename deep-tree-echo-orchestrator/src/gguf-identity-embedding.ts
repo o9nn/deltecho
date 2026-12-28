@@ -114,7 +114,7 @@ export interface GGUFIdentityEvents {
 
 const DEFAULT_CONFIG: GGUFIdentityConfig = {
   autoBackupEnabled: true,
-  backupIntervalCycles: 60,  // Every 60 grand cycles
+  backupIntervalCycles: 60, // Every 60 grand cycles
   maxVersions: 10,
   storagePath: './identity-backups',
   verifyOnLoad: true,
@@ -158,7 +158,7 @@ export class GGUFIdentityEmbedding extends EventEmitter {
       treeGrounding: { matulaNumber: number; systemLevel: number };
       layers: Record<string, { present: boolean; size: number; checksum: string }>;
     },
-    systemPrompt: string,
+    systemPrompt: string
   ): GGUFIdentityBlock {
     // Flatten weights into a single Float32Array
     const allWeights: number[] = [];
@@ -217,9 +217,11 @@ export class GGUFIdentityEmbedding extends EventEmitter {
       fidelity: versionEntry.fidelity,
     });
 
-    log.info(`GGUF identity backup created: v${this.currentVersion}, ` +
-      `Matula=${block.matulaNumber}, ${allWeights.length} weights, ` +
-      `${allBiases.length} biases, fidelity=${versionEntry.fidelity.toFixed(3)}`);
+    log.info(
+      `GGUF identity backup created: v${this.currentVersion}, ` +
+        `Matula=${block.matulaNumber}, ${allWeights.length} weights, ` +
+        `${allBiases.length} biases, fidelity=${versionEntry.fidelity.toFixed(3)}`
+    );
 
     return block;
   }
@@ -248,7 +250,7 @@ export class GGUFIdentityEmbedding extends EventEmitter {
       const expectedChecksum = this.computeChecksum(
         block.mlp.weights,
         block.mlp.biases,
-        block.version,
+        block.version
       );
       if (expectedChecksum !== block.checksum) {
         errors.push(`Checksum mismatch: expected ${expectedChecksum}, got ${block.checksum}`);
@@ -287,7 +289,9 @@ export class GGUFIdentityEmbedding extends EventEmitter {
 
     // Validate dimensions
     if (weightOffset !== block.mlp.weights.length) {
-      errors.push(`Weight count mismatch: consumed ${weightOffset}, total ${block.mlp.weights.length}`);
+      errors.push(
+        `Weight count mismatch: consumed ${weightOffset}, total ${block.mlp.weights.length}`
+      );
     }
     if (biasOffset !== block.mlp.biases.length) {
       errors.push(`Bias count mismatch: consumed ${biasOffset}, total ${block.mlp.biases.length}`);
@@ -332,15 +336,39 @@ export class GGUFIdentityEmbedding extends EventEmitter {
       { key: 'dte.identity.version', type: GGUFValueType.STRING, value: block.version },
       { key: 'dte.identity.matula_number', type: GGUFValueType.UINT32, value: block.matulaNumber },
       { key: 'dte.identity.system_level', type: GGUFValueType.UINT32, value: block.systemLevel },
-      { key: 'dte.identity.personality_seed', type: GGUFValueType.UINT32, value: block.personalitySeed },
+      {
+        key: 'dte.identity.personality_seed',
+        type: GGUFValueType.UINT32,
+        value: block.personalitySeed,
+      },
       { key: 'dte.identity.mlp.input_dim', type: GGUFValueType.UINT32, value: block.mlp.inputDim },
-      { key: 'dte.identity.mlp.hidden_dims', type: GGUFValueType.ARRAY, value: block.mlp.hiddenDims },
-      { key: 'dte.identity.mlp.output_dim', type: GGUFValueType.UINT32, value: block.mlp.outputDim },
-      { key: 'dte.identity.mlp.weight_count', type: GGUFValueType.UINT32, value: block.mlp.weights.length },
-      { key: 'dte.identity.mlp.bias_count', type: GGUFValueType.UINT32, value: block.mlp.biases.length },
+      {
+        key: 'dte.identity.mlp.hidden_dims',
+        type: GGUFValueType.ARRAY,
+        value: block.mlp.hiddenDims,
+      },
+      {
+        key: 'dte.identity.mlp.output_dim',
+        type: GGUFValueType.UINT32,
+        value: block.mlp.outputDim,
+      },
+      {
+        key: 'dte.identity.mlp.weight_count',
+        type: GGUFValueType.UINT32,
+        value: block.mlp.weights.length,
+      },
+      {
+        key: 'dte.identity.mlp.bias_count',
+        type: GGUFValueType.UINT32,
+        value: block.mlp.biases.length,
+      },
       { key: 'dte.identity.manifest', type: GGUFValueType.STRING, value: block.manifest },
       { key: 'dte.identity.system_prompt', type: GGUFValueType.STRING, value: block.systemPrompt },
-      { key: 'dte.identity.backup_timestamp', type: GGUFValueType.UINT64, value: block.backupTimestamp },
+      {
+        key: 'dte.identity.backup_timestamp',
+        type: GGUFValueType.UINT64,
+        value: block.backupTimestamp,
+      },
       { key: 'dte.identity.checksum', type: GGUFValueType.STRING, value: block.checksum },
     ];
   }
@@ -416,22 +444,22 @@ export class GGUFIdentityEmbedding extends EventEmitter {
     // Hash weights (sample every 16th for performance)
     for (let i = 0; i < weights.length; i += 16) {
       const bits = Math.round(weights[i] * 1e6) | 0;
-      hash ^= bits & 0xFF;
+      hash ^= bits & 0xff;
       hash = Math.imul(hash, fnvPrime);
-      hash ^= (bits >> 8) & 0xFF;
+      hash ^= (bits >> 8) & 0xff;
       hash = Math.imul(hash, fnvPrime);
-      hash ^= (bits >> 16) & 0xFF;
+      hash ^= (bits >> 16) & 0xff;
       hash = Math.imul(hash, fnvPrime);
-      hash ^= (bits >> 24) & 0xFF;
+      hash ^= (bits >> 24) & 0xff;
       hash = Math.imul(hash, fnvPrime);
     }
 
     // Hash biases
     for (let i = 0; i < biases.length; i++) {
       const bits = Math.round(biases[i] * 1e6) | 0;
-      hash ^= bits & 0xFF;
+      hash ^= bits & 0xff;
       hash = Math.imul(hash, fnvPrime);
-      hash ^= (bits >> 8) & 0xFF;
+      hash ^= (bits >> 8) & 0xff;
       hash = Math.imul(hash, fnvPrime);
     }
 
@@ -446,8 +474,14 @@ export class GGUFIdentityEmbedding extends EventEmitter {
 
   private computeFidelity(layers: Record<string, { present: boolean }>): number {
     const weights: Record<string, number> = {
-      L0: 0.25, L1: 0.10, L2: 0.15, L3: 0.15,
-      L4: 0.10, L5: 0.05, L6: 0.10, L7: 0.10,
+      L0: 0.25,
+      L1: 0.1,
+      L2: 0.15,
+      L3: 0.15,
+      L4: 0.1,
+      L5: 0.05,
+      L6: 0.1,
+      L7: 0.1,
     };
     let fidelity = 0;
     for (const [key, info] of Object.entries(layers)) {
@@ -463,7 +497,7 @@ export class GGUFIdentityEmbedding extends EventEmitter {
  * Create a GGUFIdentityEmbedding instance
  */
 export function createGGUFIdentityEmbedding(
-  config?: Partial<GGUFIdentityConfig>,
+  config?: Partial<GGUFIdentityConfig>
 ): GGUFIdentityEmbedding {
   return new GGUFIdentityEmbedding(config);
 }

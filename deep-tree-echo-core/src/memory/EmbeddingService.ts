@@ -56,7 +56,7 @@ const DEFAULT_CONFIGS: Record<EmbeddingProvider, Partial<EmbeddingServiceConfig>
     dimension: 384,
   },
   local: {
-    dimension: 384,  // Increased from 256 for better JL preservation
+    dimension: 384, // Increased from 256 for better JL preservation
   },
 };
 
@@ -85,8 +85,8 @@ class SeededRNG {
   /** Returns a float in [-1, 1] from standard normal approximation */
   nextGaussian(): number {
     // Box-Muller transform using xoshiro128** outputs
-    const u1 = (this.next() >>> 0) / 0xFFFFFFFF;
-    const u2 = (this.next() >>> 0) / 0xFFFFFFFF;
+    const u1 = (this.next() >>> 0) / 0xffffffff;
+    const u2 = (this.next() >>> 0) / 0xffffffff;
     const r = Math.sqrt(-2 * Math.log(Math.max(u1, 1e-10)));
     return r * Math.cos(2 * Math.PI * u2);
   }
@@ -203,7 +203,7 @@ export class EmbeddingService {
         // Fall through to individual embedding
       }
     }
-    return Promise.all(texts.map(t => this.embed(t)));
+    return Promise.all(texts.map((t) => this.embed(t)));
   }
 
   /**
@@ -278,7 +278,7 @@ export class EmbeddingService {
     if (this.config.provider === 'openai') {
       return this.embedOpenAIBatch(texts);
     }
-    return Promise.all(texts.map(t => this.embedRemote(t)));
+    return Promise.all(texts.map((t) => this.embedRemote(t)));
   }
 
   private async embedOpenAI(text: string): Promise<number[]> {
@@ -286,7 +286,7 @@ export class EmbeddingService {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': `Bearer ${this.config.apiKey}`,
+        Authorization: `Bearer ${this.config.apiKey}`,
       },
       body: JSON.stringify({
         model: this.config.model,
@@ -299,7 +299,7 @@ export class EmbeddingService {
       throw new Error(`OpenAI embedding API error: ${response.status} ${await response.text()}`);
     }
 
-    const data = await response.json() as { data: Array<{ embedding: number[] }> };
+    const data = (await response.json()) as { data: Array<{ embedding: number[] }> };
     return data.data[0].embedding;
   }
 
@@ -308,7 +308,7 @@ export class EmbeddingService {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': `Bearer ${this.config.apiKey}`,
+        Authorization: `Bearer ${this.config.apiKey}`,
       },
       body: JSON.stringify({
         model: this.config.model,
@@ -321,10 +321,8 @@ export class EmbeddingService {
       throw new Error(`OpenAI batch embedding API error: ${response.status}`);
     }
 
-    const data = await response.json() as { data: Array<{ embedding: number[]; index: number }> };
-    return data.data
-      .sort((a, b) => a.index - b.index)
-      .map(d => d.embedding);
+    const data = (await response.json()) as { data: Array<{ embedding: number[]; index: number }> };
+    return data.data.sort((a, b) => a.index - b.index).map((d) => d.embedding);
   }
 
   private async embedOllama(text: string): Promise<number[]> {
@@ -341,7 +339,7 @@ export class EmbeddingService {
       throw new Error(`Ollama embedding API error: ${response.status}`);
     }
 
-    const data = await response.json() as { embedding: number[] };
+    const data = (await response.json()) as { embedding: number[] };
     return data.embedding;
   }
 
@@ -367,14 +365,18 @@ export class EmbeddingService {
         this.onnxSession = await ort.InferenceSession.create(modelPath);
         log.info(`ONNX model loaded: ${modelPath}`);
       } catch (error) {
-        throw new Error(`Failed to load ONNX model: ${error}. Install with: npm install onnxruntime-node`);
+        throw new Error(
+          `Failed to load ONNX model: ${error}. Install with: npm install onnxruntime-node`
+        );
       }
     }
 
     // Simple tokenization (word-piece approximation)
     const tokens = this.simpleTokenize(text);
     const session = this.onnxSession as {
-      run: (feeds: Record<string, unknown>) => Promise<Record<string, { data: Float32Array; dims: number[] }>>;
+      run: (
+        feeds: Record<string, unknown>
+      ) => Promise<Record<string, { data: Float32Array; dims: number[] }>>;
     };
 
     try {
@@ -382,9 +384,18 @@ export class EmbeddingService {
       const ort = await (Function('return import("onnxruntime-node")')() as Promise<{
         Tensor: new (type: string, data: BigInt64Array, dims: number[]) => unknown;
       }>);
-      const inputIds = new ort.Tensor('int64', BigInt64Array.from(tokens.map(BigInt)), [1, tokens.length]);
-      const attentionMask = new ort.Tensor('int64', BigInt64Array.from(tokens.map(() => 1n)), [1, tokens.length]);
-      const tokenTypeIds = new ort.Tensor('int64', BigInt64Array.from(tokens.map(() => 0n)), [1, tokens.length]);
+      const inputIds = new ort.Tensor('int64', BigInt64Array.from(tokens.map(BigInt)), [
+        1,
+        tokens.length,
+      ]);
+      const attentionMask = new ort.Tensor('int64', BigInt64Array.from(tokens.map(() => 1n)), [
+        1,
+        tokens.length,
+      ]);
+      const tokenTypeIds = new ort.Tensor('int64', BigInt64Array.from(tokens.map(() => 0n)), [
+        1,
+        tokens.length,
+      ]);
 
       const results = await session.run({
         input_ids: inputIds,
@@ -436,7 +447,11 @@ export class EmbeddingService {
   private simpleTokenize(text: string, maxLen = 128): number[] {
     const CLS = 101;
     const SEP = 102;
-    const words = text.toLowerCase().replace(/[^\w\s]/g, ' ').split(/\s+/).filter(w => w);
+    const words = text
+      .toLowerCase()
+      .replace(/[^\w\s]/g, ' ')
+      .split(/\s+/)
+      .filter((w) => w);
     const tokens = [CLS];
 
     for (const word of words) {
@@ -517,7 +532,7 @@ export class EmbeddingService {
     }
 
     // Word unigrams
-    const words = text.split(/\s+/).filter(w => w.length > 0);
+    const words = text.split(/\s+/).filter((w) => w.length > 0);
     for (const word of words) {
       const hash = this.fnv1a(`w:${word}`, 0x01000193);
       features.set(hash, (features.get(hash) || 0) + 1);

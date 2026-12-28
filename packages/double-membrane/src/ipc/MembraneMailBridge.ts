@@ -13,7 +13,10 @@
 
 import { EventEmitter } from 'events';
 import type { DoubleMembrane } from '../DoubleMembrane.js';
-import type { CoordinatorRequest, CoordinatorResponse } from '../intermembrane-space/MembraneCoordinator.js';
+import type {
+  CoordinatorRequest,
+  CoordinatorResponse,
+} from '../intermembrane-space/MembraneCoordinator.js';
 import type { DovecotIPCTransport, MailIPCMessage } from './DovecotIPCTransport.js';
 import type { IPCMessage } from './IPCBridge.js';
 
@@ -336,7 +339,10 @@ export class MembraneMailBridge extends EventEmitter {
   /**
    * Create response mail message
    */
-  private createResponseMail(request: MailProcessingRequest, response: CoordinatorResponse): MailIPCMessage {
+  private createResponseMail(
+    request: MailProcessingRequest,
+    response: CoordinatorResponse
+  ): MailIPCMessage {
     return {
       messageId: `<${request.id}.response@dove9.local>`,
       from: this.config.botAddress,
@@ -371,7 +377,7 @@ export class MembraneMailBridge extends EventEmitter {
   private async sendResponse(result: MailProcessingResult): Promise<void> {
     // Apply response delay if configured
     if (this.config.responseDelay > 0) {
-      await new Promise(resolve => setTimeout(resolve, this.config.responseDelay));
+      await new Promise((resolve) => setTimeout(resolve, this.config.responseDelay));
     }
 
     // Convert to IPC message and send
@@ -448,7 +454,8 @@ export class MembraneMailBridge extends EventEmitter {
 
     // Update average response time
     this.stats.averageResponseTimeMs =
-      (this.stats.averageResponseTimeMs * (this.stats.requestsProcessed - 1) + result.processingTimeMs) /
+      (this.stats.averageResponseTimeMs * (this.stats.requestsProcessed - 1) +
+        result.processingTimeMs) /
       this.stats.requestsProcessed;
 
     // Update membrane usage with clear integer counts

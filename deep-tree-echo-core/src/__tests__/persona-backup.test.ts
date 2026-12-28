@@ -10,7 +10,6 @@
  * - Minimum viable persona (L0 + L7)
  */
 
-
 import {
   PersonaBackup,
   createPersonaBackup,
@@ -25,11 +24,7 @@ import {
   createDTEPersonaOrchestrator,
   type PersonaState,
 } from '../persona/persona-orchestrator.js';
-import {
-  IdentityCoreMLP,
-  createIdentityCoreMLP,
-  DTE_PERSONALITY,
-} from '../persona/index.js';
+import { IdentityCoreMLP, createIdentityCoreMLP, DTE_PERSONALITY } from '../persona/index.js';
 
 describe('PersonaBackup', () => {
   let backup: PersonaBackup;
@@ -111,7 +106,14 @@ describe('PersonaBackup', () => {
           lastUpdated: Date.now(),
         },
       ];
-      const image = backup.createBackup(personaState, undefined, undefined, undefined, undefined, models);
+      const image = backup.createBackup(
+        personaState,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        models
+      );
       expect(image.L5).toBeDefined();
       expect(image.L5!.length).toBe(1);
     });
@@ -188,7 +190,7 @@ describe('PersonaBackup', () => {
       const image = backup.createBackup(personaState);
       // L0 is not included by default (no MLP state passed)
       const result = backup.verifyBackup(image);
-      expect(result.warnings.some(w => w.includes('L0'))).toBe(true);
+      expect(result.warnings.some((w) => w.includes('L0'))).toBe(true);
     });
 
     it('should error when neither L0 nor L7 present', () => {
@@ -197,14 +199,21 @@ describe('PersonaBackup', () => {
       };
       const result = backup.verifyBackup(image);
       expect(result.valid).toBe(false);
-      expect(result.errors.some(e => e.includes('minimum viable persona'))).toBe(true);
+      expect(result.errors.some((e) => e.includes('minimum viable persona'))).toBe(true);
     });
 
     it('should error on empty L0 layers', () => {
       const image = backup.createBackup(personaState);
-      image.L0 = { layers: [], inputDim: 49, hiddenDims: [], outputDim: 30, seed: 0, version: '1.0.0' };
+      image.L0 = {
+        layers: [],
+        inputDim: 49,
+        hiddenDims: [],
+        outputDim: 30,
+        seed: 0,
+        version: '1.0.0',
+      };
       const result = backup.verifyBackup(image);
-      expect(result.errors.some(e => e.includes('empty layers'))).toBe(true);
+      expect(result.errors.some((e) => e.includes('empty layers'))).toBe(true);
     });
   });
 

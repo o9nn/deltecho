@@ -244,7 +244,28 @@ export const BLOCK_CLASSIFICATIONS: Record<number, TermClass[]> = {
   2: ['o', 's'],
   3: ['o', 'o', 's', 's'],
   4: ['o', 'o', 'o', 'o', 'x', 's', 's', 's', 's'],
-  5: ['o', 'o', 'o', 'o', 'o', 'o', 'o', 'o', 'o', 'x', 'x', 's', 's', 's', 's', 's', 's', 's', 's', 's'],
+  5: [
+    'o',
+    'o',
+    'o',
+    'o',
+    'o',
+    'o',
+    'o',
+    'o',
+    'o',
+    'x',
+    'x',
+    's',
+    's',
+    's',
+    's',
+    's',
+    's',
+    's',
+    's',
+    's',
+  ],
 };
 
 /**
@@ -263,10 +284,10 @@ export function classificationCounts(level: SystemLevel): {
   }
 
   return {
-    ordinary: classes.filter(c => c === 'o').length,
-    special: classes.filter(c => c === 's').length,
-    cross: classes.filter(c => c === 'x').length,
-    unity: classes.filter(c => c === 'u').length,
+    ordinary: classes.filter((c) => c === 'o').length,
+    special: classes.filter((c) => c === 's').length,
+    cross: classes.filter((c) => c === 'x').length,
+    unity: classes.filter((c) => c === 'u').length,
     total: classes.length,
   };
 }

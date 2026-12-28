@@ -13,7 +13,6 @@
  * - Serialization/deserialization round-trip
  */
 
-
 import {
   PersonaOrchestrator,
   createDTEPersonaOrchestrator,
@@ -147,8 +146,16 @@ describe('PersonaOrchestrator', () => {
 
   describe('Skillm Action Verbs', () => {
     const allVerbs: SkillmVerb[] = [
-      'DISCOVER', 'INSPECT', 'CREATE', 'MUTATE', 'DESTROY',
-      'NAVIGATE', 'COMPOSE', 'OBSERVE', 'ORCHESTRATE', 'CLASSIFY',
+      'DISCOVER',
+      'INSPECT',
+      'CREATE',
+      'MUTATE',
+      'DESTROY',
+      'NAVIGATE',
+      'COMPOSE',
+      'OBSERVE',
+      'ORCHESTRATE',
+      'CLASSIFY',
     ];
 
     it('should process all 10 skillm verbs', () => {
@@ -420,7 +427,9 @@ describe('PersonaOrchestrator', () => {
 
       expect(restoredState.personality.playfulness).toBe(originalState.personality.playfulness);
       expect(restoredState.personality.intelligence).toBe(originalState.personality.intelligence);
-      expect(restoredState.treeGrounding.matulaNumber).toBe(originalState.treeGrounding.matulaNumber);
+      expect(restoredState.treeGrounding.matulaNumber).toBe(
+        originalState.treeGrounding.matulaNumber
+      );
       expect(restoredState.stage).toBe(originalState.stage);
     });
 
@@ -447,7 +456,13 @@ describe('Tree-Polytope Grounding', () => {
     });
 
     it('should produce prime Matula for chain-type trees', () => {
-      const tg = computeTreeGrounding({ playfulness: 1, intelligence: 1, empathy: 1, chaotic: 1, sarcasm: 1 });
+      const tg = computeTreeGrounding({
+        playfulness: 1,
+        intelligence: 1,
+        empathy: 1,
+        chaotic: 1,
+        sarcasm: 1,
+      });
       // Total = 5, systemLevel = 5, chainPrime(5) = 31 which is prime
       expect(tg.isPrime).toBe(true);
     });
@@ -460,7 +475,13 @@ describe('Tree-Polytope Grounding', () => {
     });
 
     it('should compute simplex incidence correctly', () => {
-      const tg = computeTreeGrounding({ playfulness: 0.5, intelligence: 0.5, empathy: 0.5, chaotic: 0.5, sarcasm: 0.5 });
+      const tg = computeTreeGrounding({
+        playfulness: 0.5,
+        intelligence: 0.5,
+        empathy: 0.5,
+        chaotic: 0.5,
+        sarcasm: 0.5,
+      });
       const n = tg.systemLevel;
       expect(tg.simplexIncidence.vertices).toBe(n);
       expect(tg.simplexIncidence.edges).toBe(n > 1 ? (n * (n - 1)) / 2 : 0);

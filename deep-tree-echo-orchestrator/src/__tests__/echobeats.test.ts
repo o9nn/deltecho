@@ -110,17 +110,25 @@ describe('Echobeats', () => {
       });
 
       echobeats.start();
-      await new Promise(resolve => setTimeout(resolve, 200));
+      await new Promise((resolve) => setTimeout(resolve, 200));
       echobeats.stop();
 
       expect(ticks.length).toBeGreaterThan(0);
 
       // Verify first 12 ticks follow the phase map
       const expectedPhases: StreamPhase[] = [
-        'perceive', 'perceive', 'perceive',
-        'reflect', 'reflect', 'reflect',
-        'plan', 'plan', 'plan',
-        'act', 'act', 'act',
+        'perceive',
+        'perceive',
+        'perceive',
+        'reflect',
+        'reflect',
+        'reflect',
+        'plan',
+        'plan',
+        'plan',
+        'act',
+        'act',
+        'act',
       ];
 
       for (let i = 0; i < Math.min(12, ticks.length); i++) {
@@ -138,7 +146,7 @@ describe('Echobeats', () => {
       });
 
       echobeats.start();
-      await new Promise(resolve => setTimeout(resolve, 200));
+      await new Promise((resolve) => setTimeout(resolve, 200));
       echobeats.stop();
 
       // First 12 ticks should cycle through streams
@@ -156,7 +164,7 @@ describe('Echobeats', () => {
       echobeats.on('cycle_end', (e: { cycleNumber: number }) => cycleEnds.push(e.cycleNumber));
 
       echobeats.start();
-      await new Promise(resolve => setTimeout(resolve, 300));
+      await new Promise((resolve) => setTimeout(resolve, 300));
       echobeats.stop();
 
       expect(cycleStarts.length).toBeGreaterThan(0);
@@ -176,7 +184,7 @@ describe('Echobeats', () => {
       });
 
       echobeats.start();
-      await new Promise(resolve => setTimeout(resolve, 200));
+      await new Promise((resolve) => setTimeout(resolve, 200));
       echobeats.stop();
 
       // Should have permutations
@@ -184,7 +192,12 @@ describe('Echobeats', () => {
 
       // First 6 should be the 6 dyadic permutations
       const expected: Array<[number, number]> = [
-        [1, 2], [1, 3], [1, 4], [2, 3], [2, 4], [3, 4],
+        [1, 2],
+        [1, 3],
+        [1, 4],
+        [2, 3],
+        [2, 4],
+        [3, 4],
       ];
 
       for (let i = 0; i < Math.min(6, permutations.length); i++) {
@@ -203,15 +216,15 @@ describe('Echobeats', () => {
       });
 
       echobeats.start();
-      await new Promise(resolve => setTimeout(resolve, 300));
+      await new Promise((resolve) => setTimeout(resolve, 300));
       echobeats.stop();
 
       // First 6 ticks should be MP1, next 6 should be MP2
       if (triads.length >= 12) {
         const first6 = triads.slice(0, 6);
         const next6 = triads.slice(6, 12);
-        expect(first6.every(t => t === 'MP1')).toBe(true);
-        expect(next6.every(t => t === 'MP2')).toBe(true);
+        expect(first6.every((t) => t === 'MP1')).toBe(true);
+        expect(next6.every((t) => t === 'MP2')).toBe(true);
       }
     });
   });
@@ -226,11 +239,11 @@ describe('Echobeats', () => {
       });
 
       echobeats.start();
-      await new Promise(resolve => setTimeout(resolve, 150));
+      await new Promise((resolve) => setTimeout(resolve, 150));
       echobeats.stop();
 
       // Energy flow values should be from the 1/7 sequence: [1,4,2,8,5,7]/9
-      const expectedFlow = [1, 4, 2, 8, 5, 7].map(v => v / 9);
+      const expectedFlow = [1, 4, 2, 8, 5, 7].map((v) => v / 9);
 
       for (let i = 0; i < Math.min(6, energies.length); i++) {
         expect(energies[i]).toBeCloseTo(expectedFlow[i], 5);
@@ -246,7 +259,7 @@ describe('Echobeats', () => {
       });
 
       echobeats.start();
-      await new Promise(resolve => setTimeout(resolve, 200));
+      await new Promise((resolve) => setTimeout(resolve, 200));
       echobeats.stop();
 
       for (const energy of streamEnergies) {
@@ -266,7 +279,7 @@ describe('Echobeats', () => {
       });
 
       echobeats.start();
-      await new Promise(resolve => setTimeout(resolve, 150));
+      await new Promise((resolve) => setTimeout(resolve, 150));
       echobeats.stop();
 
       expect(handlerCalls).toBeGreaterThan(0);
@@ -285,7 +298,7 @@ describe('Echobeats', () => {
       });
 
       echobeats.start();
-      await new Promise(resolve => setTimeout(resolve, 100));
+      await new Promise((resolve) => setTimeout(resolve, 100));
       echobeats.stop();
 
       expect(errors.length).toBeGreaterThan(0);
@@ -299,7 +312,7 @@ describe('Echobeats', () => {
       echobeats = new Echobeats({ cycleInterval: 10 });
 
       echobeats.start();
-      await new Promise(resolve => setTimeout(resolve, 200));
+      await new Promise((resolve) => setTimeout(resolve, 200));
       echobeats.stop();
 
       const stats = echobeats.getStats();
@@ -311,7 +324,7 @@ describe('Echobeats', () => {
       echobeats = new Echobeats({ cycleInterval: 10 });
 
       echobeats.start();
-      await new Promise(resolve => setTimeout(resolve, 200));
+      await new Promise((resolve) => setTimeout(resolve, 200));
       echobeats.stop();
 
       const stats = echobeats.getStats();

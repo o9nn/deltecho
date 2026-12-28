@@ -43,7 +43,7 @@ export {
   type GlobalWorkspaceState,
   type StrangeLoopState,
   type ScientificGeniusConfig,
-} from "./ScientificGeniusEngine.js";
+} from './ScientificGeniusEngine.js';
 
 export {
   RelevanceGeniusIntegration,
@@ -51,7 +51,7 @@ export {
   type RelevanceGuidedInquiry,
   type FrameProblemSolution,
   type IntegrationConfig,
-} from "./RelevanceGeniusIntegration.js";
+} from './RelevanceGeniusIntegration.js';
 
 export {
   EntelechyEmergenceEngine,
@@ -60,4 +60,4 @@ export {
   type EmergentPattern,
   type EntelechyState,
   type EntelechyConfig,
-} from "./EntelechyEmergenceEngine.js";
+} from './EntelechyEmergenceEngine.js';

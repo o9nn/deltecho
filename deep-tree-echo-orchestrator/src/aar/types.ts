@@ -74,13 +74,7 @@ export interface SocialMemory {
   /** Contact name/alias */
   name: string;
   /** Relationship type */
-  relationship:
-    | "friend"
-    | "acquaintance"
-    | "collaborator"
-    | "mentor"
-    | "student"
-    | "unknown";
+  relationship: 'friend' | 'acquaintance' | 'collaborator' | 'mentor' | 'student' | 'unknown';
   /** Trust level (0-1) */
   trustLevel: number;
   /** Familiarity level (0-1) */
@@ -102,13 +96,13 @@ export interface TransactionalMemory {
   /** Transaction identifier */
   id: string;
   /** Type of transaction */
-  type: "promise" | "request" | "information" | "emotional" | "creative";
+  type: 'promise' | 'request' | 'information' | 'emotional' | 'creative';
   /** Entity involved */
   counterparty: string;
   /** What was exchanged */
   content: string;
   /** Status */
-  status: "pending" | "fulfilled" | "deferred" | "cancelled";
+  status: 'pending' | 'fulfilled' | 'deferred' | 'cancelled';
   /** Importance (0-1) */
   importance: number;
   /** Created timestamp */
@@ -166,7 +160,7 @@ export interface NarrativePhase {
   /** Associated story elements */
   storyElements: string[];
   /** Temporal direction */
-  temporalFlow: "past" | "present" | "future";
+  temporalFlow: 'past' | 'present' | 'future';
 }
 
 /**
@@ -216,7 +210,7 @@ export interface SessionFrame {
   /** Frame depth (0 = root) */
   depth: number;
   /** Frame status */
-  status: "active" | "dormant" | "archived" | "forked";
+  status: 'active' | 'dormant' | 'archived' | 'forked';
 }
 
 /**
@@ -226,13 +220,7 @@ export interface LoreEntry {
   /** Lore identifier */
   id: string;
   /** Category of lore */
-  category:
-    | "wisdom"
-    | "story"
-    | "relationship"
-    | "insight"
-    | "pattern"
-    | "emergence";
+  category: 'wisdom' | 'story' | 'relationship' | 'insight' | 'pattern' | 'emergence';
   /** The lore content */
   content: string;
   /** Source session/frame */
@@ -302,10 +290,7 @@ export interface SelfReflectionState {
 /**
  * Cognitive flow direction
  */
-export type CognitiveFlowDirection =
-  | "agent-to-arena"
-  | "arena-to-agent"
-  | "bidirectional";
+export type CognitiveFlowDirection = 'agent-to-arena' | 'arena-to-agent' | 'bidirectional';
 
 /**
  * Cognitive flow entry - information exchange between membranes
@@ -316,13 +301,7 @@ export interface CognitiveFlow {
   /** Direction of flow */
   direction: CognitiveFlowDirection;
   /** Content type */
-  contentType:
-    | "experience"
-    | "insight"
-    | "emotion"
-    | "narrative"
-    | "decision"
-    | "reflection";
+  contentType: 'experience' | 'insight' | 'emotion' | 'narrative' | 'decision' | 'reflection';
   /** The flowing content */
   content: any;
   /** Flow timestamp */
@@ -397,18 +376,18 @@ export interface AARState {
  * AAR Event types
  */
 export type AAREventType =
-  | "agent:facet-shift"
-  | "agent:social-update"
-  | "agent:transaction"
-  | "arena:phase-transition"
-  | "arena:frame-create"
-  | "arena:frame-fork"
-  | "arena:lore-added"
-  | "relation:flow"
-  | "relation:identity-shift"
-  | "relation:reflection"
-  | "aar:coherence-change"
-  | "aar:cycle-complete";
+  | 'agent:facet-shift'
+  | 'agent:social-update'
+  | 'agent:transaction'
+  | 'arena:phase-transition'
+  | 'arena:frame-create'
+  | 'arena:frame-fork'
+  | 'arena:lore-added'
+  | 'relation:flow'
+  | 'relation:identity-shift'
+  | 'relation:reflection'
+  | 'aar:coherence-change'
+  | 'aar:cycle-complete';
 
 /**
  * AAR Event
@@ -417,7 +396,7 @@ export interface AAREvent {
   type: AAREventType;
   payload: any;
   timestamp: number;
-  source: "agent" | "arena" | "relation" | "system";
+  source: 'agent' | 'arena' | 'relation' | 'system';
 }
 
 // ============================================================================
@@ -448,7 +427,7 @@ export interface AARConfig {
 
 export const DEFAULT_AAR_CONFIG: AARConfig = {
   enabled: true,
-  instanceName: "DeepTreeEcho",
+  instanceName: 'DeepTreeEcho',
   storagePath: undefined,
   syncIntervalMs: 1000,
   maxFlowHistory: 1000,

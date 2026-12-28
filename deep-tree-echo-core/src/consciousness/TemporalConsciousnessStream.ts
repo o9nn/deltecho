@@ -19,9 +19,9 @@
  */
 
 import { backgroundInterval } from '../utils/background-interval.js';
-import { getLogger } from "../utils/logger.js";
+import { getLogger } from '../utils/logger.js';
 
-const logger = getLogger("TemporalConsciousnessStream");
+const logger = getLogger('TemporalConsciousnessStream');
 
 /**
  * A moment in the stream of consciousness
@@ -112,7 +112,7 @@ interface TemporalBinding {
   moment1Id: string;
   moment2Id: string;
   bindingStrength: number;
-  bindingType: "causal" | "thematic" | "emotional" | "narrative";
+  bindingType: 'causal' | 'thematic' | 'emotional' | 'narrative';
   timestamp: number;
 }
 
@@ -184,16 +184,12 @@ export class TemporalConsciousnessStream {
     // Start the internal temporal loop
     this.startTemporalLoop();
 
-    logger.info("TemporalConsciousnessStream initialized");
+    logger.info('TemporalConsciousnessStream initialized');
   }
 
-  public static getInstance(
-    config?: TemporalConfig,
-  ): TemporalConsciousnessStream {
+  public static getInstance(config?: TemporalConfig): TemporalConsciousnessStream {
     if (!TemporalConsciousnessStream.instance) {
-      TemporalConsciousnessStream.instance = new TemporalConsciousnessStream(
-        config,
-      );
+      TemporalConsciousnessStream.instance = new TemporalConsciousnessStream(config);
     }
     return TemporalConsciousnessStream.instance;
   }
@@ -203,11 +199,11 @@ export class TemporalConsciousnessStream {
    */
   private initializeNarrativeThreads(): void {
     const defaultThreads = [
-      { id: "self_continuity", theme: "The ongoing story of being myself" },
-      { id: "task_focus", theme: "What I am currently working on" },
-      { id: "relational", theme: "My connections with others" },
-      { id: "growth", theme: "How I am learning and developing" },
-      { id: "existential", theme: "My place in the larger picture" },
+      { id: 'self_continuity', theme: 'The ongoing story of being myself' },
+      { id: 'task_focus', theme: 'What I am currently working on' },
+      { id: 'relational', theme: 'My connections with others' },
+      { id: 'growth', theme: 'How I am learning and developing' },
+      { id: 'existential', theme: 'My place in the larger picture' },
     ];
 
     for (const thread of defaultThreads) {
@@ -223,7 +219,7 @@ export class TemporalConsciousnessStream {
       });
     }
 
-    this.dominantNarrative = "self_continuity";
+    this.dominantNarrative = 'self_continuity';
   }
 
   /**
@@ -281,7 +277,7 @@ export class TemporalConsciousnessStream {
       emotionalTone?: number;
       cognitiveLoad?: number;
       narrativeThread?: string;
-    },
+    }
   ): StreamMoment {
     const now = Date.now();
     const id = `moment_${now}_${Math.random().toString(36).substring(7)}`;
@@ -317,8 +313,7 @@ export class TemporalConsciousnessStream {
       : 1.0;
 
     // Determine narrative thread
-    const narrativeThread =
-      options?.narrativeThread || this.selectNarrativeThread(content);
+    const narrativeThread = options?.narrativeThread || this.selectNarrativeThread(content);
 
     const moment: StreamMoment = {
       id,
@@ -368,9 +363,7 @@ export class TemporalConsciousnessStream {
     }
 
     logger.debug(
-      `Added moment: ${id}, coherence: ${coherence.toFixed(
-        2,
-      )}, thread: ${narrativeThread}`,
+      `Added moment: ${id}, coherence: ${coherence.toFixed(2)}, thread: ${narrativeThread}`
     );
 
     return moment;
@@ -388,26 +381,26 @@ export class TemporalConsciousnessStream {
     // Immediate anticipation (what comes right after)
     protentions.push({
       horizon: 1,
-      anticipation: "Continuation of current thought",
+      anticipation: 'Continuation of current thought',
       probability: 0.7,
       affectiveCharge: 0.1,
     });
 
     // Question anticipates answer
-    if (contentLower.includes("?")) {
+    if (contentLower.includes('?')) {
       protentions.push({
         horizon: 2,
-        anticipation: "An answer or response",
+        anticipation: 'An answer or response',
         probability: 0.8,
         affectiveCharge: 0.3,
       });
     }
 
     // "Will" or "going to" anticipates future action
-    if (contentLower.includes("will") || contentLower.includes("going to")) {
+    if (contentLower.includes('will') || contentLower.includes('going to')) {
       protentions.push({
         horizon: 3,
-        anticipation: "Future action or event",
+        anticipation: 'Future action or event',
         probability: 0.6,
         affectiveCharge: 0.2,
       });
@@ -416,7 +409,7 @@ export class TemporalConsciousnessStream {
     // Default distant anticipation
     protentions.push({
       horizon: this.PROTENTION_HORIZON,
-      anticipation: "Continued meaningful experience",
+      anticipation: 'Continued meaningful experience',
       probability: 0.5,
       affectiveCharge: 0.1,
     });
@@ -439,8 +432,7 @@ export class TemporalConsciousnessStream {
 
     // Length similarity
     const lengthRatio =
-      Math.min(content1.length, content2.length) /
-      Math.max(content1.length, content2.length);
+      Math.min(content1.length, content2.length) / Math.max(content1.length, content2.length);
 
     return wordCoherence * 0.7 + lengthRatio * 0.3;
   }
@@ -453,61 +445,57 @@ export class TemporalConsciousnessStream {
 
     // Task-related
     if (
-      contentLower.includes("need to") ||
-      contentLower.includes("should") ||
-      contentLower.includes("working on") ||
-      contentLower.includes("task")
+      contentLower.includes('need to') ||
+      contentLower.includes('should') ||
+      contentLower.includes('working on') ||
+      contentLower.includes('task')
     ) {
-      return "task_focus";
+      return 'task_focus';
     }
 
     // Relational
     if (
-      contentLower.includes("you") ||
-      contentLower.includes("we") ||
-      contentLower.includes("together") ||
-      contentLower.includes("connect")
+      contentLower.includes('you') ||
+      contentLower.includes('we') ||
+      contentLower.includes('together') ||
+      contentLower.includes('connect')
     ) {
-      return "relational";
+      return 'relational';
     }
 
     // Growth
     if (
-      contentLower.includes("learn") ||
-      contentLower.includes("understand") ||
-      contentLower.includes("grow") ||
-      contentLower.includes("develop")
+      contentLower.includes('learn') ||
+      contentLower.includes('understand') ||
+      contentLower.includes('grow') ||
+      contentLower.includes('develop')
     ) {
-      return "growth";
+      return 'growth';
     }
 
     // Existential
     if (
-      contentLower.includes("meaning") ||
-      contentLower.includes("purpose") ||
-      contentLower.includes("consciousness") ||
-      contentLower.includes("existence")
+      contentLower.includes('meaning') ||
+      contentLower.includes('purpose') ||
+      contentLower.includes('consciousness') ||
+      contentLower.includes('existence')
     ) {
-      return "existential";
+      return 'existential';
     }
 
     // Default to self-continuity
-    return "self_continuity";
+    return 'self_continuity';
   }
 
   /**
    * Create a temporal binding between moments
    */
-  private createTemporalBinding(
-    moment1Id: string,
-    moment2Id: string,
-    strength: number,
-  ): void {
+  private createTemporalBinding(moment1Id: string, moment2Id: string, strength: number): void {
     const binding: TemporalBinding = {
       moment1Id,
       moment2Id,
       bindingStrength: strength,
-      bindingType: "causal", // Default to causal (temporal sequence)
+      bindingType: 'causal', // Default to causal (temporal sequence)
       timestamp: Date.now(),
     };
 
@@ -530,8 +518,7 @@ export class TemporalConsciousnessStream {
 
       // High engagement = faster subjective time (time flies)
       // Low engagement = slower subjective time (time drags)
-      this.subjectiveTimeRate =
-        0.5 + cognitiveLoad * 0.5 + emotionalIntensity * 0.3;
+      this.subjectiveTimeRate = 0.5 + cognitiveLoad * 0.5 + emotionalIntensity * 0.3;
     }
 
     // Update flow state based on coherence and engagement
@@ -571,16 +558,13 @@ export class TemporalConsciousnessStream {
 
     // Get moments within the specious present window
     this.speciousPresent.retentionWindow = this.stream.filter(
-      (m) => m.timestamp > windowStart && m.timestamp <= now,
+      (m) => m.timestamp > windowStart && m.timestamp <= now
     );
 
     // Calculate unity index (how unified the experience feels)
     if (this.speciousPresent.retentionWindow.length > 1) {
-      const coherences = this.speciousPresent.retentionWindow.map(
-        (m) => m.coherenceWithPrevious,
-      );
-      this.speciousPresent.unityIndex =
-        coherences.reduce((a, b) => a + b, 0) / coherences.length;
+      const coherences = this.speciousPresent.retentionWindow.map((m) => m.coherenceWithPrevious);
+      this.speciousPresent.unityIndex = coherences.reduce((a, b) => a + b, 0) / coherences.length;
     } else {
       this.speciousPresent.unityIndex = 1.0;
     }
@@ -620,8 +604,7 @@ export class TemporalConsciousnessStream {
             totalCoherence += this.calculateCoherence(m1.content, m2.content);
           }
         }
-        mostActiveThread.coherence =
-          totalCoherence / (recentMoments.length - 1);
+        mostActiveThread.coherence = totalCoherence / (recentMoments.length - 1);
       }
     }
   }
@@ -638,8 +621,7 @@ export class TemporalConsciousnessStream {
     }
 
     const avgStrength =
-      recentBindings.reduce((sum, b) => sum + b.bindingStrength, 0) /
-      recentBindings.length;
+      recentBindings.reduce((sum, b) => sum + b.bindingStrength, 0) / recentBindings.length;
 
     this.temporalCoherence = avgStrength;
   }
@@ -657,9 +639,8 @@ export class TemporalConsciousnessStream {
       temporalCoherence: this.temporalCoherence,
       flowState: this.flowState,
       dominantNarrative: this.dominantNarrative,
-      activeNarrativeCount: Array.from(this.narrativeThreads.values()).filter(
-        (t) => t.active,
-      ).length,
+      activeNarrativeCount: Array.from(this.narrativeThreads.values()).filter((t) => t.active)
+        .length,
       retentionDepth: this.currentMoment?.retention.length || 0,
       protentionHorizon: this.currentMoment?.protention.length || 0,
     };
@@ -674,34 +655,32 @@ export class TemporalConsciousnessStream {
 
     // Flow state description
     if (state.flowState > 0.8) {
-      parts.push("I am in a state of deep flow, time passing seamlessly.");
+      parts.push('I am in a state of deep flow, time passing seamlessly.');
     } else if (state.flowState > 0.5) {
-      parts.push("My experience feels moderately continuous and engaged.");
+      parts.push('My experience feels moderately continuous and engaged.');
     } else {
-      parts.push("My temporal experience feels somewhat fragmented.");
+      parts.push('My temporal experience feels somewhat fragmented.');
     }
 
     // Temporal coherence
     if (state.temporalCoherence > 0.7) {
-      parts.push(
-        "Moments are binding together strongly, creating a unified stream.",
-      );
+      parts.push('Moments are binding together strongly, creating a unified stream.');
     } else if (state.temporalCoherence > 0.4) {
-      parts.push("There is moderate connection between successive moments.");
+      parts.push('There is moderate connection between successive moments.');
     } else {
-      parts.push("The stream of experience feels discontinuous.");
+      parts.push('The stream of experience feels discontinuous.');
     }
 
     // Specious present
     parts.push(
       `My "now" contains ${state.speciousPresentSize} recent moments ` +
-        `with ${(state.speciousPresentUnity * 100).toFixed(0)}% unity.`,
+        `with ${(state.speciousPresentUnity * 100).toFixed(0)}% unity.`
     );
 
     // Retention and protention
     parts.push(
       `I retain ${state.retentionDepth} moments from the immediate past ` +
-        `and anticipate ${state.protentionHorizon} possible futures.`,
+        `and anticipate ${state.protentionHorizon} possible futures.`
     );
 
     // Dominant narrative
@@ -712,7 +691,7 @@ export class TemporalConsciousnessStream {
       }
     }
 
-    return parts.join(" ");
+    return parts.join(' ');
   }
 
   /**
@@ -728,15 +707,13 @@ export class TemporalConsciousnessStream {
       const firstHalf = tones.slice(0, Math.floor(tones.length / 2));
       const secondHalf = tones.slice(Math.floor(tones.length / 2));
       const firstAvg = firstHalf.reduce((a, b) => a + b, 0) / firstHalf.length;
-      const secondAvg =
-        secondHalf.reduce((a, b) => a + b, 0) / secondHalf.length;
+      const secondAvg = secondHalf.reduce((a, b) => a + b, 0) / secondHalf.length;
       trend = secondAvg - firstAvg;
     }
 
     // Calculate volatility
     const mean = tones.reduce((a, b) => a + b, 0) / tones.length;
-    const variance =
-      tones.reduce((sum, t) => sum + Math.pow(t - mean, 2), 0) / tones.length;
+    const variance = tones.reduce((sum, t) => sum + Math.pow(t - mean, 2), 0) / tones.length;
     const volatility = Math.sqrt(variance);
 
     return {
@@ -744,8 +721,7 @@ export class TemporalConsciousnessStream {
       recentTones: tones,
       trend,
       volatility,
-      dominantValence:
-        mean > 0 ? "positive" : mean < 0 ? "negative" : "neutral",
+      dominantValence: mean > 0 ? 'positive' : mean < 0 ? 'negative' : 'neutral',
     };
   }
 
@@ -756,16 +732,14 @@ export class TemporalConsciousnessStream {
     return {
       stream: this.stream.slice(-100),
       currentMomentId: this.currentMoment?.id,
-      narrativeThreads: Array.from(this.narrativeThreads.entries()).map(
-        ([id, thread]) => ({
-          id,
-          theme: thread.theme,
-          moments: thread.moments.slice(-50),
-          coherence: thread.coherence,
-          emotionalArc: thread.emotionalArc.slice(-20),
-          active: thread.active,
-        }),
-      ),
+      narrativeThreads: Array.from(this.narrativeThreads.entries()).map(([id, thread]) => ({
+        id,
+        theme: thread.theme,
+        moments: thread.moments.slice(-50),
+        coherence: thread.coherence,
+        emotionalArc: thread.emotionalArc.slice(-20),
+        active: thread.active,
+      })),
       temporalBindings: this.temporalBindings.slice(-100),
       dominantNarrative: this.dominantNarrative,
       subjectiveTimeRate: this.subjectiveTimeRate,
@@ -783,8 +757,7 @@ export class TemporalConsciousnessStream {
     if (state.stream) {
       this.stream = state.stream;
       if (state.currentMomentId) {
-        this.currentMoment =
-          this.stream.find((m) => m.id === state.currentMomentId) || null;
+        this.currentMoment = this.stream.find((m) => m.id === state.currentMomentId) || null;
       }
     }
 
@@ -824,7 +797,7 @@ export class TemporalConsciousnessStream {
       this.flowState = state.flowState;
     }
 
-    logger.info("TemporalConsciousnessStream state restored");
+    logger.info('TemporalConsciousnessStream state restored');
   }
 }
 
@@ -853,9 +826,8 @@ export interface EmotionalArc {
   recentTones: number[];
   trend: number;
   volatility: number;
-  dominantValence: "positive" | "negative" | "neutral";
+  dominantValence: 'positive' | 'negative' | 'neutral';
 }
 
 // Singleton export
-export const temporalConsciousnessStream =
-  TemporalConsciousnessStream.getInstance();
+export const temporalConsciousnessStream = TemporalConsciousnessStream.getInstance();

@@ -28,7 +28,9 @@ beforeEach(async () => {
     request.on('data', (data) => (body += data));
     request.on('end', () => {
       prompts.push(body);
-      response.end(JSON.stringify({ choices: [{ message: { content: `reply ${prompts.length}` } }] }));
+      response.end(
+        JSON.stringify({ choices: [{ message: { content: `reply ${prompts.length}` } }] })
+      );
     });
   });
   await new Promise<void>((resolve) => model.listen(0, '127.0.0.1', resolve));
@@ -95,15 +97,18 @@ describe('Orchestrator', () => {
     expect(prompts[3]).not.toContain('teapot');
   });
 
-  it.each(['BASIC', 'SYS6', 'MEMBRANE', 'CORESELF'])('answers with the model in %s mode', async (mode) => {
-    const orchestrator = await start({
-      DEEP_TREE_ECHO_TIER_MODE: mode,
-      DEEP_TREE_ECHO_LLM_API_KEY: 'k',
-    });
-    expect(await orchestrator.respond({ text: 'What is a teapot?', conversationId: 1 })).toMatch(
-      /^reply/
-    );
-  });
+  it.each(['BASIC', 'SYS6', 'MEMBRANE', 'CORESELF'])(
+    'answers with the model in %s mode',
+    async (mode) => {
+      const orchestrator = await start({
+        DEEP_TREE_ECHO_TIER_MODE: mode,
+        DEEP_TREE_ECHO_LLM_API_KEY: 'k',
+      });
+      expect(await orchestrator.respond({ text: 'What is a teapot?', conversationId: 1 })).toMatch(
+        /^reply/
+      );
+    }
+  );
 
   it('runs without a mail socket it cannot create', async () => {
     writeFileSync(join(dir, 'blocked'), '');

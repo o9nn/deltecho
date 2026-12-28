@@ -15,31 +15,31 @@
  * - Level 0: Incidence Threads (S⁰) - Point-like Thread Fiber
  */
 
-import { EventEmitter } from "events";
-import { getLogger } from "../utils/logger.js";
+import { EventEmitter } from 'events';
+import { getLogger } from '../utils/logger.js';
 
-const log = getLogger("deep-tree-echo-core/consciousness/HopfTowerIntegration");
+const log = getLogger('deep-tree-echo-core/consciousness/HopfTowerIntegration');
 
 /**
  * Algebraic groups associated with each level
  */
 export enum AlgebraicGroup {
-  Spin8 = "Spin(8)", // Level 4 - Octonions
-  Spin4 = "Spin(4)", // Level 3 - Quaternions (SU(2)×SU(2))
-  Spin2 = "Spin(2)", // Level 2 - Complex (U(1))
-  Z2 = "Z₂", // Level 1 - Discrete
-  Point = "Point", // Level 0 - Identity
+  Spin8 = 'Spin(8)', // Level 4 - Octonions
+  Spin4 = 'Spin(4)', // Level 3 - Quaternions (SU(2)×SU(2))
+  Spin2 = 'Spin(2)', // Level 2 - Complex (U(1))
+  Z2 = 'Z₂', // Level 1 - Discrete
+  Point = 'Point', // Level 0 - Identity
 }
 
 /**
  * Cognitive role for each level
  */
 export enum CognitiveRole {
-  TopologicalEgregore = "topological_egregore", // 3×5 Structure
-  ObserverseMetric = "observerse_metric", // 2×7=14 Dimensions
-  PhysicalConstraint = "physical_constraint", // Actuality
-  CausalityGauge = "causality_gauge", // Gauge Freedom
-  IncidenceThread = "incidence_thread", // Computation
+  TopologicalEgregore = 'topological_egregore', // 3×5 Structure
+  ObserverseMetric = 'observerse_metric', // 2×7=14 Dimensions
+  PhysicalConstraint = 'physical_constraint', // Actuality
+  CausalityGauge = 'causality_gauge', // Gauge Freedom
+  IncidenceThread = 'incidence_thread', // Computation
 }
 
 /**
@@ -62,13 +62,13 @@ export interface HopfLevelState {
  */
 export interface HopfTask {
   id: string;
-  type: "goal" | "directive" | "policy" | "operation" | "thread";
+  type: 'goal' | 'directive' | 'policy' | 'operation' | 'thread';
   content: unknown;
   priority: number;
   sourceLevel: number;
   targetLevel: number;
   timestamp: number;
-  status: "pending" | "active" | "complete" | "error";
+  status: 'pending' | 'active' | 'complete' | 'error';
 }
 
 /**
@@ -77,7 +77,7 @@ export interface HopfTask {
 export interface HopfTowerState {
   levels: HopfLevelState[];
   globalCoherence: number;
-  flowDirection: "descending" | "ascending" | "bidirectional";
+  flowDirection: 'descending' | 'ascending' | 'bidirectional';
   cyclePhase: number; // 0-359 degrees
   riemannianCurvature: number;
 }
@@ -119,7 +119,7 @@ export class HopfTowerIntegration extends EventEmitter {
     super();
     this.config = { ...DEFAULT_CONFIG, ...config };
     this.levels = this.initializeLevels();
-    log.info("Hopf Tower Integration initialized");
+    log.info('Hopf Tower Integration initialized');
   }
 
   /**
@@ -129,9 +129,9 @@ export class HopfTowerIntegration extends EventEmitter {
     return [
       {
         level: 4,
-        totalSpace: "S¹⁵",
-        baseSpace: "S⁸",
-        fiber: "S⁷",
+        totalSpace: 'S¹⁵',
+        baseSpace: 'S⁸',
+        fiber: 'S⁷',
         algebraicGroup: AlgebraicGroup.Spin8,
         cognitiveRole: CognitiveRole.TopologicalEgregore,
         activation: 0.5,
@@ -140,9 +140,9 @@ export class HopfTowerIntegration extends EventEmitter {
       },
       {
         level: 3,
-        totalSpace: "S⁷",
-        baseSpace: "S⁴",
-        fiber: "S³",
+        totalSpace: 'S⁷',
+        baseSpace: 'S⁴',
+        fiber: 'S³',
         algebraicGroup: AlgebraicGroup.Spin4,
         cognitiveRole: CognitiveRole.ObserverseMetric,
         activation: 0.5,
@@ -151,9 +151,9 @@ export class HopfTowerIntegration extends EventEmitter {
       },
       {
         level: 2,
-        totalSpace: "S³",
-        baseSpace: "S²",
-        fiber: "S¹",
+        totalSpace: 'S³',
+        baseSpace: 'S²',
+        fiber: 'S¹',
         algebraicGroup: AlgebraicGroup.Spin2,
         cognitiveRole: CognitiveRole.PhysicalConstraint,
         activation: 0.5,
@@ -162,9 +162,9 @@ export class HopfTowerIntegration extends EventEmitter {
       },
       {
         level: 1,
-        totalSpace: "S¹",
-        baseSpace: "S¹",
-        fiber: "S⁰",
+        totalSpace: 'S¹',
+        baseSpace: 'S¹',
+        fiber: 'S⁰',
         algebraicGroup: AlgebraicGroup.Z2,
         cognitiveRole: CognitiveRole.CausalityGauge,
         activation: 0.5,
@@ -173,9 +173,9 @@ export class HopfTowerIntegration extends EventEmitter {
       },
       {
         level: 0,
-        totalSpace: "S⁰",
-        baseSpace: "-",
-        fiber: "-",
+        totalSpace: 'S⁰',
+        baseSpace: '-',
+        fiber: '-',
         algebraicGroup: AlgebraicGroup.Point,
         cognitiveRole: CognitiveRole.IncidenceThread,
         activation: 0.5,
@@ -196,8 +196,8 @@ export class HopfTowerIntegration extends EventEmitter {
       this.tick();
     }, 100); // 10Hz update rate
 
-    log.info("Hopf Tower started");
-    this.emit("started");
+    log.info('Hopf Tower started');
+    this.emit('started');
   }
 
   /**
@@ -212,8 +212,8 @@ export class HopfTowerIntegration extends EventEmitter {
       this.tickInterval = null;
     }
 
-    log.info("Hopf Tower stopped");
-    this.emit("stopped");
+    log.info('Hopf Tower stopped');
+    this.emit('stopped');
   }
 
   /**
@@ -234,7 +234,7 @@ export class HopfTowerIntegration extends EventEmitter {
     // Calculate global coherence
     const globalCoherence = this.calculateGlobalCoherence();
 
-    this.emit("tick", {
+    this.emit('tick', {
       cyclePhase: this.cyclePhase,
       globalCoherence,
       riemannianCurvature: this.riemannianCurvature,
@@ -246,11 +246,11 @@ export class HopfTowerIntegration extends EventEmitter {
    */
   private processLevel(level: HopfLevelState): void {
     // Process pending tasks
-    const activeTasks = level.taskQueue.filter((t) => t.status === "pending");
+    const activeTasks = level.taskQueue.filter((t) => t.status === 'pending');
 
     for (const task of activeTasks.slice(0, 3)) {
       // Max 3 concurrent
-      task.status = "active";
+      task.status = 'active';
 
       // Simulate processing based on level
       const processingTime = this.getProcessingTime(level.level);
@@ -281,7 +281,7 @@ export class HopfTowerIntegration extends EventEmitter {
    * Complete a task and potentially cascade to lower level
    */
   private completeTask(level: HopfLevelState, task: HopfTask): void {
-    task.status = "complete";
+    task.status = 'complete';
 
     // Remove from queue
     level.taskQueue = level.taskQueue.filter((t) => t.id !== task.id);
@@ -298,25 +298,29 @@ export class HopfTowerIntegration extends EventEmitter {
           sourceLevel: level.level,
           targetLevel: task.targetLevel,
           timestamp: Date.now(),
-          status: "pending",
+          status: 'pending',
         };
         lowerLevel.taskQueue.push(cascadedTask);
       }
     }
 
-    this.emit("task_complete", { level: level.level, task });
+    this.emit('task_complete', { level: level.level, task });
   }
 
   /**
    * Get appropriate task type for a level
    */
   private getTaskTypeForLevel(
-    level: number,
-  ): "goal" | "directive" | "policy" | "operation" | "thread" {
-    const types: Array<
-      "goal" | "directive" | "policy" | "operation" | "thread"
-    > = ["thread", "operation", "policy", "directive", "goal"];
-    return types[level] || "operation";
+    level: number
+  ): 'goal' | 'directive' | 'policy' | 'operation' | 'thread' {
+    const types: Array<'goal' | 'directive' | 'policy' | 'operation' | 'thread'> = [
+      'thread',
+      'operation',
+      'policy',
+      'directive',
+      'goal',
+    ];
+    return types[level] || 'operation';
   }
 
   /**
@@ -345,9 +349,7 @@ export class HopfTowerIntegration extends EventEmitter {
   private evolveRiemannianCurvature(): void {
     // Simplified Ricci flow: curvature evolves toward uniformity
     const targetCurvature = this.calculateTargetCurvature();
-    const delta =
-      (targetCurvature - this.riemannianCurvature) *
-      this.config.curvatureEvolutionRate;
+    const delta = (targetCurvature - this.riemannianCurvature) * this.config.curvatureEvolutionRate;
     this.riemannianCurvature += delta;
   }
 
@@ -395,20 +397,20 @@ export class HopfTowerIntegration extends EventEmitter {
   public submitGoal(content: unknown, priority: number = 0.5): string {
     const task: HopfTask = {
       id: `goal_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
-      type: "goal",
+      type: 'goal',
       content,
       priority,
       sourceLevel: 5, // External
       targetLevel: 0, // Process down to threads
       timestamp: Date.now(),
-      status: "pending",
+      status: 'pending',
     };
 
     // Submit to highest level (Moonshine Directors)
     const topLevel = this.levels.find((l) => l.level === 4);
     if (topLevel) {
       topLevel.taskQueue.push(task);
-      this.emit("goal_submitted", { taskId: task.id, content });
+      this.emit('goal_submitted', { taskId: task.id, content });
     }
 
     return task.id;
@@ -421,7 +423,7 @@ export class HopfTowerIntegration extends EventEmitter {
     return {
       levels: this.levels.map((l) => ({ ...l, taskQueue: [...l.taskQueue] })),
       globalCoherence: this.calculateGlobalCoherence(),
-      flowDirection: "descending",
+      flowDirection: 'descending',
       cyclePhase: this.cyclePhase,
       riemannianCurvature: this.riemannianCurvature,
     };
@@ -438,7 +440,7 @@ export class HopfTowerIntegration extends EventEmitter {
    * Apply triality transformation (Spin(8) triality)
    * This rotates between vector, spinor+, and spinor- representations
    */
-  public applyTriality(representation: "vector" | "spinor+" | "spinor-"): void {
+  public applyTriality(representation: 'vector' | 'spinor+' | 'spinor-'): void {
     if (!this.config.enableTriality) return;
 
     const topLevel = this.levels.find((l) => l.level === 4);
@@ -447,7 +449,7 @@ export class HopfTowerIntegration extends EventEmitter {
     // Triality transformation affects the task interpretation
     log.debug(`Applying triality transformation: ${representation}`);
 
-    this.emit("triality_applied", { representation });
+    this.emit('triality_applied', { representation });
   }
 
   /**
@@ -457,17 +459,17 @@ export class HopfTowerIntegration extends EventEmitter {
     const state = this.getState();
     const coherenceDesc =
       state.globalCoherence > 0.8
-        ? "highly coherent"
+        ? 'highly coherent'
         : state.globalCoherence > 0.5
-          ? "moderately coherent"
-          : "seeking coherence";
+          ? 'moderately coherent'
+          : 'seeking coherence';
 
     const curvatureDesc =
       Math.abs(state.riemannianCurvature) < 0.1
-        ? "flat"
+        ? 'flat'
         : state.riemannianCurvature > 0
-          ? "positively curved"
-          : "negatively curved";
+          ? 'positively curved'
+          : 'negatively curved';
 
     return `Hopf Tower is ${coherenceDesc} with ${curvatureDesc} geometry at phase ${state.cyclePhase}°`;
   }

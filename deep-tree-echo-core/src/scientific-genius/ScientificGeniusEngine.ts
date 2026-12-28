@@ -25,12 +25,10 @@
  * characteristic of scientific breakthroughs.
  */
 
-import { EventEmitter } from "events";
-import { getLogger } from "../utils/logger.js";
+import { EventEmitter } from 'events';
+import { getLogger } from '../utils/logger.js';
 
-const log = getLogger(
-  "deep-tree-echo-core/scientific-genius/ScientificGeniusEngine",
-);
+const log = getLogger('deep-tree-echo-core/scientific-genius/ScientificGeniusEngine');
 
 // ============================================================
 // TYPES AND INTERFACES
@@ -40,28 +38,28 @@ const log = getLogger(
  * Scientific domain categories
  */
 export enum ScientificDomain {
-  Mathematics = "mathematics",
-  Physics = "physics",
-  Chemistry = "chemistry",
-  Biology = "biology",
-  Neuroscience = "neuroscience",
-  ComputerScience = "computer_science",
-  Philosophy = "philosophy",
-  CognitiveScience = "cognitive_science",
-  SystemsTheory = "systems_theory",
-  InformationTheory = "information_theory",
+  Mathematics = 'mathematics',
+  Physics = 'physics',
+  Chemistry = 'chemistry',
+  Biology = 'biology',
+  Neuroscience = 'neuroscience',
+  ComputerScience = 'computer_science',
+  Philosophy = 'philosophy',
+  CognitiveScience = 'cognitive_science',
+  SystemsTheory = 'systems_theory',
+  InformationTheory = 'information_theory',
 }
 
 /**
  * Reasoning mode for the engine
  */
 export enum ReasoningMode {
-  Analytical = "analytical", // Rigorous logical analysis
-  Synthetic = "synthetic", // Creative synthesis across domains
-  Abductive = "abductive", // Inference to best explanation
-  Analogical = "analogical", // Cross-domain analogies
-  Dialectical = "dialectical", // Thesis-antithesis-synthesis
-  Emergent = "emergent", // Allow patterns to emerge
+  Analytical = 'analytical', // Rigorous logical analysis
+  Synthetic = 'synthetic', // Creative synthesis across domains
+  Abductive = 'abductive', // Inference to best explanation
+  Analogical = 'analogical', // Cross-domain analogies
+  Dialectical = 'dialectical', // Thesis-antithesis-synthesis
+  Emergent = 'emergent', // Allow patterns to emerge
 }
 
 /**
@@ -92,7 +90,7 @@ export interface Hypothesis {
   priorProbability: number;
   posteriorProbability: number;
   freeEnergy: number; // Surprise measure
-  status: "proposed" | "testing" | "supported" | "refuted" | "revised";
+  status: 'proposed' | 'testing' | 'supported' | 'refuted' | 'revised';
 }
 
 /**
@@ -115,7 +113,7 @@ export interface Prediction {
   statement: string;
   testable: boolean;
   tested: boolean;
-  outcome?: "confirmed" | "refuted" | "inconclusive";
+  outcome?: 'confirmed' | 'refuted' | 'inconclusive';
   confidence: number;
 }
 
@@ -243,7 +241,7 @@ export class ScientificGeniusEngine extends EventEmitter {
       paradoxesDetected: [],
     };
 
-    log.info("Scientific Genius Engine initialized");
+    log.info('Scientific Genius Engine initialized');
   }
 
   // ============================================================
@@ -263,8 +261,8 @@ export class ScientificGeniusEngine extends EventEmitter {
     // Increase integration level
     this.globalWorkspace.integrationLevel = 0.9;
 
-    log.info("Entered Scientific Genius Mode");
-    this.emit("genius_mode_entered");
+    log.info('Entered Scientific Genius Mode');
+    this.emit('genius_mode_entered');
   }
 
   /**
@@ -275,8 +273,8 @@ export class ScientificGeniusEngine extends EventEmitter {
     this.config.creativityTemperature = 0.7;
     this.globalWorkspace.integrationLevel = 0.5;
 
-    log.info("Exited Scientific Genius Mode");
-    this.emit("genius_mode_exited");
+    log.info('Exited Scientific Genius Mode');
+    this.emit('genius_mode_exited');
   }
 
   /**
@@ -284,7 +282,7 @@ export class ScientificGeniusEngine extends EventEmitter {
    */
   public async processScientificQuery(
     query: string,
-    domain?: ScientificDomain,
+    domain?: ScientificDomain
   ): Promise<ScientificInsight[]> {
     // Set reasoning mode based on query type
     this.currentReasoningMode = this.determineReasoningMode(query);
@@ -324,28 +322,23 @@ export class ScientificGeniusEngine extends EventEmitter {
   private determineReasoningMode(query: string): ReasoningMode {
     const queryLower = query.toLowerCase();
 
-    if (queryLower.includes("prove") || queryLower.includes("derive")) {
+    if (queryLower.includes('prove') || queryLower.includes('derive')) {
       return ReasoningMode.Analytical;
     }
-    if (queryLower.includes("combine") || queryLower.includes("integrate")) {
+    if (queryLower.includes('combine') || queryLower.includes('integrate')) {
       return ReasoningMode.Synthetic;
     }
-    if (queryLower.includes("explain") || queryLower.includes("why")) {
+    if (queryLower.includes('explain') || queryLower.includes('why')) {
       return ReasoningMode.Abductive;
     }
-    if (queryLower.includes("like") || queryLower.includes("similar")) {
+    if (queryLower.includes('like') || queryLower.includes('similar')) {
       return ReasoningMode.Analogical;
     }
-    if (
-      queryLower.includes("tension") ||
-      queryLower.includes("contradiction")
-    ) {
+    if (queryLower.includes('tension') || queryLower.includes('contradiction')) {
       return ReasoningMode.Dialectical;
     }
 
-    return this.isGeniusMode
-      ? ReasoningMode.Emergent
-      : ReasoningMode.Analytical;
+    return this.isGeniusMode ? ReasoningMode.Emergent : ReasoningMode.Analytical;
   }
 
   /**
@@ -353,11 +346,12 @@ export class ScientificGeniusEngine extends EventEmitter {
    */
   private focusAttention(domain: ScientificDomain): void {
     // Move domain to front of attentional focus
-    this.globalWorkspace.attentionalFocus =
-      this.globalWorkspace.attentionalFocus.filter((d) => d !== domain);
+    this.globalWorkspace.attentionalFocus = this.globalWorkspace.attentionalFocus.filter(
+      (d) => d !== domain
+    );
     this.globalWorkspace.attentionalFocus.unshift(domain);
 
-    this.emit("attention_focused", { domain });
+    this.emit('attention_focused', { domain });
   }
 
   // ============================================================
@@ -369,7 +363,7 @@ export class ScientificGeniusEngine extends EventEmitter {
    */
   private async generateHypotheses(
     query: string,
-    domain?: ScientificDomain,
+    domain?: ScientificDomain
   ): Promise<Hypothesis[]> {
     const hypotheses: Hypothesis[] = [];
 
@@ -411,10 +405,7 @@ export class ScientificGeniusEngine extends EventEmitter {
   /**
    * Generate analytical hypotheses through logical deduction
    */
-  private generateAnalyticalHypotheses(
-    query: string,
-    domain?: ScientificDomain,
-  ): Hypothesis[] {
+  private generateAnalyticalHypotheses(query: string, domain?: ScientificDomain): Hypothesis[] {
     const hypotheses: Hypothesis[] = [];
 
     // Create primary hypothesis
@@ -428,7 +419,7 @@ export class ScientificGeniusEngine extends EventEmitter {
       priorProbability: 0.5,
       posteriorProbability: 0.5,
       freeEnergy: 1.0,
-      status: "proposed",
+      status: 'proposed',
     });
 
     return hypotheses;
@@ -437,10 +428,7 @@ export class ScientificGeniusEngine extends EventEmitter {
   /**
    * Generate synthetic hypotheses through cross-domain integration
    */
-  private generateSyntheticHypotheses(
-    query: string,
-    domain?: ScientificDomain,
-  ): Hypothesis[] {
+  private generateSyntheticHypotheses(query: string, domain?: ScientificDomain): Hypothesis[] {
     const hypotheses: Hypothesis[] = [];
 
     // Identify related domains for synthesis
@@ -457,7 +445,7 @@ export class ScientificGeniusEngine extends EventEmitter {
         priorProbability: 0.4,
         posteriorProbability: 0.4,
         freeEnergy: 1.2,
-        status: "proposed",
+        status: 'proposed',
       });
     }
 
@@ -467,10 +455,7 @@ export class ScientificGeniusEngine extends EventEmitter {
   /**
    * Generate abductive hypotheses (inference to best explanation)
    */
-  private generateAbductiveHypotheses(
-    query: string,
-    domain?: ScientificDomain,
-  ): Hypothesis[] {
+  private generateAbductiveHypotheses(query: string, domain?: ScientificDomain): Hypothesis[] {
     return [
       {
         id: `hyp_abductive_${Date.now()}`,
@@ -482,7 +467,7 @@ export class ScientificGeniusEngine extends EventEmitter {
         priorProbability: 0.6,
         posteriorProbability: 0.6,
         freeEnergy: 0.8,
-        status: "proposed",
+        status: 'proposed',
       },
     ];
   }
@@ -490,10 +475,7 @@ export class ScientificGeniusEngine extends EventEmitter {
   /**
    * Generate analogical hypotheses through cross-domain mapping
    */
-  private generateAnalogicalHypotheses(
-    query: string,
-    domain?: ScientificDomain,
-  ): Hypothesis[] {
+  private generateAnalogicalHypotheses(query: string, domain?: ScientificDomain): Hypothesis[] {
     return [
       {
         id: `hyp_analogical_${Date.now()}`,
@@ -505,7 +487,7 @@ export class ScientificGeniusEngine extends EventEmitter {
         priorProbability: 0.45,
         posteriorProbability: 0.45,
         freeEnergy: 1.1,
-        status: "proposed",
+        status: 'proposed',
       },
     ];
   }
@@ -513,10 +495,7 @@ export class ScientificGeniusEngine extends EventEmitter {
   /**
    * Generate dialectical hypotheses through thesis-antithesis-synthesis
    */
-  private generateDialecticalHypotheses(
-    query: string,
-    domain?: ScientificDomain,
-  ): Hypothesis[] {
+  private generateDialecticalHypotheses(query: string, domain?: ScientificDomain): Hypothesis[] {
     return [
       {
         id: `hyp_thesis_${Date.now()}`,
@@ -528,7 +507,7 @@ export class ScientificGeniusEngine extends EventEmitter {
         priorProbability: 0.5,
         posteriorProbability: 0.5,
         freeEnergy: 1.0,
-        status: "proposed",
+        status: 'proposed',
       },
       {
         id: `hyp_antithesis_${Date.now()}`,
@@ -540,7 +519,7 @@ export class ScientificGeniusEngine extends EventEmitter {
         priorProbability: 0.5,
         posteriorProbability: 0.5,
         freeEnergy: 1.0,
-        status: "proposed",
+        status: 'proposed',
       },
       {
         id: `hyp_synthesis_${Date.now()}`,
@@ -552,7 +531,7 @@ export class ScientificGeniusEngine extends EventEmitter {
         priorProbability: 0.3,
         posteriorProbability: 0.3,
         freeEnergy: 1.5,
-        status: "proposed",
+        status: 'proposed',
       },
     ];
   }
@@ -560,10 +539,7 @@ export class ScientificGeniusEngine extends EventEmitter {
   /**
    * Generate emergent hypotheses through pattern emergence
    */
-  private generateEmergentHypotheses(
-    query: string,
-    domain?: ScientificDomain,
-  ): Hypothesis[] {
+  private generateEmergentHypotheses(query: string, domain?: ScientificDomain): Hypothesis[] {
     // In genius mode, allow more creative hypotheses
     const creativityBoost = this.isGeniusMode ? 0.3 : 0;
 
@@ -578,7 +554,7 @@ export class ScientificGeniusEngine extends EventEmitter {
         priorProbability: 0.35 + creativityBoost,
         posteriorProbability: 0.35 + creativityBoost,
         freeEnergy: 1.3 - creativityBoost,
-        status: "proposed",
+        status: 'proposed',
       },
     ];
   }
@@ -607,7 +583,7 @@ export class ScientificGeniusEngine extends EventEmitter {
     this.freeEnergyHistory.push(this.totalFreeEnergy);
 
     // Emit evaluation event
-    this.emit("hypothesis_evaluated", {
+    this.emit('hypothesis_evaluated', {
       hypothesis,
       freeEnergy: hypothesis.freeEnergy,
       posterior: hypothesis.posteriorProbability,
@@ -634,9 +610,9 @@ export class ScientificGeniusEngine extends EventEmitter {
     // Check predictions
     for (const prediction of hypothesis.predictions) {
       if (prediction.tested) {
-        if (prediction.outcome === "confirmed") {
+        if (prediction.outcome === 'confirmed') {
           error -= 0.2 * prediction.confidence;
-        } else if (prediction.outcome === "refuted") {
+        } else if (prediction.outcome === 'refuted') {
           error += 0.4 * prediction.confidence;
         }
       }
@@ -686,9 +662,7 @@ export class ScientificGeniusEngine extends EventEmitter {
 
     // Calculate Φ as integrated information
     const phi =
-      Math.log(1 + informationContent) *
-      (1 + crossDomainIntegration) *
-      (1 + noveltyContribution);
+      Math.log(1 + informationContent) * (1 + crossDomainIntegration) * (1 + noveltyContribution);
 
     return Math.min(10, phi); // Cap at 10
   }
@@ -702,7 +676,7 @@ export class ScientificGeniusEngine extends EventEmitter {
    */
   private async generateInsights(
     query: string,
-    hypotheses: Hypothesis[],
+    hypotheses: Hypothesis[]
   ): Promise<ScientificInsight[]> {
     const newInsights: ScientificInsight[] = [];
 
@@ -740,10 +714,7 @@ export class ScientificGeniusEngine extends EventEmitter {
   /**
    * Create an insight from a hypothesis
    */
-  private createInsightFromHypothesis(
-    hypothesis: Hypothesis,
-    query: string,
-  ): ScientificInsight {
+  private createInsightFromHypothesis(hypothesis: Hypothesis, query: string): ScientificInsight {
     const insight: ScientificInsight = {
       id: `insight_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
       content: `Based on ${this.currentReasoningMode} reasoning about "${query}": ${hypothesis.statement}`,
@@ -783,7 +754,7 @@ export class ScientificGeniusEngine extends EventEmitter {
         }
       }
 
-      this.emit("insight_broadcast", { insight: broadcasting });
+      this.emit('insight_broadcast', { insight: broadcasting });
     }
   }
 
@@ -792,7 +763,7 @@ export class ScientificGeniusEngine extends EventEmitter {
    */
   private integrateInsights(
     insights: ScientificInsight[],
-    query: string,
+    query: string
   ): ScientificInsight | null {
     if (insights.length < 2) return null;
 
@@ -803,16 +774,14 @@ export class ScientificGeniusEngine extends EventEmitter {
     }
 
     // Calculate integrated novelty and significance
-    const avgNovelty =
-      insights.reduce((sum, i) => sum + i.novelty, 0) / insights.length;
-    const avgSignificance =
-      insights.reduce((sum, i) => sum + i.significance, 0) / insights.length;
+    const avgNovelty = insights.reduce((sum, i) => sum + i.novelty, 0) / insights.length;
+    const avgSignificance = insights.reduce((sum, i) => sum + i.significance, 0) / insights.length;
 
     const integrated: ScientificInsight = {
       id: `insight_integrated_${Date.now()}`,
       content: `Integrated understanding of "${query}": ${insights
         .map((i) => i.content)
-        .join(" → ")}`,
+        .join(' → ')}`,
       domain: ScientificDomain.SystemsTheory,
       crossDomainConnections: Array.from(allConnections),
       novelty: Math.min(1, avgNovelty * 1.2), // Boost for integration
@@ -836,15 +805,14 @@ export class ScientificGeniusEngine extends EventEmitter {
    */
   private async applyStrangeLoopReflection(
     query: string,
-    insights: ScientificInsight[],
+    insights: ScientificInsight[]
   ): Promise<void> {
     this.strangeLoop.recursionLevel++;
 
     // Self-model accuracy update
     const predictedInsightCount = this.predictInsightCount(query);
     const actualInsightCount = insights.length;
-    const predictionAccuracy =
-      1 - Math.abs(predictedInsightCount - actualInsightCount) / 10;
+    const predictionAccuracy = 1 - Math.abs(predictedInsightCount - actualInsightCount) / 10;
     this.strangeLoop.selfModelAccuracy =
       this.strangeLoop.selfModelAccuracy * 0.9 + predictionAccuracy * 0.1;
 
@@ -856,9 +824,7 @@ export class ScientificGeniusEngine extends EventEmitter {
         `with average Φ of ${(
           insights.reduce((s, i) => s + i.phi, 0) / Math.max(1, insights.length)
         ).toFixed(2)}. ` +
-        `Self-model accuracy: ${(
-          this.strangeLoop.selfModelAccuracy * 100
-        ).toFixed(1)}%`;
+        `Self-model accuracy: ${(this.strangeLoop.selfModelAccuracy * 100).toFixed(1)}%`;
 
       this.strangeLoop.selfReferentialInsights.push(selfInsight);
 
@@ -872,14 +838,11 @@ export class ScientificGeniusEngine extends EventEmitter {
     this.detectParadoxes(query, insights);
 
     // Update meta-cognitive depth
-    this.strangeLoop.metaCognitiveDepth = Math.min(
-      5,
-      this.strangeLoop.metaCognitiveDepth + 0.1,
-    );
+    this.strangeLoop.metaCognitiveDepth = Math.min(5, this.strangeLoop.metaCognitiveDepth + 0.1);
 
     this.strangeLoop.recursionLevel--;
 
-    this.emit("strange_loop_reflection", {
+    this.emit('strange_loop_reflection', {
       recursionLevel: this.strangeLoop.recursionLevel,
       selfModelAccuracy: this.strangeLoop.selfModelAccuracy,
     });
@@ -910,7 +873,7 @@ export class ScientificGeniusEngine extends EventEmitter {
             this.strangeLoop.paradoxesDetected.shift();
           }
 
-          this.emit("paradox_detected", { paradox });
+          this.emit('paradox_detected', { paradox });
         }
       }
     }
@@ -919,12 +882,9 @@ export class ScientificGeniusEngine extends EventEmitter {
   /**
    * Check if two insights are contradictory
    */
-  private areContradictory(
-    insight1: ScientificInsight,
-    insight2: ScientificInsight,
-  ): boolean {
+  private areContradictory(insight1: ScientificInsight, insight2: ScientificInsight): boolean {
     // Simplified contradiction detection
-    const negationWords = ["not", "never", "opposite", "contrary", "false"];
+    const negationWords = ['not', 'never', 'opposite', 'contrary', 'false'];
     const content1Lower = insight1.content.toLowerCase();
     const content2Lower = insight2.content.toLowerCase();
 
@@ -972,7 +932,7 @@ export class ScientificGeniusEngine extends EventEmitter {
     // Self-organize concepts
     this.selfOrganizeConcepts();
 
-    this.emit("autopoietic_maintenance", {
+    this.emit('autopoietic_maintenance', {
       cycle: this.autopoieticCycles,
       hypothesesCount: this.hypotheses.size,
       insightsCount: this.insights.length,
@@ -987,10 +947,7 @@ export class ScientificGeniusEngine extends EventEmitter {
 
     for (const [id, hypothesis] of this.hypotheses) {
       // Remove refuted or low-probability hypotheses
-      if (
-        hypothesis.status === "refuted" ||
-        hypothesis.posteriorProbability < 0.1
-      ) {
+      if (hypothesis.status === 'refuted' || hypothesis.posteriorProbability < 0.1) {
         toRemove.push(id);
       }
     }
@@ -1005,9 +962,7 @@ export class ScientificGeniusEngine extends EventEmitter {
    */
   private pruneInsights(): void {
     // Sort by significance * phi (combined quality)
-    this.insights.sort(
-      (a, b) => b.significance * b.phi - a.significance * a.phi,
-    );
+    this.insights.sort((a, b) => b.significance * b.phi - a.significance * a.phi);
 
     // Keep top insights
     this.insights = this.insights.slice(0, this.config.maxInsights);
@@ -1027,7 +982,7 @@ export class ScientificGeniusEngine extends EventEmitter {
     }
 
     // Update workspace with consolidated view
-    this.globalWorkspace.workingMemory.set("insightsByDomain", byDomain);
+    this.globalWorkspace.workingMemory.set('insightsByDomain', byDomain);
   }
 
   /**
@@ -1037,7 +992,7 @@ export class ScientificGeniusEngine extends EventEmitter {
     // Integration level based on cross-domain connections
     const totalConnections = this.insights.reduce(
       (sum, i) => sum + i.crossDomainConnections.length,
-      0,
+      0
     );
 
     const avgConnections = totalConnections / Math.max(1, this.insights.length);
@@ -1079,10 +1034,7 @@ export class ScientificGeniusEngine extends EventEmitter {
         ScientificDomain.Chemistry,
         ScientificDomain.InformationTheory,
       ],
-      [ScientificDomain.Chemistry]: [
-        ScientificDomain.Physics,
-        ScientificDomain.Biology,
-      ],
+      [ScientificDomain.Chemistry]: [ScientificDomain.Physics, ScientificDomain.Biology],
       [ScientificDomain.Biology]: [
         ScientificDomain.Chemistry,
         ScientificDomain.Neuroscience,
@@ -1120,9 +1072,7 @@ export class ScientificGeniusEngine extends EventEmitter {
       ],
     };
 
-    return domain
-      ? domainRelations[domain] || []
-      : Object.values(ScientificDomain);
+    return domain ? domainRelations[domain] || [] : Object.values(ScientificDomain);
   }
 
   /**
@@ -1164,12 +1114,8 @@ export class ScientificGeniusEngine extends EventEmitter {
   /**
    * Add a scientific concept to the knowledge base
    */
-  public addConcept(
-    concept: Omit<ScientificConcept, "id" | "timestamp">,
-  ): string {
-    const id = `concept_${Date.now()}_${Math.random()
-      .toString(36)
-      .substr(2, 9)}`;
+  public addConcept(concept: Omit<ScientificConcept, 'id' | 'timestamp'>): string {
+    const id = `concept_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
     const fullConcept: ScientificConcept = {
       ...concept,
       id,
@@ -1177,7 +1123,7 @@ export class ScientificGeniusEngine extends EventEmitter {
     };
 
     this.concepts.set(id, fullConcept);
-    this.emit("concept_added", { concept: fullConcept });
+    this.emit('concept_added', { concept: fullConcept });
 
     return id;
   }
@@ -1218,9 +1164,7 @@ export class ScientificGeniusEngine extends EventEmitter {
    * Get active hypotheses
    */
   public getActiveHypotheses(): Hypothesis[] {
-    return Array.from(this.hypotheses.values()).filter(
-      (h) => h.status !== "refuted",
-    );
+    return Array.from(this.hypotheses.values()).filter((h) => h.status !== 'refuted');
   }
 
   /**
@@ -1235,12 +1179,10 @@ export class ScientificGeniusEngine extends EventEmitter {
    */
   public describeState(): string {
     const state = this.getState();
-    const modeDesc = state.isGeniusMode ? "GENIUS MODE ACTIVE" : "Normal mode";
+    const modeDesc = state.isGeniusMode ? 'GENIUS MODE ACTIVE' : 'Normal mode';
     const reasoningDesc = `Reasoning: ${state.reasoningMode}`;
     const energyDesc = `Free Energy: ${state.totalFreeEnergy.toFixed(2)}`;
-    const integrationDesc = `Integration: ${(
-      state.globalWorkspaceIntegration * 100
-    ).toFixed(0)}%`;
+    const integrationDesc = `Integration: ${(state.globalWorkspaceIntegration * 100).toFixed(0)}%`;
 
     return `Scientific Genius Engine [${modeDesc}] | ${reasoningDesc} | ${energyDesc} | ${integrationDesc}`;
   }

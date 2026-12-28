@@ -21,8 +21,19 @@
 
 import { EventEmitter } from 'events';
 import { IdentityMesh, type IdentityMeshConfig, type OntogeneticStage } from './IdentityMesh.js';
-import { LucyInferenceDriver, type LucyDriverConfig, type ChatMessage, type InferenceResult } from './LucyInferenceDriver.js';
-import { EchoReservoir, CognitiveReadout, AARRelation, type AARState, type ESNReservoirConfig } from './ReservoirBridge.js';
+import {
+  LucyInferenceDriver,
+  type LucyDriverConfig,
+  type ChatMessage,
+  type InferenceResult,
+} from './LucyInferenceDriver.js';
+import {
+  EchoReservoir,
+  CognitiveReadout,
+  AARRelation,
+  type AARState,
+  type ESNReservoirConfig,
+} from './ReservoirBridge.js';
 
 // ─── Types ─────────────────────────────────────────────────────────────
 
@@ -314,8 +325,8 @@ export class CoreSelfEngine extends EventEmitter {
       for (let d = 0; d < dim; d++) {
         // Hash-based projection with positional modulation
         const phase = (charCode * (d + 1) * 2654435761) >>> 0;
-        const positional = Math.sin((i + 1) / (10000 ** (d / dim)));
-        embedding[d] += ((phase / 4294967296) - 0.5) * positional;
+        const positional = Math.sin((i + 1) / 10000 ** (d / dim));
+        embedding[d] += (phase / 4294967296 - 0.5) * positional;
       }
     }
 
@@ -413,7 +424,7 @@ export class CoreSelfEngine extends EventEmitter {
       throw new Error(`API error: ${response.status}`);
     }
 
-    const data = await response.json() as {
+    const data = (await response.json()) as {
       choices: Array<{ message: { content: string }; finish_reason: string }>;
       usage?: { prompt_tokens: number; completion_tokens: number };
     };

@@ -7,12 +7,7 @@
  * - Context lifecycle
  * - Transport adapters
  */
-import {
-  defineEventa,
-  defineInvokeEventa,
-  EventContext,
-  createContext,
-} from '../index.js';
+import { defineEventa, defineInvokeEventa, EventContext, createContext } from '../index.js';
 import type { TransportAdapter, WireMessage, Subscription } from '../types.js';
 
 /**
@@ -196,7 +191,7 @@ describe('Eventa Event System', () => {
       const asyncInvoke = defineInvokeEventa<number, number>('async.compute');
 
       context.registerHandler(asyncInvoke, async (input) => {
-        await new Promise(resolve => setTimeout(resolve, 10));
+        await new Promise((resolve) => setTimeout(resolve, 10));
         return input * 2;
       });
 
@@ -234,7 +229,9 @@ describe('Eventa Event System', () => {
       const testEvent = defineEventa<string>('test.close');
       let count = 0;
 
-      ctx.on(testEvent, () => { count++; });
+      ctx.on(testEvent, () => {
+        count++;
+      });
       ctx.emit(testEvent, 'before-close');
       expect(count).toBe(1);
 
@@ -298,8 +295,12 @@ describe('Eventa Event System', () => {
       const eventB = defineEventa<string>('type.b');
       const results: any[] = [];
 
-      ctx.on(eventA, (env) => { results.push({ type: 'a', value: env.body }); });
-      ctx.on(eventB, (env) => { results.push({ type: 'b', value: env.body }); });
+      ctx.on(eventA, (env) => {
+        results.push({ type: 'a', value: env.body });
+      });
+      ctx.on(eventB, (env) => {
+        results.push({ type: 'b', value: env.body });
+      });
 
       ctx.emit(eventA, 42);
       ctx.emit(eventB, 'hello');
@@ -319,7 +320,9 @@ describe('Eventa Event System', () => {
       const event = defineEventa<number>('rapid');
       let count = 0;
 
-      ctx.on(event, () => { count++; });
+      ctx.on(event, () => {
+        count++;
+      });
 
       for (let i = 0; i < 1000; i++) {
         ctx.emit(event, i);

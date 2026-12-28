@@ -34,20 +34,36 @@ import type { EndocrineState, CubismParameterTarget } from './types.js';
 
 /** All tracked FACS Action Units */
 export type FACSActionUnit =
-  | 'AU1'  | 'AU2'  | 'AU4'  | 'AU5'  | 'AU6'  | 'AU7'
-  | 'AU9'  | 'AU10' | 'AU12' | 'AU14' | 'AU15' | 'AU17'
-  | 'AU20' | 'AU23' | 'AU25' | 'AU26' | 'AU28' | 'AU43'
-  | 'AU45' | 'AU46';
+  | 'AU1'
+  | 'AU2'
+  | 'AU4'
+  | 'AU5'
+  | 'AU6'
+  | 'AU7'
+  | 'AU9'
+  | 'AU10'
+  | 'AU12'
+  | 'AU14'
+  | 'AU15'
+  | 'AU17'
+  | 'AU20'
+  | 'AU23'
+  | 'AU25'
+  | 'AU26'
+  | 'AU28'
+  | 'AU43'
+  | 'AU45'
+  | 'AU46';
 
 /** FACS AU → MetaHuman CTRL_ morph target mapping */
 export const FACS_TO_METAHUMAN: Record<FACSActionUnit, string> = {
-  AU1:  'CTRL_brow_inner_UP',
-  AU2:  'CTRL_brow_outer_UP',
-  AU4:  'CTRL_brow_down',
-  AU5:  'CTRL_eye_upperLid_UP',
-  AU6:  'CTRL_cheek_raise',
-  AU7:  'CTRL_eye_squint',
-  AU9:  'CTRL_nose_wrinkle',
+  AU1: 'CTRL_brow_inner_UP',
+  AU2: 'CTRL_brow_outer_UP',
+  AU4: 'CTRL_brow_down',
+  AU5: 'CTRL_eye_upperLid_UP',
+  AU6: 'CTRL_cheek_raise',
+  AU7: 'CTRL_eye_squint',
+  AU9: 'CTRL_nose_wrinkle',
   AU10: 'CTRL_mouth_upperLip_UP',
   AU12: 'CTRL_mouth_cornerPull',
   AU14: 'CTRL_mouth_dimple',
@@ -65,17 +81,17 @@ export const FACS_TO_METAHUMAN: Record<FACSActionUnit, string> = {
 
 /** FACS AU → Live2D Cubism parameter mapping (Miara model params) */
 export const FACS_TO_CUBISM: Partial<Record<FACSActionUnit, string>> = {
-  AU1:  'ParamBrowLY',      // Inner brow raise → brow Y position
-  AU2:  'ParamBrowRY',      // Outer brow raise → right brow Y
-  AU4:  'ParamBrowLY',      // Brow lowerer → negative brow Y
-  AU5:  'ParamEyeLOpen',    // Upper lid raise → eye open
-  AU6:  'ParamEyeLOpen',    // Cheek raise (affects eye squint)
-  AU7:  'ParamEyeLOpen',    // Lid tightener → slight close
-  AU12: 'ParamMouthForm',   // Smile → mouth form positive
-  AU15: 'ParamMouthForm',   // Lip corner depress → mouth form negative
-  AU25: 'ParamMouthOpenY',  // Lips part → mouth open
-  AU26: 'ParamMouthOpenY',  // Jaw drop → mouth open wider
-  AU43: 'ParamEyeLOpen',    // Eyes closed → eye open = 0
+  AU1: 'ParamBrowLY', // Inner brow raise → brow Y position
+  AU2: 'ParamBrowRY', // Outer brow raise → right brow Y
+  AU4: 'ParamBrowLY', // Brow lowerer → negative brow Y
+  AU5: 'ParamEyeLOpen', // Upper lid raise → eye open
+  AU6: 'ParamEyeLOpen', // Cheek raise (affects eye squint)
+  AU7: 'ParamEyeLOpen', // Lid tightener → slight close
+  AU12: 'ParamMouthForm', // Smile → mouth form positive
+  AU15: 'ParamMouthForm', // Lip corner depress → mouth form negative
+  AU25: 'ParamMouthOpenY', // Lips part → mouth open
+  AU26: 'ParamMouthOpenY', // Jaw drop → mouth open wider
+  AU43: 'ParamEyeLOpen', // Eyes closed → eye open = 0
 };
 
 // ────────────────────────────────────────────────────────────────
@@ -84,9 +100,16 @@ export const FACS_TO_CUBISM: Partial<Record<FACSActionUnit, string>> = {
 
 /** Cognitive mode from Deep Tree Echo (matches endocrine-expression-mapping) */
 export type CognitiveExpressionMode =
-  | 'RESTING' | 'EXPLORATORY' | 'FOCUSED' | 'STRESSED'
-  | 'SOCIAL'  | 'REFLECTIVE'  | 'VIGILANT' | 'MAINTENANCE'
-  | 'REWARD'  | 'THREAT';
+  | 'RESTING'
+  | 'EXPLORATORY'
+  | 'FOCUSED'
+  | 'STRESSED'
+  | 'SOCIAL'
+  | 'REFLECTIVE'
+  | 'VIGILANT'
+  | 'MAINTENANCE'
+  | 'REWARD'
+  | 'THREAT';
 
 /** Input cognitive state for the bridge */
 export interface CognitiveInputState {
@@ -121,9 +144,9 @@ export interface SuperHotAesthetics {
 /** Default Angelica aesthetics — biased toward confident expressions */
 export const ANGELICA_AESTHETICS: SuperHotAesthetics = {
   confidencePosture: 0.85,
-  charisma: 0.80,
+  charisma: 0.8,
   eyeSparkle: 0.75,
-  gracefulMovement: 0.70,
+  gracefulMovement: 0.7,
   emissiveGlow: 0.25,
 };
 
@@ -318,7 +341,7 @@ export class MetaHumanDNACognitiveBridge {
   update(
     endocrine: EndocrineState,
     cognitive?: CognitiveInputState,
-    deltaTime: number = 0.033,
+    deltaTime: number = 0.033
   ): ExpressionState {
     // Step 3: Hormone-driven AUs
     const hormoneAUs = this.computeHormoneAUs(endocrine);
@@ -384,9 +407,9 @@ export class MetaHumanDNACognitiveBridge {
     const aus = new Map<FACSActionUnit, number>();
 
     // Cortisol → worry/concern/stress
-    aus.set('AU4', (endo.cortisol) * 0.8);          // Brow lowerer
-    aus.set('AU1', (endo.cortisol) * 0.5);           // Inner brow raise (distress)
-    aus.set('AU15', (endo.cortisol) * 0.4);          // Lip corner depress
+    aus.set('AU4', endo.cortisol * 0.8); // Brow lowerer
+    aus.set('AU1', endo.cortisol * 0.5); // Inner brow raise (distress)
+    aus.set('AU15', endo.cortisol * 0.4); // Lip corner depress
 
     // Dopamine (treat as phasic) → reward/smile
     aus.set('AU12', (aus.get('AU12') ?? 0) + endo.dopamine * 0.9);
@@ -481,7 +504,7 @@ export class MetaHumanDNACognitiveBridge {
 
   private blendAUs(
     hormoneAUs: Map<FACSActionUnit, number>,
-    cognitiveAUs: Map<FACSActionUnit, number>,
+    cognitiveAUs: Map<FACSActionUnit, number>
   ): Map<FACSActionUnit, number> {
     const result = new Map<FACSActionUnit, number>();
 
@@ -513,34 +536,38 @@ export class MetaHumanDNACognitiveBridge {
 
     const k1 = step(this.lx, this.ly, this.lz);
     const k2 = step(
-      this.lx + k1.dx * dt / 2, this.ly + k1.dy * dt / 2, this.lz + k1.dz * dt / 2,
+      this.lx + (k1.dx * dt) / 2,
+      this.ly + (k1.dy * dt) / 2,
+      this.lz + (k1.dz * dt) / 2
     );
     const k3 = step(
-      this.lx + k2.dx * dt / 2, this.ly + k2.dy * dt / 2, this.lz + k2.dz * dt / 2,
+      this.lx + (k2.dx * dt) / 2,
+      this.ly + (k2.dy * dt) / 2,
+      this.lz + (k2.dz * dt) / 2
     );
-    const k4 = step(
-      this.lx + k3.dx * dt, this.ly + k3.dy * dt, this.lz + k3.dz * dt,
-    );
+    const k4 = step(this.lx + k3.dx * dt, this.ly + k3.dy * dt, this.lz + k3.dz * dt);
 
-    this.lx += dt / 6 * (k1.dx + 2 * k2.dx + 2 * k3.dx + k4.dx);
-    this.ly += dt / 6 * (k1.dy + 2 * k2.dy + 2 * k3.dy + k4.dy);
-    this.lz += dt / 6 * (k1.dz + 2 * k2.dz + 2 * k3.dz + k4.dz);
+    this.lx += (dt / 6) * (k1.dx + 2 * k2.dx + 2 * k3.dx + k4.dx);
+    this.ly += (dt / 6) * (k1.dy + 2 * k2.dy + 2 * k3.dy + k4.dy);
+    this.lz += (dt / 6) * (k1.dz + 2 * k2.dz + 2 * k3.dz + k4.dz);
 
     // Shadow trajectory for Lyapunov
     const sk1 = step(this.slx, this.sly, this.slz);
     const sk2 = step(
-      this.slx + sk1.dx * dt / 2, this.sly + sk1.dy * dt / 2, this.slz + sk1.dz * dt / 2,
+      this.slx + (sk1.dx * dt) / 2,
+      this.sly + (sk1.dy * dt) / 2,
+      this.slz + (sk1.dz * dt) / 2
     );
     const sk3 = step(
-      this.slx + sk2.dx * dt / 2, this.sly + sk2.dy * dt / 2, this.slz + sk2.dz * dt / 2,
+      this.slx + (sk2.dx * dt) / 2,
+      this.sly + (sk2.dy * dt) / 2,
+      this.slz + (sk2.dz * dt) / 2
     );
-    const sk4 = step(
-      this.slx + sk3.dx * dt, this.sly + sk3.dy * dt, this.slz + sk3.dz * dt,
-    );
+    const sk4 = step(this.slx + sk3.dx * dt, this.sly + sk3.dy * dt, this.slz + sk3.dz * dt);
 
-    this.slx += dt / 6 * (sk1.dx + 2 * sk2.dx + 2 * sk3.dx + sk4.dx);
-    this.sly += dt / 6 * (sk1.dy + 2 * sk2.dy + 2 * sk3.dy + sk4.dy);
-    this.slz += dt / 6 * (sk1.dz + 2 * sk2.dz + 2 * sk3.dz + sk4.dz);
+    this.slx += (dt / 6) * (sk1.dx + 2 * sk2.dx + 2 * sk3.dx + sk4.dx);
+    this.sly += (dt / 6) * (sk1.dy + 2 * sk2.dy + 2 * sk3.dy + sk4.dy);
+    this.slz += (dt / 6) * (sk1.dz + 2 * sk2.dz + 2 * sk3.dz + sk4.dz);
 
     // Lyapunov estimation: measure divergence
     const dx = this.lx - this.slx;
@@ -571,7 +598,7 @@ export class MetaHumanDNACognitiveBridge {
     const microBrow = nx * ci * 0.3;
     const microEyeSquint = ny * ci * 0.2;
     const microMouthCorner = nz * ci * 0.15;
-    const microNoseWrinkle = (nx + ny) / 2 * ci * 0.1;
+    const microNoseWrinkle = ((nx + ny) / 2) * ci * 0.1;
     const microJaw = nz * ci * 0.05;
 
     // Add noise to existing AUs
@@ -638,37 +665,32 @@ export class MetaHumanDNACognitiveBridge {
 
     // Eye openness: AU5 opens, AU6/AU7/AU43 close
     const eyeOpen = clamp(
-      0.8
-      + (aus.get('AU5') ?? 0) * 0.3
-      - (aus.get('AU7') ?? 0) * 0.3
-      - (aus.get('AU43') ?? 0) * 0.9
-      - (aus.get('AU6') ?? 0) * 0.1,
-      0, 1,
+      0.8 +
+        (aus.get('AU5') ?? 0) * 0.3 -
+        (aus.get('AU7') ?? 0) * 0.3 -
+        (aus.get('AU43') ?? 0) * 0.9 -
+        (aus.get('AU6') ?? 0) * 0.1,
+      0,
+      1
     );
     paramValues.set('ParamEyeLOpen', { value: eyeOpen, weight: 1.0 });
     paramValues.set('ParamEyeROpen', { value: eyeOpen, weight: 1.0 });
 
     // Brow Y: AU1/AU2 raise, AU4 lowers
     const browL = clamp(
-      (aus.get('AU1') ?? 0) * 0.6 + (aus.get('AU2') ?? 0) * 0.3
-      - (aus.get('AU4') ?? 0) * 0.5,
-      -1, 1,
+      (aus.get('AU1') ?? 0) * 0.6 + (aus.get('AU2') ?? 0) * 0.3 - (aus.get('AU4') ?? 0) * 0.5,
+      -1,
+      1
     );
     paramValues.set('ParamBrowLY', { value: browL, weight: 1.0 });
     paramValues.set('ParamBrowRY', { value: browL, weight: 1.0 });
 
     // Mouth form: AU12 smiles, AU15 depresses
-    const mouthForm = clamp(
-      (aus.get('AU12') ?? 0) * 0.8 - (aus.get('AU15') ?? 0) * 0.6,
-      -1, 1,
-    );
+    const mouthForm = clamp((aus.get('AU12') ?? 0) * 0.8 - (aus.get('AU15') ?? 0) * 0.6, -1, 1);
     paramValues.set('ParamMouthForm', { value: mouthForm, weight: 1.0 });
 
     // Mouth open: AU25, AU26
-    const mouthOpen = clamp(
-      (aus.get('AU25') ?? 0) * 0.5 + (aus.get('AU26') ?? 0) * 0.5,
-      0, 1,
-    );
+    const mouthOpen = clamp((aus.get('AU25') ?? 0) * 0.5 + (aus.get('AU26') ?? 0) * 0.5, 0, 1);
     paramValues.set('ParamMouthOpenY', { value: mouthOpen, weight: 0.8 });
 
     // Head angles derived from asymmetric AU activations
@@ -679,9 +701,7 @@ export class MetaHumanDNACognitiveBridge {
     paramValues.set('ParamAngleX', { value: angleX, weight: 0.5 });
 
     // Charisma → slight engaging turn
-    const angleZ = this.config.enableAesthetics
-      ? this.config.aesthetics.charisma * 4.0
-      : 0;
+    const angleZ = this.config.enableAesthetics ? this.config.aesthetics.charisma * 4.0 : 0;
     paramValues.set('ParamAngleZ', { value: angleZ, weight: 0.4 });
 
     for (const [id, { value, weight }] of paramValues) {
@@ -784,13 +804,10 @@ export class MetaHumanDNACognitiveBridge {
     // Classify expression stability
     const lyap = this.getLyapunovExponent();
     const expressionStability: NarrativeExpressionSummary['expressionStability'] =
-      lyap > 0.5 ? 'chaotic' :
-      lyap > -0.1 ? 'edge_of_chaos' :
-      'stable';
+      lyap > 0.5 ? 'chaotic' : lyap > -0.1 ? 'edge_of_chaos' : 'stable';
 
     // Determine dominant expression
-    const dominantExpression = this.lastState.activeComposite
-      ?? this.inferExpressionName(aus);
+    const dominantExpression = this.lastState.activeComposite ?? this.inferExpressionName(aus);
 
     // Aesthetic emphasis
     const a = this.config.aesthetics;
@@ -801,13 +818,11 @@ export class MetaHumanDNACognitiveBridge {
       ['grace', a.gracefulMovement],
       ['glow', a.emissiveGlow],
     ];
-    const aestheticEmphasis = aestheticPairs
-      .sort((a, b) => b[1] - a[1])[0][0];
+    const aestheticEmphasis = aestheticPairs.sort((a, b) => b[1] - a[1])[0][0];
 
     // Intensity = average of top AU activations
-    const intensity = sortedAUs.length > 0
-      ? sortedAUs.reduce((s, a) => s + a.intensity, 0) / sortedAUs.length
-      : 0;
+    const intensity =
+      sortedAUs.length > 0 ? sortedAUs.reduce((s, a) => s + a.intensity, 0) / sortedAUs.length : 0;
 
     return {
       dominantExpression,
@@ -863,14 +878,12 @@ export class MetaHumanDNACognitiveBridge {
     // Higher SuperHot score → stronger aesthetic biases
     const boost = overallScore * 0.3;
     this.config.aesthetics.confidencePosture = clamp(
-      ANGELICA_AESTHETICS.confidencePosture + boost, 0, 1,
+      ANGELICA_AESTHETICS.confidencePosture + boost,
+      0,
+      1
     );
-    this.config.aesthetics.charisma = clamp(
-      ANGELICA_AESTHETICS.charisma + boost, 0, 1,
-    );
-    this.config.aesthetics.eyeSparkle = clamp(
-      ANGELICA_AESTHETICS.eyeSparkle + boost * 0.5, 0, 1,
-    );
+    this.config.aesthetics.charisma = clamp(ANGELICA_AESTHETICS.charisma + boost, 0, 1);
+    this.config.aesthetics.eyeSparkle = clamp(ANGELICA_AESTHETICS.eyeSparkle + boost * 0.5, 0, 1);
   }
 
   /** Get the current Lorenz state (for visualization/debug) */
@@ -880,8 +893,12 @@ export class MetaHumanDNACognitiveBridge {
 
   /** Reset all internal state */
   reset(): void {
-    this.lx = 1.0; this.ly = 1.0; this.lz = 1.0;
-    this.slx = 1.001; this.sly = 1.0; this.slz = 1.0;
+    this.lx = 1.0;
+    this.ly = 1.0;
+    this.lz = 1.0;
+    this.slx = 1.001;
+    this.sly = 1.0;
+    this.slz = 1.0;
     this.lyapunovSum = 0;
     this.lyapunovCount = 0;
     this.smoothedAUs.clear();

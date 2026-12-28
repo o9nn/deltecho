@@ -4,28 +4,18 @@
  * Enables communication from renderer to main process
  */
 
-import type {
-  Subscription,
-  TransportAdapter,
-  WireMessage,
-} from "../../types.js";
+import type { Subscription, TransportAdapter, WireMessage } from '../../types.js';
 
 /**
  * Electron IPC Renderer interface (minimal)
  */
 export interface ElectronIpcRenderer {
   send(channel: string, ...args: unknown[]): void;
-  on(
-    channel: string,
-    listener: (event: unknown, ...args: unknown[]) => void,
-  ): void;
-  removeListener(
-    channel: string,
-    listener: (event: unknown, ...args: unknown[]) => void,
-  ): void;
+  on(channel: string, listener: (event: unknown, ...args: unknown[]) => void): void;
+  removeListener(channel: string, listener: (event: unknown, ...args: unknown[]) => void): void;
 }
 
-const EVENTA_CHANNEL = "eventa:message";
+const EVENTA_CHANNEL = 'eventa:message';
 
 /**
  * Create an eventa transport adapter for Electron renderer process
@@ -101,18 +91,18 @@ export function createContextBridgeAPI(ipcRenderer: ElectronIpcRenderer): {
 
   ipcRenderer.on(EVENTA_CHANNEL, (_event, ...args: unknown[]) => {
     const message = args[0] as WireMessage;
-    if (message.type === "invoke-response" || message.type === "invoke-error") {
+    if (message.type === 'invoke-response' || message.type === 'invoke-error') {
       const pending = pendingCalls.get(message.correlationId);
       if (pending) {
         pendingCalls.delete(message.correlationId);
-        if (message.type === "invoke-response") {
+        if (message.type === 'invoke-response') {
           pending.resolve(message.payload);
         } else {
           const err = message.payload as { message: string };
           pending.reject(new Error(err.message));
         }
       }
-    } else if (message.type === "event") {
+    } else if (message.type === 'event') {
       const eventListeners = listeners.get(message.eventId);
       if (eventListeners) {
         for (const listener of eventListeners) {
@@ -125,9 +115,9 @@ export function createContextBridgeAPI(ipcRenderer: ElectronIpcRenderer): {
   return {
     emit(eventId: string, payload: unknown): void {
       const message: WireMessage = {
-        type: "event",
+        type: 'event',
         eventId,
-        correlationId: "",
+        correlationId: '',
         payload,
         timestamp: Date.now(),
       };
@@ -140,7 +130,7 @@ export function createContextBridgeAPI(ipcRenderer: ElectronIpcRenderer): {
         pendingCalls.set(correlationId, { resolve, reject });
 
         const message: WireMessage = {
-          type: "invoke-request",
+          type: 'invoke-request',
           eventId,
           correlationId,
           payload: request,

@@ -17,7 +17,9 @@ describe('FileSystemStorage', () => {
     try {
       const fs = await import('node:fs/promises');
       await fs.rm(testDir, { recursive: true, force: true });
-    } catch { /* ignore */ }
+    } catch {
+      /* ignore */
+    }
   });
 
   describe('Basic Operations', () => {

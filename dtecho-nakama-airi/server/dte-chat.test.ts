@@ -59,7 +59,7 @@ describe("dte.chat", () => {
     expect(result.endocrineEvents.length).toBeGreaterThan(0);
     // Social bond signal should always be present
     const socialEvent = result.endocrineEvents.find(
-      (e) => e.event === "SOCIAL_BOND_SIGNAL"
+      e => e.event === "SOCIAL_BOND_SIGNAL"
     );
     expect(socialEvent).toBeDefined();
     expect(socialEvent!.intensity).toBeGreaterThan(0);
@@ -121,7 +121,7 @@ describe("dte.chat", () => {
     });
 
     const rewardEvent = result.endocrineEvents.find(
-      (e) => e.event === "REWARD_RECEIVED"
+      e => e.event === "REWARD_RECEIVED"
     );
     expect(rewardEvent).toBeDefined();
     expect(rewardEvent!.intensity).toBe(0.5);
@@ -132,9 +132,7 @@ describe("dte.chat", () => {
     const caller = appRouter.createCaller(ctx);
 
     // Empty message should fail validation
-    await expect(
-      caller.dte.chat({ message: "" })
-    ).rejects.toThrow();
+    await expect(caller.dte.chat({ message: "" })).rejects.toThrow();
   });
 
   it("triggers GOAL_ACHIEVED for long user messages", async () => {
@@ -147,7 +145,7 @@ describe("dte.chat", () => {
     });
 
     const goalEvent = result.endocrineEvents.find(
-      (e) => e.event === "GOAL_ACHIEVED"
+      e => e.event === "GOAL_ACHIEVED"
     );
     expect(goalEvent).toBeDefined();
     expect(goalEvent!.intensity).toBe(0.3);

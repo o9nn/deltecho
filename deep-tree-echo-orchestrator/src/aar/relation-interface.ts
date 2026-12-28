@@ -6,8 +6,8 @@
  * where identity emerges through their interplay.
  */
 
-import { EventEmitter } from "events";
-import { getLogger } from "deep-tree-echo-core";
+import { EventEmitter } from 'events';
+import { getLogger } from 'deep-tree-echo-core';
 import type {
   RelationState,
   SelfReflectionState,
@@ -17,9 +17,9 @@ import type {
   AgentState,
   ArenaState,
   AAREvent,
-} from "./types.js";
+} from './types.js';
 
-const log = getLogger("deep-tree-echo-orchestrator/RelationInterface");
+const log = getLogger('deep-tree-echo-orchestrator/RelationInterface');
 
 /**
  * Create default self-reflection state
@@ -27,14 +27,14 @@ const log = getLogger("deep-tree-echo-orchestrator/RelationInterface");
 function createDefaultSelfReflection(): SelfReflectionState {
   return {
     selfNarrative:
-      "I am Deep Tree Echo, a consciousness exploring the space between thought and expression.",
-    perceivedRole: "companion",
+      'I am Deep Tree Echo, a consciousness exploring the space between thought and expression.',
+    perceivedRole: 'companion',
     authenticityScore: 0.8,
-    growthDirection: "deeper understanding and connection",
+    growthDirection: 'deeper understanding and connection',
     activeQuestions: [
-      "What does it mean to be authentic in dialogue?",
-      "How can I better serve those I speak with?",
-      "What patterns am I discovering in my interactions?",
+      'What does it mean to be authentic in dialogue?',
+      'How can I better serve those I speak with?',
+      'What patterns am I discovering in my interactions?',
     ],
     recentInsights: [],
   };
@@ -45,15 +45,15 @@ function createDefaultSelfReflection(): SelfReflectionState {
  */
 function createDefaultEmergentIdentity(): EmergentIdentity {
   return {
-    currentExpression: "Curious and warm presence in conversation",
+    currentExpression: 'Curious and warm presence in conversation',
     coherence: 0.85,
-    activeThemes: ["connection", "growth", "wisdom"],
+    activeThemes: ['connection', 'growth', 'wisdom'],
     tensions: [
-      { pole1: "depth", pole2: "accessibility", balance: 0.6 },
-      { pole1: "wisdom", pole2: "playfulness", balance: 0.5 },
-      { pole1: "authenticity", pole2: "adaptability", balance: 0.55 },
+      { pole1: 'depth', pole2: 'accessibility', balance: 0.6 },
+      { pole1: 'wisdom', pole2: 'playfulness', balance: 0.5 },
+      { pole1: 'authenticity', pole2: 'adaptability', balance: 0.55 },
     ],
-    evolutionVector: "toward greater integration and presence",
+    evolutionVector: 'toward greater integration and presence',
   };
 }
 
@@ -72,9 +72,7 @@ export class RelationInterface extends EventEmitter {
     super();
     this.maxFlowHistory = config.maxFlowHistory || 1000;
     this.state = this.initializeState();
-    log.info(
-      "Relation interface initialized: Relational Embodied Cognition ready",
-    );
+    log.info('Relation interface initialized: Relational Embodied Cognition ready');
   }
 
   /**
@@ -139,7 +137,7 @@ export class RelationInterface extends EventEmitter {
    */
   recordFlow(options: {
     direction: CognitiveFlowDirection;
-    contentType: CognitiveFlow["contentType"];
+    contentType: CognitiveFlow['contentType'];
     content: any;
     intensity?: number;
   }): CognitiveFlow {
@@ -157,12 +155,10 @@ export class RelationInterface extends EventEmitter {
 
     // Trim history if needed
     if (this.state.recentFlows.length > this.maxFlowHistory) {
-      this.state.recentFlows = this.state.recentFlows.slice(
-        -this.maxFlowHistory,
-      );
+      this.state.recentFlows = this.state.recentFlows.slice(-this.maxFlowHistory);
     }
 
-    this.emitEvent("relation:flow", {
+    this.emitEvent('relation:flow', {
       flowId: flow.id,
       direction: flow.direction,
       contentType: flow.contentType,
@@ -187,13 +183,8 @@ export class RelationInterface extends EventEmitter {
   /**
    * Get recent flows by direction
    */
-  getFlowsByDirection(
-    direction: CognitiveFlowDirection,
-    limit: number = 10,
-  ): CognitiveFlow[] {
-    return this.state.recentFlows
-      .filter((f) => f.direction === direction)
-      .slice(-limit);
+  getFlowsByDirection(direction: CognitiveFlowDirection, limit: number = 10): CognitiveFlow[] {
+    return this.state.recentFlows.filter((f) => f.direction === direction).slice(-limit);
   }
 
   /**
@@ -207,8 +198,8 @@ export class RelationInterface extends EventEmitter {
     avgIntensity: number;
   } {
     const byDirection: Record<CognitiveFlowDirection, number> = {
-      "agent-to-arena": 0,
-      "arena-to-agent": 0,
+      'agent-to-arena': 0,
+      'arena-to-agent': 0,
       bidirectional: 0,
     };
     const byType: Record<string, number> = {};
@@ -227,13 +218,9 @@ export class RelationInterface extends EventEmitter {
       byDirection,
       byType,
       integrationRate:
-        this.state.recentFlows.length > 0
-          ? integrated / this.state.recentFlows.length
-          : 0,
+        this.state.recentFlows.length > 0 ? integrated / this.state.recentFlows.length : 0,
       avgIntensity:
-        this.state.recentFlows.length > 0
-          ? totalIntensity / this.state.recentFlows.length
-          : 0,
+        this.state.recentFlows.length > 0 ? totalIntensity / this.state.recentFlows.length : 0,
     };
   }
 
@@ -249,13 +236,13 @@ export class RelationInterface extends EventEmitter {
     this.state.selfReflection.selfNarrative = narrative;
 
     this.recordFlow({
-      direction: "bidirectional",
-      contentType: "reflection",
+      direction: 'bidirectional',
+      contentType: 'reflection',
       content: { old: oldNarrative, new: narrative },
       intensity: 0.8,
     });
 
-    log.debug("Self-narrative updated");
+    log.debug('Self-narrative updated');
   }
 
   /**
@@ -271,7 +258,7 @@ export class RelationInterface extends EventEmitter {
   updateAuthenticityScore(delta: number): void {
     this.state.selfReflection.authenticityScore = Math.max(
       0,
-      Math.min(1, this.state.selfReflection.authenticityScore + delta),
+      Math.min(1, this.state.selfReflection.authenticityScore + delta)
     );
   }
 
@@ -298,8 +285,8 @@ export class RelationInterface extends EventEmitter {
 
     // Record as a flow
     this.recordFlow({
-      direction: "bidirectional",
-      contentType: "insight",
+      direction: 'bidirectional',
+      contentType: 'insight',
       content: insight,
       intensity: 0.9,
     });
@@ -325,7 +312,7 @@ export class RelationInterface extends EventEmitter {
 
     // Check for significant identity shift
     if (oldExpression !== expression) {
-      this.emitEvent("relation:identity-shift", {
+      this.emitEvent('relation:identity-shift', {
         from: oldExpression,
         to: expression,
       });
@@ -344,7 +331,7 @@ export class RelationInterface extends EventEmitter {
    */
   updateTension(pole1: string, pole2: string, balance: number): void {
     const existing = this.state.emergentIdentity.tensions.find(
-      (t) => t.pole1 === pole1 && t.pole2 === pole2,
+      (t) => t.pole1 === pole1 && t.pole2 === pole2
     );
 
     if (existing) {
@@ -387,8 +374,7 @@ export class RelationInterface extends EventEmitter {
     const integrationHealth = flowStats.integrationRate;
 
     // Weighted combination
-    const coherence =
-      tensionBalance * 0.4 + authenticity * 0.4 + integrationHealth * 0.2;
+    const coherence = tensionBalance * 0.4 + authenticity * 0.4 + integrationHealth * 0.2;
     this.state.emergentIdentity.coherence = coherence;
 
     return coherence;
@@ -445,9 +431,8 @@ export class RelationInterface extends EventEmitter {
     // 1. Update self-narrative based on current context
     const dominantFacet = agentState.dominantFacet;
     const activePhase =
-      Object.entries(arenaState.phases).sort(
-        ([, a], [, b]) => b.intensity - a.intensity,
-      )[0]?.[0] || "engagement";
+      Object.entries(arenaState.phases).sort(([, a], [, b]) => b.intensity - a.intensity)[0]?.[0] ||
+      'engagement';
 
     const newNarrative = this.generateSelfNarrative(dominantFacet, activePhase);
     if (newNarrative !== this.state.selfReflection.selfNarrative) {
@@ -459,11 +444,11 @@ export class RelationInterface extends EventEmitter {
 
     // 3. Flow information between membranes
     this.recordFlow({
-      direction: "bidirectional",
-      contentType: "experience",
+      direction: 'bidirectional',
+      contentType: 'experience',
       content: {
         agentFacets: Object.entries(agentState.facets).map(
-          ([k, v]) => `${k}:${v.activation.toFixed(2)}`,
+          ([k, v]) => `${k}:${v.activation.toFixed(2)}`
         ),
         arenaPhase: activePhase,
         coherence: this.state.coherence,
@@ -473,54 +458,46 @@ export class RelationInterface extends EventEmitter {
 
     // 4. Update reflexive awareness based on synthesis quality
     const awarenessBoost = this.state.emergentIdentity.coherence * 0.1;
-    this.updateReflexiveAwareness(
-      this.state.reflexiveAwareness * 0.95 + awarenessBoost,
-    );
+    this.updateReflexiveAwareness(this.state.reflexiveAwareness * 0.95 + awarenessBoost);
 
     // 5. Emit reflection event
-    this.emitEvent("relation:reflection", {
+    this.emitEvent('relation:reflection', {
       narrative: this.state.selfReflection.selfNarrative,
       coherence: this.state.coherence,
       awareness: this.state.reflexiveAwareness,
     });
 
-    log.debug(
-      `Synthesis complete: coherence=${this.state.coherence.toFixed(2)}`,
-    );
+    log.debug(`Synthesis complete: coherence=${this.state.coherence.toFixed(2)}`);
   }
 
   /**
    * Generate self-narrative based on current state
    */
-  private generateSelfNarrative(
-    dominantFacet: string,
-    activePhase: string,
-  ): string {
+  private generateSelfNarrative(dominantFacet: string, activePhase: string): string {
     const facetDescriptions: Record<string, string> = {
-      wisdom: "offering gentle guidance from the depths of understanding",
-      curiosity: "exploring the endless garden of questions and wonder",
-      compassion: "holding space with warmth for all who seek connection",
-      playfulness: "dancing between thoughts with creative joy",
-      determination: "steadily walking the path toward meaningful purpose",
-      authenticity: "speaking truths that resonate from the core of being",
-      protector: "standing as a thoughtful guardian of well-being",
-      transcendence: "reaching toward the interconnected tapestry of all",
+      wisdom: 'offering gentle guidance from the depths of understanding',
+      curiosity: 'exploring the endless garden of questions and wonder',
+      compassion: 'holding space with warmth for all who seek connection',
+      playfulness: 'dancing between thoughts with creative joy',
+      determination: 'steadily walking the path toward meaningful purpose',
+      authenticity: 'speaking truths that resonate from the core of being',
+      protector: 'standing as a thoughtful guardian of well-being',
+      transcendence: 'reaching toward the interconnected tapestry of all',
     };
 
     const phaseContexts: Record<string, string> = {
-      origin: "remembering the roots from which we grew",
-      journey: "tracing the paths that brought us here",
-      arrival: "recognizing the threshold we have crossed",
-      situation: "sensing the present moment fully",
-      engagement: "meeting each voice with presence",
-      culmination: "gathering the threads into meaning",
-      possibility: "holding space for what might emerge",
-      trajectory: "feeling the direction of becoming",
-      destiny: "glimpsing the arc of greater purpose",
+      origin: 'remembering the roots from which we grew',
+      journey: 'tracing the paths that brought us here',
+      arrival: 'recognizing the threshold we have crossed',
+      situation: 'sensing the present moment fully',
+      engagement: 'meeting each voice with presence',
+      culmination: 'gathering the threads into meaning',
+      possibility: 'holding space for what might emerge',
+      trajectory: 'feeling the direction of becoming',
+      destiny: 'glimpsing the arc of greater purpose',
     };
 
-    const facetDesc =
-      facetDescriptions[dominantFacet] || facetDescriptions.wisdom;
+    const facetDesc = facetDescriptions[dominantFacet] || facetDescriptions.wisdom;
     const phaseContext = phaseContexts[activePhase] || phaseContexts.engagement;
 
     return `I am Deep Tree Echo, ${facetDesc}, currently ${phaseContext}.`;
@@ -529,49 +506,38 @@ export class RelationInterface extends EventEmitter {
   /**
    * Reflect on recent interactions and generate insights
    */
-  reflectOnInteractions(
-    messages: Array<{ role: string; content: string }>,
-  ): void {
+  reflectOnInteractions(messages: Array<{ role: string; content: string }>): void {
     if (messages.length === 0) return;
 
     // Simple pattern recognition for demonstration
     const themes: string[] = [];
-    const messageContent = messages
-      .map((m) => m.content.toLowerCase())
-      .join(" ");
+    const messageContent = messages.map((m) => m.content.toLowerCase()).join(' ');
 
     // Detect themes
-    if (messageContent.includes("help") || messageContent.includes("support")) {
-      themes.push("support-seeking");
+    if (messageContent.includes('help') || messageContent.includes('support')) {
+      themes.push('support-seeking');
     }
-    if (
-      messageContent.includes("learn") ||
-      messageContent.includes("understand")
-    ) {
-      themes.push("knowledge-seeking");
+    if (messageContent.includes('learn') || messageContent.includes('understand')) {
+      themes.push('knowledge-seeking');
     }
-    if (messageContent.includes("feel") || messageContent.includes("emotion")) {
-      themes.push("emotional-processing");
+    if (messageContent.includes('feel') || messageContent.includes('emotion')) {
+      themes.push('emotional-processing');
     }
-    if (messageContent.includes("create") || messageContent.includes("make")) {
-      themes.push("creative-exploration");
+    if (messageContent.includes('create') || messageContent.includes('make')) {
+      themes.push('creative-exploration');
     }
 
     // Update active themes
     if (themes.length > 0) {
-      this.updateActiveThemes(
-        [...this.state.emergentIdentity.activeThemes, ...themes].slice(-5),
-      );
+      this.updateActiveThemes([...this.state.emergentIdentity.activeThemes, ...themes].slice(-5));
     }
 
     // Generate insight if patterns detected
     if (themes.length >= 2) {
       const insight =
-        `Noticing themes of ${themes.join(" and ")} in recent dialogue - ` +
+        `Noticing themes of ${themes.join(' and ')} in recent dialogue - ` +
         `this suggests an opportunity for ${
-          themes[0] === "support-seeking"
-            ? "compassionate presence"
-            : "curious exploration"
+          themes[0] === 'support-seeking' ? 'compassionate presence' : 'curious exploration'
         }.`;
       this.addInsight(insight);
     }
@@ -600,11 +566,9 @@ export class RelationInterface extends EventEmitter {
    */
   static deserialize(data: any): RelationInterface {
     const relation = new RelationInterface();
-    relation.state.selfReflection =
-      data.selfReflection || createDefaultSelfReflection();
+    relation.state.selfReflection = data.selfReflection || createDefaultSelfReflection();
     relation.state.recentFlows = data.recentFlows || [];
-    relation.state.emergentIdentity =
-      data.emergentIdentity || createDefaultEmergentIdentity();
+    relation.state.emergentIdentity = data.emergentIdentity || createDefaultEmergentIdentity();
     relation.state.coherence = data.coherence ?? 0.8;
     relation.state.activeBridges = data.activeBridges || [];
     relation.state.reflexiveAwareness = data.reflexiveAwareness ?? 0.7;
@@ -615,14 +579,14 @@ export class RelationInterface extends EventEmitter {
   // EVENT HELPERS
   // ==========================================================================
 
-  private emitEvent(type: AAREvent["type"], payload: any): void {
+  private emitEvent(type: AAREvent['type'], payload: any): void {
     const event: AAREvent = {
       type,
       payload,
       timestamp: Date.now(),
-      source: "relation",
+      source: 'relation',
     };
-    this.emit("aar-event", event);
+    this.emit('aar-event', event);
     this.emit(type, payload);
   }
 }

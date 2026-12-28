@@ -106,7 +106,10 @@ export class EnhancedLLMService {
   /**
    * Build the HTTP request for the configured provider
    */
-  private buildRequest(messages: LLMMessage[], stream: boolean): { url: string; init: RequestInit } {
+  private buildRequest(
+    messages: LLMMessage[],
+    stream: boolean
+  ): { url: string; init: RequestInit } {
     const { provider, apiKey, baseURL, model, temperature, maxTokens } = this.config;
 
     const post = (url: string, headers: Record<string, string>, body: object) => ({
@@ -133,17 +136,13 @@ export class EnhancedLLMService {
           'X-Title': 'Deltecho',
         });
       case 'anthropic':
-        return post(
-          baseURL || 'https://api.anthropic.com/v1/messages',
-          anthropicHeaders(apiKey!),
-          {
-            model,
-            max_tokens: anthropicMaxTokens(maxTokens ?? 2000),
-            system: messages.find((m) => m.role === 'system')?.content,
-            messages: messages.filter((m) => m.role !== 'system'),
-            ...(stream && { stream }),
-          }
-        );
+        return post(baseURL || 'https://api.anthropic.com/v1/messages', anthropicHeaders(apiKey!), {
+          model,
+          max_tokens: anthropicMaxTokens(maxTokens ?? 2000),
+          system: messages.find((m) => m.role === 'system')?.content,
+          messages: messages.filter((m) => m.role !== 'system'),
+          ...(stream && { stream }),
+        });
       case 'ollama':
         return post(
           `${baseURL || 'http://localhost:11434'}/api/chat`,

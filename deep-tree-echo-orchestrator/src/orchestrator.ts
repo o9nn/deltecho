@@ -28,15 +28,16 @@ import { DEFAULT_THINKING_INTERVAL_MS, thinkingPace, type ThinkingPace } from '.
 import { TaskScheduler } from './scheduler/task-scheduler.js';
 import { WebhookServer, type WebhookServerConfig } from './webhooks/webhook-server.js';
 import { Dove9Integration, Dove9IntegrationConfig, Dove9Response } from './dove9-integration.js';
-import {
-  EntelechyIntegration,
-  EntelechyIntegrationConfig,
-} from './entelechy-integration.js';
+import { EntelechyIntegration, EntelechyIntegrationConfig } from './entelechy-integration.js';
 import {
   DoubleMembraneIntegration,
   DoubleMembraneIntegrationConfig,
 } from './double-membrane-integration.js';
-import { Sys6OrchestratorBridge, Sys6BridgeConfig, type SynchronizationEvent } from './sys6-bridge/Sys6OrchestratorBridge.js';
+import {
+  Sys6OrchestratorBridge,
+  Sys6BridgeConfig,
+  type SynchronizationEvent,
+} from './sys6-bridge/Sys6OrchestratorBridge.js';
 import {
   GlobalWorkspaceBroadcaster,
   type GlobalWorkspaceSnapshot,
@@ -46,9 +47,15 @@ import {
 } from './telemetry/GlobalWorkspaceBroadcaster.js';
 import { ProactiveLoop, ProactiveLoopConfig } from './proactive-loop.js';
 import { AutonomyPipeline, AutonomyPipelineConfig } from './autonomy-pipeline.js';
-import { DeltaChatAutonomyBridge, BridgeConfig as AutonomyBridgeConfig } from './deltachat-autonomy-bridge.js';
+import {
+  DeltaChatAutonomyBridge,
+  BridgeConfig as AutonomyBridgeConfig,
+} from './deltachat-autonomy-bridge.js';
 import { EchoAgentLoop, type EchoAgentLoopConfig } from './echo-agent-loop.js';
-import { ProactiveOrchestrationWiring, type ProactiveOrchestrationWiringConfig } from './proactive-orchestration-wiring.js';
+import {
+  ProactiveOrchestrationWiring,
+  type ProactiveOrchestrationWiringConfig,
+} from './proactive-orchestration-wiring.js';
 
 const log = getLogger('deep-tree-echo-orchestrator/Orchestrator');
 
@@ -233,9 +240,7 @@ export class Orchestrator {
       ? new FileSystemStorage({ storagePath: this.config.stateDir })
       : new InMemoryStorage();
     this.services = createCognitiveServices(this.storage);
-    this.mayThink = thinkingPace(
-      this.config.thinkingIntervalMs ?? DEFAULT_THINKING_INTERVAL_MS
-    );
+    this.mayThink = thinkingPace(this.config.thinkingIntervalMs ?? DEFAULT_THINKING_INTERVAL_MS);
     ({
       llmService: this.llmService,
       memoryStore: this.memoryStore,
@@ -305,7 +310,7 @@ export class Orchestrator {
           ),
           personaCore: this.personaCore,
           memoryStore: this.memoryStore,
-        })
+        });
         await this.ipcServer.start();
       }
 
@@ -379,9 +384,8 @@ export class Orchestrator {
         // Wire Global Workspace Broadcaster: at every sync_event (when ≥2 Sys6
         // channels align) fan out a joint snapshot to all subscribers.
         this.sys6Bridge.on('sync_event', async (syncEvent: SynchronizationEvent) => {
-          await this.globalWorkspaceBroadcaster.onSynchronizationEvent(
-            syncEvent,
-            () => this.buildGlobalWorkspaceState(syncEvent)
+          await this.globalWorkspaceBroadcaster.onSynchronizationEvent(syncEvent, () =>
+            this.buildGlobalWorkspaceState(syncEvent)
           );
         });
         log.info('Global Workspace broadcaster wired to Sys6 sync_event stream');
@@ -436,18 +440,17 @@ export class Orchestrator {
         }
 
         await this.autonomyPipeline.start();
-        log.info('Level 4 Autonomy Pipeline active (Perception → Cognition → Planning → Execution → Memory)');
+        log.info(
+          'Level 4 Autonomy Pipeline active (Perception → Cognition → Planning → Execution → Memory)'
+        );
 
         // Wire DeltaChat Autonomy Bridge for live end-to-end operation
         if (this.config.enableCoreSelf) {
-          this.autonomyBridge = new DeltaChatAutonomyBridge(
-            this.autonomyPipeline,
-            {
-              enableAutonomousResponse: true,
-              preferCoreSelf: true,
-              ...this.config.autonomyBridge,
-            }
-          );
+          this.autonomyBridge = new DeltaChatAutonomyBridge(this.autonomyPipeline, {
+            enableAutonomousResponse: true,
+            preferCoreSelf: true,
+            ...this.config.autonomyBridge,
+          });
           log.info('DeltaChat Autonomy Bridge active (CoreSelf → Echobeats → Live)');
         }
       }
@@ -467,7 +470,9 @@ export class Orchestrator {
 
         // Forward EchoAgentLoop events for telemetry
         this.echoAgentLoop.on('grand_cycle_complete', (data) => {
-          log.info(`Grand cycle #${data.cycleNumber} complete — autonomy: ${data.metrics.autonomyScore.toFixed(2)}`);
+          log.info(
+            `Grand cycle #${data.cycleNumber} complete — autonomy: ${data.metrics.autonomyScore.toFixed(2)}`
+          );
         });
 
         this.echoAgentLoop.on('dove9_sync', (data) => {
@@ -475,7 +480,9 @@ export class Orchestrator {
         });
 
         await this.echoAgentLoop.start();
-        log.info('EchoAgentLoop started — 60-step grand cycle (Dove9×12 + Sys6×30) with cognitive processing');
+        log.info(
+          'EchoAgentLoop started — 60-step grand cycle (Dove9×12 + Sys6×30) with cognitive processing'
+        );
       }
 
       // Wire proactive orchestration feedback loops (REPAIR: closes the gap
@@ -488,10 +495,7 @@ export class Orchestrator {
           this.proactiveLoop,
           { mayThink: this.mayThink }
         );
-        await this.proactiveOrchestrationWiring.wire(
-          this.echoAgentLoop,
-          this.dove9Integration
-        );
+        await this.proactiveOrchestrationWiring.wire(this.echoAgentLoop, this.dove9Integration);
         log.info('Proactive orchestration wiring complete — all feedback loops live');
       }
 
@@ -764,7 +768,8 @@ export class Orchestrator {
           break;
         case 'FULL':
           // FULL mode uses CoreSelf if available, otherwise MEMBRANE
-          targetTier = (this.autonomyBridge && this.autonomyPipeline?.isRunning()) ? 'CORESELF' : 'MEMBRANE';
+          targetTier =
+            this.autonomyBridge && this.autonomyPipeline?.isRunning() ? 'CORESELF' : 'MEMBRANE';
           break;
         default:
           targetTier = this.config.cognitiveTierMode;
@@ -885,10 +890,7 @@ ${transcript(previousTurns(this.memoryStore, chatId))}`;
       throw new Error('Sys6 bridge not initialized');
     }
 
-    return this.sys6Bridge.processMessage(
-      messageText,
-      previousTurns(this.memoryStore, chatId)
-    );
+    return this.sys6Bridge.processMessage(messageText, previousTurns(this.memoryStore, chatId));
   }
 
   /**
@@ -1218,8 +1220,7 @@ ${response.body}`;
    */
   public getEntelechyState(): any {
     const snapshot =
-      this.entelechyIntegration?.getLastSnapshot() ??
-      this.entelechyIntegration?.takeSnapshot();
+      this.entelechyIntegration?.getLastSnapshot() ?? this.entelechyIntegration?.takeSnapshot();
     return snapshot?.entelechy ?? null;
   }
 
@@ -1444,7 +1445,12 @@ ${response.body}`;
     doubleMembrane: { running: boolean; identityEnergy?: number } | null;
     dove9: { running: boolean } | null;
     entelechy: { running: boolean; level?: string; score?: number; patternCount?: number } | null;
-    echoAgentLoop: { running: boolean; grandCycles?: number; autonomyScore?: number; totalSteps?: number } | null;
+    echoAgentLoop: {
+      running: boolean;
+      grandCycles?: number;
+      autonomyScore?: number;
+      totalSteps?: number;
+    } | null;
     stats: {
       totalMessages: number;
       basicTierMessages: number;

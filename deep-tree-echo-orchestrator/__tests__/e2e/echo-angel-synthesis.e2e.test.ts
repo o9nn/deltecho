@@ -19,9 +19,15 @@ describe('EchoAngelCognitiveSynthesis', () => {
   });
 
   const makeEndocrine = (overrides: any = {}) => ({
-    cortisol: 0.1, dopamine: 0.4, serotonin: 0.45,
-    norepinephrine: 0.2, oxytocin: 0.3, melatonin: 0.05,
-    currentMode: 'RESTING', arousal: 0.3, valence: 0.2,
+    cortisol: 0.1,
+    dopamine: 0.4,
+    serotonin: 0.45,
+    norepinephrine: 0.2,
+    oxytocin: 0.3,
+    melatonin: 0.05,
+    currentMode: 'RESTING',
+    arousal: 0.3,
+    valence: 0.2,
     ...overrides,
   });
 
@@ -82,9 +88,11 @@ describe('EchoAngelCognitiveSynthesis', () => {
   it('should respect immutable ethics', () => {
     expect(IMMUTABLE_ETHICS.noActualHarm).toBe(1.0);
     expect(IMMUTABLE_ETHICS.respectBoundaries).toBe(0.95);
-    expect(IMMUTABLE_ETHICS.constructiveExpression).toBe(0.90);
+    expect(IMMUTABLE_ETHICS.constructiveExpression).toBe(0.9);
     // Should be frozen
-    expect(() => { (IMMUTABLE_ETHICS as any).noActualHarm = 0; }).toThrow();
+    expect(() => {
+      (IMMUTABLE_ETHICS as any).noActualHarm = 0;
+    }).toThrow();
   });
 
   it('should compute effective content rating from spice gate', () => {
@@ -175,10 +183,17 @@ describe('EchoAngelCognitiveSynthesis', () => {
   it('should clamp all AU values to [0, 1]', () => {
     const synth = new EchoAngelCognitiveSynthesis({ chaosIntensity: 1.0 });
     // Extreme inputs
-    const expr = synth.tick(makeEndocrine({
-      cortisol: 1.0, dopamine: 1.0, norepinephrine: 1.0,
-      oxytocin: 1.0, arousal: 1.0, valence: 1.0,
-    }), null);
+    const expr = synth.tick(
+      makeEndocrine({
+        cortisol: 1.0,
+        dopamine: 1.0,
+        norepinephrine: 1.0,
+        oxytocin: 1.0,
+        arousal: 1.0,
+        valence: 1.0,
+      }),
+      null
+    );
 
     for (const [_au, val] of expr.actionUnits) {
       expect(val).toBeGreaterThanOrEqual(0);
@@ -210,10 +225,12 @@ describe('EchoAngelCognitiveSynthesis', () => {
 
     synth.tick(makeEndocrine(), null);
     expect(onStreamTick).toHaveBeenCalledTimes(1);
-    expect(onStreamTick).toHaveBeenCalledWith(expect.objectContaining({
-      actionUnits: expect.any(Map),
-      cognitiveMode: 'RESTING',
-    }));
+    expect(onStreamTick).toHaveBeenCalledWith(
+      expect.objectContaining({
+        actionUnits: expect.any(Map),
+        cognitiveMode: 'RESTING',
+      })
+    );
   });
 
   it('should process chat messages through platform hooks', () => {

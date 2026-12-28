@@ -74,8 +74,22 @@ describe('AutonomyFeedbackLoop', () => {
 
     it('should track average reward', () => {
       const signals: FeedbackSignal[] = [
-        { actionId: '1', reservoirState: [0.1], targetOutput: [0.5], reward: 1.0, source: 'user', timestamp: Date.now() },
-        { actionId: '2', reservoirState: [0.2], targetOutput: [0.6], reward: 0.0, source: 'user', timestamp: Date.now() },
+        {
+          actionId: '1',
+          reservoirState: [0.1],
+          targetOutput: [0.5],
+          reward: 1.0,
+          source: 'user',
+          timestamp: Date.now(),
+        },
+        {
+          actionId: '2',
+          reservoirState: [0.2],
+          targetOutput: [0.6],
+          reward: 0.0,
+          source: 'user',
+          timestamp: Date.now(),
+        },
       ];
 
       for (const s of signals) loop.submitFeedback(s);
@@ -123,7 +137,7 @@ describe('AutonomyFeedbackLoop', () => {
       }
 
       // Wait for async processing
-      await new Promise(resolve => setTimeout(resolve, 50));
+      await new Promise((resolve) => setTimeout(resolve, 50));
 
       // Should have processed the batch
       expect(events.length).toBeGreaterThanOrEqual(1);
@@ -171,7 +185,7 @@ describe('AutonomyFeedbackLoop', () => {
         });
       }
 
-      await new Promise(resolve => setTimeout(resolve, 50));
+      await new Promise((resolve) => setTimeout(resolve, 50));
       expect(updateCalls.length).toBeGreaterThan(0);
     });
 
@@ -215,7 +229,7 @@ describe('AutonomyFeedbackLoop', () => {
         });
       }
 
-      await new Promise(resolve => setTimeout(resolve, 50));
+      await new Promise((resolve) => setTimeout(resolve, 50));
       await strictLoop.stop();
       expect(updateCalls.length).toBe(0);
     });
@@ -244,7 +258,7 @@ describe('AutonomyFeedbackLoop', () => {
         });
       }
 
-      await new Promise(resolve => setTimeout(resolve, 50));
+      await new Promise((resolve) => setTimeout(resolve, 50));
       expect(xpRecords.length).toBeGreaterThan(0);
       expect(xpRecords[0].source).toBe('feedback-loop');
     });
@@ -252,12 +266,7 @@ describe('AutonomyFeedbackLoop', () => {
 
   describe('Feedback Signal Generation', () => {
     it('should generate user feedback signals', () => {
-      const signal = loop.generateUserFeedback(
-        'action-1',
-        [0.1, 0.2, 0.3],
-        [0.5, 0.6],
-        0.9,
-      );
+      const signal = loop.generateUserFeedback('action-1', [0.1, 0.2, 0.3], [0.5, 0.6], 0.9);
       expect(signal.actionId).toBe('action-1');
       expect(signal.source).toBe('user');
       expect(signal.reward).toBe(0.9);
@@ -265,12 +274,7 @@ describe('AutonomyFeedbackLoop', () => {
     });
 
     it('should generate self-evaluation feedback signals', () => {
-      const signal = loop.generateSelfEvalFeedback(
-        'action-2',
-        [0.1, 0.2],
-        [0.5],
-        0.75,
-      );
+      const signal = loop.generateSelfEvalFeedback('action-2', [0.1, 0.2], [0.5], 0.75);
       expect(signal.source).toBe('self-evaluation');
       expect(signal.reward).toBe(0.75);
     });
@@ -298,7 +302,7 @@ describe('AutonomyFeedbackLoop', () => {
       });
 
       await coherenceLoop.start();
-      await new Promise(resolve => setTimeout(resolve, 100));
+      await new Promise((resolve) => setTimeout(resolve, 100));
       await coherenceLoop.stop();
 
       expect(alerts.length).toBeGreaterThan(0);
@@ -321,7 +325,7 @@ describe('AutonomyFeedbackLoop', () => {
         });
       }
 
-      await new Promise(resolve => setTimeout(resolve, 50));
+      await new Promise((resolve) => setTimeout(resolve, 50));
 
       const stats = loop.getStats();
       expect(stats.totalFeedbackReceived).toBe(5);

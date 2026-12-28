@@ -6,10 +6,10 @@
  * Connects the IPC server to the CognitiveOrchestrator.
  */
 
-import { getLogger, type PersonaCore, type RAGMemoryStore } from "deep-tree-echo-core";
-import { ipcConversation } from "../conversation-id.js";
-import type { IPCCognition } from "./ipc-cognition.js";
-import type { IPCServer } from "./server.js";
+import { getLogger, type PersonaCore, type RAGMemoryStore } from 'deep-tree-echo-core';
+import { ipcConversation } from '../conversation-id.js';
+import type { IPCCognition } from './ipc-cognition.js';
+import type { IPCServer } from './server.js';
 import {
   IPCMessageType,
   type CognitiveProcessRequest,
@@ -32,9 +32,9 @@ import {
   type MemoryContextResponse,
   type PersonaInfo,
   type PersonaUpdateRequest,
-} from "./types.js";
+} from './types.js';
 
-const log = getLogger("deep-tree-echo-orchestrator/CognitiveHandlers");
+const log = getLogger('deep-tree-echo-orchestrator/CognitiveHandlers');
 
 /**
  * Dependencies for cognitive handlers
@@ -69,7 +69,7 @@ function toEmotionalStateSnapshot(emotionalState: any): EmotionalStateSnapshot {
     disgust: emotionalState.disgust ?? 0,
     contempt: emotionalState.contempt ?? 0,
     interest: emotionalState.interest ?? 0,
-    dominant: emotionalState.dominant ?? "neutral",
+    dominant: emotionalState.dominant ?? 'neutral',
     valence: emotionalState.valence ?? 0,
     arousal: emotionalState.arousal ?? 0,
   };
@@ -78,15 +78,12 @@ function toEmotionalStateSnapshot(emotionalState: any): EmotionalStateSnapshot {
 /**
  * Convert internal cognitive state to protocol format
  */
-function toCognitiveStateSnapshot(
-  state: any,
-  emotionalState: any,
-): CognitiveStateSnapshot {
+function toCognitiveStateSnapshot(state: any, emotionalState: any): CognitiveStateSnapshot {
   return {
     activeStreams: (state.activeStreams || []).map((s: any) => ({
-      id: s.id || "stream",
-      phase: s.phase || "idle",
-      status: s.status || "active",
+      id: s.id || 'stream',
+      phase: s.phase || 'idle',
+      status: s.status || 'active',
     })),
     emotionalState: toEmotionalStateSnapshot(emotionalState),
     currentPhase: state.currentPhase ?? 0,
@@ -99,11 +96,11 @@ function toCognitiveStateSnapshot(
  */
 export function registerCognitiveHandlers(
   ipcServer: IPCServer,
-  deps: CognitiveHandlerDependencies,
+  deps: CognitiveHandlerDependencies
 ): void {
   const { cognitiveOrchestrator, personaCore, memoryStore, entelechyIntegration } = deps;
 
-  log.info("Registering cognitive IPC handlers...");
+  log.info('Registering cognitive IPC handlers...');
 
   // ============================================================================
   // Cognitive Operations
@@ -114,22 +111,17 @@ export function registerCognitiveHandlers(
    */
   ipcServer.registerHandler(
     'cognitive_process',
-    async (
-      payload: CognitiveProcessRequest,
-    ): Promise<CognitiveProcessResponse> => {
+    async (payload: CognitiveProcessRequest): Promise<CognitiveProcessResponse> => {
       log.debug(`Processing message: ${payload.message.substring(0, 50)}...`);
 
       if (payload.chatId) {
         cognitiveOrchestrator.setChatId(payload.chatId);
       }
 
-      const result = await cognitiveOrchestrator.processMessage(
-        payload.message,
-        {
-          skipSentiment: payload.skipSentiment,
-          skipMemory: payload.skipMemory,
-        },
-      );
+      const result = await cognitiveOrchestrator.processMessage(payload.message, {
+        skipSentiment: payload.skipSentiment,
+        skipMemory: payload.skipMemory,
+      });
 
       const state = cognitiveOrchestrator.getState();
       const emotionalState = cognitiveOrchestrator.getEmotionalState();
@@ -140,7 +132,7 @@ export function registerCognitiveHandlers(
 
       return {
         response: {
-          role: "assistant",
+          role: 'assistant',
           content: result.response.content,
           metadata: {
             sentiment: sentiment
@@ -149,15 +141,15 @@ export function registerCognitiveHandlers(
                   subjectivity: 0.5, // Default subjectivity
                   label:
                     sentiment.polarity > 0
-                      ? "positive"
+                      ? 'positive'
                       : sentiment.polarity < 0
-                        ? "negative"
-                        : "neutral",
+                        ? 'negative'
+                        : 'neutral',
                 }
               : undefined,
             emotion: emotion
               ? {
-                  dominant: emotion.dominant ?? "neutral",
+                  dominant: emotion.dominant ?? 'neutral',
                   scores: {
                     joy: emotion.joy ?? 0,
                     sadness: emotion.sadness ?? 0,
@@ -172,14 +164,14 @@ export function registerCognitiveHandlers(
         metrics: {
           totalTime: result.metrics.totalTime,
           steps: [
-            { name: "memory", duration: result.metrics.memoryTime ?? 0 },
-            { name: "inference", duration: result.metrics.inferenceTime ?? 0 },
-            { name: "sentiment", duration: result.metrics.sentimentTime ?? 0 },
+            { name: 'memory', duration: result.metrics.memoryTime ?? 0 },
+            { name: 'inference', duration: result.metrics.inferenceTime ?? 0 },
+            { name: 'sentiment', duration: result.metrics.sentimentTime ?? 0 },
           ],
         },
         state: toCognitiveStateSnapshot(state, emotionalState),
       };
-    },
+    }
   );
 
   /**
@@ -187,55 +179,43 @@ export function registerCognitiveHandlers(
    */
   ipcServer.registerHandler(
     'cognitive_quick_process',
-    async (
-      payload: CognitiveQuickProcessRequest,
-    ): Promise<{ response: string }> => {
+    async (payload: CognitiveQuickProcessRequest): Promise<{ response: string }> => {
       if (payload.chatId) {
         cognitiveOrchestrator.setChatId(payload.chatId);
       }
 
-      const response = await cognitiveOrchestrator.quickProcess(
-        payload.message,
-      );
+      const response = await cognitiveOrchestrator.quickProcess(payload.message);
       return { response };
-    },
+    }
   );
 
   /**
    * Get current cognitive state
    */
-  ipcServer.registerHandler(
-    'cognitive_get_state',
-    async (): Promise<CognitiveStateSnapshot> => {
-      const state = cognitiveOrchestrator.getState();
-      const emotionalState = cognitiveOrchestrator.getEmotionalState();
-      return toCognitiveStateSnapshot(state, emotionalState);
-    },
-  );
+  ipcServer.registerHandler('cognitive_get_state', async (): Promise<CognitiveStateSnapshot> => {
+    const state = cognitiveOrchestrator.getState();
+    const emotionalState = cognitiveOrchestrator.getEmotionalState();
+    return toCognitiveStateSnapshot(state, emotionalState);
+  });
 
   /**
    * Get emotional state
    */
-  ipcServer.registerHandler(
-    'cognitive_get_emotional_state',
-    async (): Promise<any> => {
-      const emotionalState = cognitiveOrchestrator.getEmotionalState();
-      return toEmotionalStateSnapshot(emotionalState);
-    },
-  );
+  ipcServer.registerHandler('cognitive_get_emotional_state', async (): Promise<any> => {
+    const emotionalState = cognitiveOrchestrator.getEmotionalState();
+    return toEmotionalStateSnapshot(emotionalState);
+  });
 
   /**
    * Update emotional state
    */
   ipcServer.registerHandler(
     'cognitive_update_emotional_state',
-    async (
-      payload: EmotionalStateUpdateRequest,
-    ): Promise<EmotionalStateSnapshot> => {
+    async (payload: EmotionalStateUpdateRequest): Promise<EmotionalStateSnapshot> => {
       await cognitiveOrchestrator.updateEmotionalState(payload.emotions);
       const emotionalState = cognitiveOrchestrator.getEmotionalState();
       return toEmotionalStateSnapshot(emotionalState);
-    },
+    }
   );
 
   /**
@@ -258,28 +238,23 @@ export function registerCognitiveHandlers(
         messages,
         totalCount: history.length,
       };
-    },
+    }
   );
 
   /**
    * Clear message history
    */
-  ipcServer.registerHandler(
-    'cognitive_clear_history',
-    async (): Promise<any> => {
-      await cognitiveOrchestrator.clearHistory();
-      return { cleared: true };
-    },
-  );
+  ipcServer.registerHandler('cognitive_clear_history', async (): Promise<any> => {
+    await cognitiveOrchestrator.clearHistory();
+    return { cleared: true };
+  });
 
   /**
    * Export conversation
    */
   ipcServer.registerHandler(
     'cognitive_export',
-    async (
-      _payload: ExportConversationRequest,
-    ): Promise<ExportConversationResponse> => {
+    async (_payload: ExportConversationRequest): Promise<ExportConversationResponse> => {
       const exported = cognitiveOrchestrator.exportConversation();
       const state = cognitiveOrchestrator.getState();
       const emotionalState = cognitiveOrchestrator.getEmotionalState();
@@ -295,7 +270,7 @@ export function registerCognitiveHandlers(
         chatId: exported.chatId,
         exportedAt: Date.now(),
       };
-    },
+    }
   );
 
   /**
@@ -303,9 +278,7 @@ export function registerCognitiveHandlers(
    */
   ipcServer.registerHandler(
     'cognitive_import',
-    async (
-      payload: ImportConversationRequest,
-    ): Promise<{ imported: boolean }> => {
+    async (payload: ImportConversationRequest): Promise<{ imported: boolean }> => {
       // Convert protocol messages to internal format
       const messagesToImport = payload.messages.map(
         (
@@ -315,14 +288,14 @@ export function registerCognitiveHandlers(
             timestamp: number;
             metadata?: Record<string, unknown>;
           },
-          idx: number,
+          idx: number
         ) => ({
           id: `imported_${Date.now()}_${idx}`,
-          role: msg.role as "user" | "assistant" | "system",
+          role: msg.role as 'user' | 'assistant' | 'system',
           content: msg.content,
           timestamp: msg.timestamp,
           metadata: msg.metadata || {},
-        }),
+        })
       );
 
       await cognitiveOrchestrator.importConversation({
@@ -330,25 +303,22 @@ export function registerCognitiveHandlers(
         chatId: payload.chatId,
       });
       return { imported: true };
-    },
+    }
   );
 
   /**
    * Get cognitive statistics
    */
-  ipcServer.registerHandler(
-    'cognitive_get_statistics',
-    async (): Promise<any> => {
-      const stats = cognitiveOrchestrator.getStatistics();
-      return {
-        messagesProcessed: stats.messagesProcessed ?? 0,
-        averageResponseTime: stats.averageProcessingTime ?? 0,
-        currentCognitiveLoad: stats.currentCognitiveLoad ?? 0,
-        memoryUsage: process.memoryUsage().heapUsed,
-        uptime: process.uptime(),
-      };
-    },
-  );
+  ipcServer.registerHandler('cognitive_get_statistics', async (): Promise<any> => {
+    const stats = cognitiveOrchestrator.getStatistics();
+    return {
+      messagesProcessed: stats.messagesProcessed ?? 0,
+      averageResponseTime: stats.averageProcessingTime ?? 0,
+      currentCognitiveLoad: stats.currentCognitiveLoad ?? 0,
+      memoryUsage: process.memoryUsage().heapUsed,
+      uptime: process.uptime(),
+    };
+  });
 
   // ============================================================================
   // Memory Operations
@@ -383,13 +353,16 @@ export function registerCognitiveHandlers(
       return { stored: true };
     });
 
-    ipcServer.registerHandler('memory_get_context', async (payload: any): Promise<any> => ({
-      context: memoryStore.retrieveRecentMemories(
-        payload.limit || 10,
-        conversation(payload.chatId)
-      ),
-      relevantMemories: [],
-    }));
+    ipcServer.registerHandler(
+      'memory_get_context',
+      async (payload: any): Promise<any> => ({
+        context: memoryStore.retrieveRecentMemories(
+          payload.limit || 10,
+          conversation(payload.chatId)
+        ),
+        relevantMemories: [],
+      })
+    );
 
     ipcServer.registerHandler('memory_clear', async (payload: any): Promise<any> => {
       if (payload?.chatId === undefined) {
@@ -409,38 +382,35 @@ export function registerCognitiveHandlers(
     /**
      * Get persona info
      */
-    ipcServer.registerHandler(
-      'persona_get',
-      async (): Promise<any> => {
-        const emotionalState = personaCore.getEmotionalState();
-        const cognitiveState = personaCore.getCognitiveState();
-        const dominant = personaCore.getDominantEmotion();
+    ipcServer.registerHandler('persona_get', async (): Promise<any> => {
+      const emotionalState = personaCore.getEmotionalState();
+      const cognitiveState = personaCore.getCognitiveState();
+      const dominant = personaCore.getDominantEmotion();
 
-        return {
-          personality: personaCore.getPersonality(),
-          emotionalState: {
-            joy: emotionalState.joy ?? 0,
-            sadness: emotionalState.sadness ?? 0,
-            anger: emotionalState.anger ?? 0,
-            fear: emotionalState.fear ?? 0,
-            surprise: emotionalState.surprise ?? 0,
-            disgust: emotionalState.disgust ?? 0,
-            contempt: emotionalState.contempt ?? 0,
-            interest: emotionalState.interest ?? 0,
-            dominant: dominant.emotion,
-            valence: 0,
-            arousal: dominant.intensity,
-          },
-          cognitiveState: {
-            creativity: cognitiveState.creativity ?? 0.5,
-            analyticalDepth: cognitiveState.analyticalDepth ?? 0.5,
-            empathy: cognitiveState.empathy ?? 0.5,
-            curiosity: cognitiveState.curiosity ?? 0.5,
-          },
-          preferences: personaCore.getPreferences(),
-        };
-      },
-    );
+      return {
+        personality: personaCore.getPersonality(),
+        emotionalState: {
+          joy: emotionalState.joy ?? 0,
+          sadness: emotionalState.sadness ?? 0,
+          anger: emotionalState.anger ?? 0,
+          fear: emotionalState.fear ?? 0,
+          surprise: emotionalState.surprise ?? 0,
+          disgust: emotionalState.disgust ?? 0,
+          contempt: emotionalState.contempt ?? 0,
+          interest: emotionalState.interest ?? 0,
+          dominant: dominant.emotion,
+          valence: 0,
+          arousal: dominant.intensity,
+        },
+        cognitiveState: {
+          creativity: cognitiveState.creativity ?? 0.5,
+          analyticalDepth: cognitiveState.analyticalDepth ?? 0.5,
+          empathy: cognitiveState.empathy ?? 0.5,
+          curiosity: cognitiveState.curiosity ?? 0.5,
+        },
+        preferences: personaCore.getPreferences(),
+      };
+    });
 
     /**
      * Update persona
@@ -477,49 +447,43 @@ export function registerCognitiveHandlers(
           },
           preferences: personaCore.getPreferences(),
         };
-      },
+      }
     );
 
     /**
      * Get persona emotional state
      */
-    ipcServer.registerHandler(
-      'persona_get_emotional_state',
-      async (): Promise<any> => {
-        const emotionalState = personaCore.getEmotionalState();
-        const dominant = personaCore.getDominantEmotion();
+    ipcServer.registerHandler('persona_get_emotional_state', async (): Promise<any> => {
+      const emotionalState = personaCore.getEmotionalState();
+      const dominant = personaCore.getDominantEmotion();
 
-        return {
-          joy: emotionalState.joy ?? 0,
-          sadness: emotionalState.sadness ?? 0,
-          anger: emotionalState.anger ?? 0,
-          fear: emotionalState.fear ?? 0,
-          surprise: emotionalState.surprise ?? 0,
-          disgust: emotionalState.disgust ?? 0,
-          contempt: emotionalState.contempt ?? 0,
-          interest: emotionalState.interest ?? 0,
-          dominant: dominant.emotion,
-          valence: 0,
-          arousal: dominant.intensity,
-        };
-      },
-    );
+      return {
+        joy: emotionalState.joy ?? 0,
+        sadness: emotionalState.sadness ?? 0,
+        anger: emotionalState.anger ?? 0,
+        fear: emotionalState.fear ?? 0,
+        surprise: emotionalState.surprise ?? 0,
+        disgust: emotionalState.disgust ?? 0,
+        contempt: emotionalState.contempt ?? 0,
+        interest: emotionalState.interest ?? 0,
+        dominant: dominant.emotion,
+        valence: 0,
+        arousal: dominant.intensity,
+      };
+    });
 
     /**
      * Get persona cognitive state
      */
-    ipcServer.registerHandler(
-      'persona_get_cognitive_state',
-      async (): Promise<any> => {
-        const cognitiveState = personaCore.getCognitiveState();
-        return {
-          creativity: cognitiveState.creativity ?? 0.5,
-          analyticalDepth: cognitiveState.analyticalDepth ?? 0.5,
-          empathy: cognitiveState.empathy ?? 0.5,
-          curiosity: cognitiveState.curiosity ?? 0.5,
-        };
-      },
-    );
+    ipcServer.registerHandler('persona_get_cognitive_state', async (): Promise<any> => {
+      const cognitiveState = personaCore.getCognitiveState();
+      return {
+        creativity: cognitiveState.creativity ?? 0.5,
+        analyticalDepth: cognitiveState.analyticalDepth ?? 0.5,
+        empathy: cognitiveState.empathy ?? 0.5,
+        curiosity: cognitiveState.curiosity ?? 0.5,
+      };
+    });
   }
 
   // ============================================================================
@@ -530,7 +494,7 @@ export function registerCognitiveHandlers(
     registerEntelechyHandlers(ipcServer, entelechyIntegration);
   }
 
-  log.info("Cognitive IPC handlers registered successfully");
+  log.info('Cognitive IPC handlers registered successfully');
 }
 
 /**
@@ -541,26 +505,21 @@ export function registerCognitiveHandlers(
  */
 export function registerEntelechyHandlers(
   ipcServer: IPCServer,
-  entelechyIntegration: EntelechyHandlerDependency,
+  entelechyIntegration: EntelechyHandlerDependency
 ): void {
   /**
    * Get the latest entelechy emergence state (full cognitive snapshot)
    * so desktop apps can display emergence level, score, and narrative.
    */
-  ipcServer.registerHandler(
-    'entelechy_get_state',
-    async (): Promise<any> => {
-      const snapshot =
-        entelechyIntegration.getLastSnapshot() ??
-        entelechyIntegration.takeSnapshot();
-      return {
-        running: entelechyIntegration.isRunning(),
-        snapshot,
-        entelechy: snapshot?.entelechy ?? null,
-        description: entelechyIntegration.describeState(),
-      };
-    },
-  );
+  ipcServer.registerHandler('entelechy_get_state', async (): Promise<any> => {
+    const snapshot = entelechyIntegration.getLastSnapshot() ?? entelechyIntegration.takeSnapshot();
+    return {
+      running: entelechyIntegration.isRunning(),
+      snapshot,
+      entelechy: snapshot?.entelechy ?? null,
+      description: entelechyIntegration.describeState(),
+    };
+  });
 
-  log.info("Entelechy IPC handlers registered");
+  log.info('Entelechy IPC handlers registered');
 }

@@ -79,7 +79,10 @@ describe('DeltaChatInterface with a real RPC server', () => {
       dc.sendMessage(account, chat, 'hi'),
       dc.sendMessageWithFile(account, chat, 'hi', join(process.cwd(), 'package.json'), 'a.txt'),
     ]) {
-      const failure = await send.then(() => '', (error: Error) => error.message);
+      const failure = await send.then(
+        () => '',
+        (error: Error) => error.message
+      );
       expect(failure).not.toBe('');
       expect(failure).not.toMatch(malformed);
     }
@@ -121,4 +124,3 @@ describe('DeltaChatInterface with a real RPC server', () => {
     server.close();
   });
 });
-

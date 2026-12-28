@@ -157,15 +157,10 @@ export class DeltaChatAutonomyBridge extends EventEmitter {
 
       if (this.config.enableAutonomousResponse) {
         // Build context from recent memory
-        const memoryResults = await this.pipeline.searchMemory(
-          message.text,
-          5,
-          message.chatId
-        );
-        const contextParts = memoryResults.map(m => m.text);
-        const context = contextParts.length > 0
-          ? `Recent context:\n${contextParts.join('\n')}`
-          : undefined;
+        const memoryResults = await this.pipeline.searchMemory(message.text, 5, message.chatId);
+        const contextParts = memoryResults.map((m) => m.text);
+        const context =
+          contextParts.length > 0 ? `Recent context:\n${contextParts.join('\n')}` : undefined;
 
         if (this.config.preferCoreSelf) {
           // Try CoreSelf first
@@ -220,7 +215,8 @@ export class DeltaChatAutonomyBridge extends EventEmitter {
       this.stats.responsesGenerated++;
       this.responseTimes.push(processingTimeMs);
       if (this.responseTimes.length > 100) this.responseTimes.shift();
-      this.stats.averageResponseTimeMs = this.responseTimes.reduce((a, b) => a + b, 0) / this.responseTimes.length;
+      this.stats.averageResponseTimeMs =
+        this.responseTimes.reduce((a, b) => a + b, 0) / this.responseTimes.length;
 
       const response: BridgeResponse = {
         text: responseText,
@@ -232,7 +228,6 @@ export class DeltaChatAutonomyBridge extends EventEmitter {
 
       this.emit('response', { message, response });
       return response;
-
     } catch (error) {
       this.stats.errors++;
       log.error('Bridge processing error:', error);
@@ -274,12 +269,13 @@ export class DeltaChatAutonomyBridge extends EventEmitter {
     // Check if there are goals that suggest proactive communication
     const processor = this.pipeline.getCognitiveProcessor();
     const goals = processor.getGoals();
-    const communicationGoals = goals.filter(g =>
-      g.status === 'active' &&
-      (g.description.includes('communicate') ||
-       g.description.includes('report') ||
-       g.description.includes('notify') ||
-       g.description.includes('share'))
+    const communicationGoals = goals.filter(
+      (g) =>
+        g.status === 'active' &&
+        (g.description.includes('communicate') ||
+          g.description.includes('report') ||
+          g.description.includes('notify') ||
+          g.description.includes('share'))
     );
 
     if (communicationGoals.length === 0) return null;
@@ -321,7 +317,7 @@ export class DeltaChatAutonomyBridge extends EventEmitter {
 
     // Mentions of self are highly salient
     const selfNames = ['echo', 'dte', 'deep tree', 'deeptree'];
-    if (selfNames.some(n => message.text.toLowerCase().includes(n))) {
+    if (selfNames.some((n) => message.text.toLowerCase().includes(n))) {
       salience += 0.3;
     }
 

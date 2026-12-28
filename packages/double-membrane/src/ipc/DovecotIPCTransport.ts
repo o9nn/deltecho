@@ -83,10 +83,22 @@ export type TransportEvent =
  * Default mailbox channel mappings
  */
 export const DEFAULT_MAILBOX_MAPPINGS: MailboxChannelMapping[] = [
-  { mailbox: 'INBOX.cognitive', channel: 'cognitive:process', description: 'Cognitive processing requests' },
-  { mailbox: 'INBOX.cognitive.status', channel: 'cognitive:status', description: 'Cognitive status updates' },
+  {
+    mailbox: 'INBOX.cognitive',
+    channel: 'cognitive:process',
+    description: 'Cognitive processing requests',
+  },
+  {
+    mailbox: 'INBOX.cognitive.status',
+    channel: 'cognitive:status',
+    description: 'Cognitive status updates',
+  },
   { mailbox: 'INBOX.memory', channel: 'memory:store', description: 'Memory storage operations' },
-  { mailbox: 'INBOX.memory.retrieve', channel: 'memory:retrieve', description: 'Memory retrieval requests' },
+  {
+    mailbox: 'INBOX.memory.retrieve',
+    channel: 'memory:retrieve',
+    description: 'Memory retrieval requests',
+  },
   { mailbox: 'INBOX.memory.query', channel: 'memory:query', description: 'Memory queries' },
   { mailbox: 'INBOX.llm', channel: 'llm:request', description: 'LLM requests' },
   { mailbox: 'INBOX.llm.stream', channel: 'llm:stream', description: 'LLM streaming responses' },
@@ -125,7 +137,10 @@ export class DovecotIPCTransport extends EventEmitter {
   private imapConnected: boolean = false;
   private smtpConnected: boolean = false;
 
-  constructor(config: Partial<DovecotConfig>, mappings: MailboxChannelMapping[] = DEFAULT_MAILBOX_MAPPINGS) {
+  constructor(
+    config: Partial<DovecotConfig>,
+    mappings: MailboxChannelMapping[] = DEFAULT_MAILBOX_MAPPINGS
+  ) {
     super();
     this.config = { ...DEFAULT_CONFIG, ...config } as DovecotConfig;
     this.mailboxMappings = new Map();
@@ -238,7 +253,10 @@ export class DovecotIPCTransport extends EventEmitter {
   /**
    * Subscribe to a channel (mailbox) for real-time updates
    */
-  public async subscribe(channel: IPCChannel, handler: (message: IPCMessage) => void): Promise<void> {
+  public async subscribe(
+    channel: IPCChannel,
+    handler: (message: IPCMessage) => void
+  ): Promise<void> {
     const mailbox = this.channelMappings.get(channel);
     if (!mailbox) {
       throw new Error(`No mailbox mapping for channel: ${channel}`);
@@ -261,7 +279,10 @@ export class DovecotIPCTransport extends EventEmitter {
   /**
    * Unsubscribe from a channel
    */
-  public async unsubscribe(channel: IPCChannel, handler?: (message: IPCMessage) => void): Promise<void> {
+  public async unsubscribe(
+    channel: IPCChannel,
+    handler?: (message: IPCMessage) => void
+  ): Promise<void> {
     const handlers = this.messageHandlers.get(channel);
     if (!handlers) return;
 
@@ -329,7 +350,10 @@ export class DovecotIPCTransport extends EventEmitter {
   /**
    * Receive messages from a channel (fetch from mailbox)
    */
-  public async receive(channel: IPCChannel, _options: { unseen?: boolean; limit?: number } = {}): Promise<IPCMessage[]> {
+  public async receive(
+    channel: IPCChannel,
+    _options: { unseen?: boolean; limit?: number } = {}
+  ): Promise<IPCMessage[]> {
     const mailbox = this.channelMappings.get(channel);
     if (!mailbox) {
       throw new Error(`No mailbox mapping for channel: ${channel}`);
@@ -382,8 +406,8 @@ export class DovecotIPCTransport extends EventEmitter {
    * Convert mail message to IPC format
    */
   public mailToIPCMessage(mail: MailIPCMessage): IPCMessage {
-    const channel = mail.headers.get('X-IPC-Channel') as IPCChannel || mail.channel;
-    const type = mail.headers.get('X-IPC-Type') as IPCMessageType || mail.ipcType || 'event';
+    const channel = (mail.headers.get('X-IPC-Channel') as IPCChannel) || mail.channel;
+    const type = (mail.headers.get('X-IPC-Type') as IPCMessageType) || mail.ipcType || 'event';
     const source = mail.headers.get('X-IPC-Source') || mail.from;
     const id = mail.headers.get('X-IPC-ID') || mail.messageId;
     const target = mail.headers.get('X-IPC-Target');

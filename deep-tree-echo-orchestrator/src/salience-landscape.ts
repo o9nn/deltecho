@@ -44,8 +44,8 @@ export enum CognitiveTerm {
  * Tensional coupling types (from dove9-types.h)
  */
 export enum CouplingType {
-  PERCEPTION_MEMORY = 'PERCEPTION_MEMORY',       // T4E ↔ T7R
-  ASSESSMENT_PLANNING = 'ASSESSMENT_PLANNING',   // T1R ↔ T2E
+  PERCEPTION_MEMORY = 'PERCEPTION_MEMORY', // T4E ↔ T7R
+  ASSESSMENT_PLANNING = 'ASSESSMENT_PLANNING', // T1R ↔ T2E
   BALANCED_INTEGRATION = 'BALANCED_INTEGRATION', // T8E
 }
 
@@ -119,15 +119,15 @@ const DEFAULT_CONFIG: SalienceLandscapeConfig = {
  * Maps each step to its cognitive term and mode
  */
 const STEP_ASSIGNMENTS: Array<{ term: CognitiveTerm; mode: CognitiveMode }> = [
-  { term: CognitiveTerm.T1_PERCEPTION, mode: CognitiveMode.EXPRESSIVE },      // Step 1 (PIVOTAL_RR)
-  { term: CognitiveTerm.T2_IDEA_FORMATION, mode: CognitiveMode.EXPRESSIVE },  // Step 2
-  { term: CognitiveTerm.T4_SENSORY_INPUT, mode: CognitiveMode.EXPRESSIVE },   // Step 3
+  { term: CognitiveTerm.T1_PERCEPTION, mode: CognitiveMode.EXPRESSIVE }, // Step 1 (PIVOTAL_RR)
+  { term: CognitiveTerm.T2_IDEA_FORMATION, mode: CognitiveMode.EXPRESSIVE }, // Step 2
+  { term: CognitiveTerm.T4_SENSORY_INPUT, mode: CognitiveMode.EXPRESSIVE }, // Step 3
   { term: CognitiveTerm.T5_ACTION_SEQUENCE, mode: CognitiveMode.EXPRESSIVE }, // Step 4
   { term: CognitiveTerm.T7_MEMORY_ENCODING, mode: CognitiveMode.REFLECTIVE }, // Step 5 (PIVOTAL_RR)
   { term: CognitiveTerm.T8_BALANCED_RESPONSE, mode: CognitiveMode.EXPRESSIVE }, // Step 6
-  { term: CognitiveTerm.T1_PERCEPTION, mode: CognitiveMode.REFLECTIVE },      // Step 7
-  { term: CognitiveTerm.T2_IDEA_FORMATION, mode: CognitiveMode.REFLECTIVE },  // Step 8
-  { term: CognitiveTerm.T4_SENSORY_INPUT, mode: CognitiveMode.REFLECTIVE },   // Step 9
+  { term: CognitiveTerm.T1_PERCEPTION, mode: CognitiveMode.REFLECTIVE }, // Step 7
+  { term: CognitiveTerm.T2_IDEA_FORMATION, mode: CognitiveMode.REFLECTIVE }, // Step 8
+  { term: CognitiveTerm.T4_SENSORY_INPUT, mode: CognitiveMode.REFLECTIVE }, // Step 9
   { term: CognitiveTerm.T5_ACTION_SEQUENCE, mode: CognitiveMode.REFLECTIVE }, // Step 10
   { term: CognitiveTerm.T7_MEMORY_ENCODING, mode: CognitiveMode.EXPRESSIVE }, // Step 11
   { term: CognitiveTerm.T8_BALANCED_RESPONSE, mode: CognitiveMode.REFLECTIVE }, // Step 12
@@ -249,7 +249,7 @@ export class SalienceLandscape extends EventEmitter {
 
       // 2. Coupling-based boost: entries aligned with active couplings get boosted
       if (activeCouplings.length > 0) {
-        const couplingOverlap = entry.couplings.filter(c => activeCouplings.includes(c));
+        const couplingOverlap = entry.couplings.filter((c) => activeCouplings.includes(c));
         if (couplingOverlap.length > 0) {
           const boost = this.config.couplingBoostFactor * couplingOverlap.length * 0.05;
           entry.salience = Math.min(1, entry.salience + boost);
@@ -281,8 +281,9 @@ export class SalienceLandscape extends EventEmitter {
         // At PIVOTAL_RR steps, the landscape is most actively renegotiated
         // Entries that haven't been boosted recently decay faster
         const timeSinceBoost = Date.now() - entry.lastBoosted;
-        if (timeSinceBoost > 10000) { // 10 seconds without boost
-          entry.salience *= (1 - this.config.pivotalRRStrength * 0.1);
+        if (timeSinceBoost > 10000) {
+          // 10 seconds without boost
+          entry.salience *= 1 - this.config.pivotalRRStrength * 0.1;
         }
       }
 
@@ -337,14 +338,18 @@ export class SalienceLandscape extends EventEmitter {
     const assignment = STEP_ASSIGNMENTS[step];
 
     // PERCEPTION_MEMORY: T4 (Sensory) ↔ T7 (Memory)
-    if (assignment.term === CognitiveTerm.T4_SENSORY_INPUT ||
-        assignment.term === CognitiveTerm.T7_MEMORY_ENCODING) {
+    if (
+      assignment.term === CognitiveTerm.T4_SENSORY_INPUT ||
+      assignment.term === CognitiveTerm.T7_MEMORY_ENCODING
+    ) {
       couplings.push(CouplingType.PERCEPTION_MEMORY);
     }
 
     // ASSESSMENT_PLANNING: T1 (Perception) ↔ T2 (Idea Formation)
-    if (assignment.term === CognitiveTerm.T1_PERCEPTION ||
-        assignment.term === CognitiveTerm.T2_IDEA_FORMATION) {
+    if (
+      assignment.term === CognitiveTerm.T1_PERCEPTION ||
+      assignment.term === CognitiveTerm.T2_IDEA_FORMATION
+    ) {
       couplings.push(CouplingType.ASSESSMENT_PLANNING);
     }
 
@@ -360,9 +365,7 @@ export class SalienceLandscape extends EventEmitter {
    * Get the top N entries by salience
    */
   public getTopEntries(n: number): SalienceEntry[] {
-    return [...this.entries.values()]
-      .sort((a, b) => b.salience - a.salience)
-      .slice(0, n);
+    return [...this.entries.values()].sort((a, b) => b.salience - a.salience).slice(0, n);
   }
 
   /**
@@ -392,11 +395,12 @@ export class SalienceLandscape extends EventEmitter {
     currentStep: number;
   } {
     const entries = [...this.entries.values()];
-    const saliences = entries.map(e => e.salience);
+    const saliences = entries.map((e) => e.salience);
 
     return {
       totalEntries: entries.length,
-      averageSalience: saliences.length > 0 ? saliences.reduce((a, b) => a + b, 0) / saliences.length : 0,
+      averageSalience:
+        saliences.length > 0 ? saliences.reduce((a, b) => a + b, 0) / saliences.length : 0,
       maxSalience: saliences.length > 0 ? Math.max(...saliences) : 0,
       minSalience: saliences.length > 0 ? Math.min(...saliences) : 0,
       cycleNumber: this.cycleNumber,
@@ -409,8 +413,7 @@ export class SalienceLandscape extends EventEmitter {
    * Prune the lowest-salience entries to maintain maxEntries limit
    */
   private pruneLowest(): void {
-    const sorted = [...this.entries.entries()]
-      .sort((a, b) => a[1].salience - b[1].salience);
+    const sorted = [...this.entries.entries()].sort((a, b) => a[1].salience - b[1].salience);
 
     const toRemove = sorted.slice(0, sorted.length - this.config.maxEntries);
     for (const [key] of toRemove) {

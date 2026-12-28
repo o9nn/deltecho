@@ -213,9 +213,9 @@ export class LucyHFDeploy extends EventEmitter {
     try {
       const result = this.runCommand(
         `python3 -c "from huggingface_hub import HfApi; ` +
-        `api = HfApi(token='${this.config.hfToken}'); ` +
-        `api.create_repo(repo_id='${this.config.repoId}', repo_type='model', private=False, exist_ok=True); ` +
-        `print('REPO_CREATED')"`
+          `api = HfApi(token='${this.config.hfToken}'); ` +
+          `api.create_repo(repo_id='${this.config.repoId}', repo_type='model', private=False, exist_ok=True); ` +
+          `print('REPO_CREATED')"`
       );
       if (result.includes('REPO_CREATED')) {
         log.info(`Repository ${this.config.repoId} ready`);
@@ -246,11 +246,11 @@ export class LucyHFDeploy extends EventEmitter {
       // Upload via huggingface_hub
       const result = this.runCommand(
         `python3 -c "from huggingface_hub import HfApi; ` +
-        `api = HfApi(token='${this.config.hfToken}'); ` +
-        `api.upload_file(path_or_fileobj='${cardPath}', path_in_repo='README.md', ` +
-        `repo_id='${this.config.repoId}', repo_type='model', ` +
-        `commit_message='Update model card with identity metadata'); ` +
-        `print('CARD_UPLOADED')"`
+          `api = HfApi(token='${this.config.hfToken}'); ` +
+          `api.upload_file(path_or_fileobj='${cardPath}', path_in_repo='README.md', ` +
+          `repo_id='${this.config.repoId}', repo_type='model', ` +
+          `commit_message='Update model card with identity metadata'); ` +
+          `print('CARD_UPLOADED')"`
       );
 
       if (result.includes('CARD_UPLOADED')) {
@@ -308,11 +308,11 @@ export class LucyHFDeploy extends EventEmitter {
 
       const result = this.runCommand(
         `python3 -c "from huggingface_hub import HfApi; ` +
-        `api = HfApi(token='${this.config.hfToken}'); ` +
-        `api.upload_file(path_or_fileobj='${metadataPath}', path_in_repo='identity_metadata.json', ` +
-        `repo_id='${this.config.repoId}', repo_type='model', ` +
-        `commit_message='Upload DTE identity metadata'); ` +
-        `print('METADATA_UPLOADED')"`
+          `api = HfApi(token='${this.config.hfToken}'); ` +
+          `api.upload_file(path_or_fileobj='${metadataPath}', path_in_repo='identity_metadata.json', ` +
+          `repo_id='${this.config.repoId}', repo_type='model', ` +
+          `commit_message='Upload DTE identity metadata'); ` +
+          `print('METADATA_UPLOADED')"`
       );
 
       if (result.includes('METADATA_UPLOADED')) {
@@ -335,7 +335,11 @@ export class LucyHFDeploy extends EventEmitter {
   async convertAndUploadCheckpoint(): Promise<boolean> {
     log.info('Converting checkpoint to HF format...');
     try {
-      const checkpointPath = path.join(this.config.echoselfPath, this.config.checkpointDir, 'latest_checkpoint.pt');
+      const checkpointPath = path.join(
+        this.config.echoselfPath,
+        this.config.checkpointDir,
+        'latest_checkpoint.pt'
+      );
 
       if (!fs.existsSync(checkpointPath)) {
         log.warn(`No checkpoint found at ${checkpointPath}. Skipping checkpoint upload.`);
@@ -347,17 +351,17 @@ export class LucyHFDeploy extends EventEmitter {
       const conversionPath = path.join(this.config.echoselfPath, this.config.conversionScript);
       this.runCommand(
         `cd ${this.config.echoselfPath} && python3 ${conversionPath} ` +
-        `--checkpoint ${checkpointPath} --output-dir ${this.config.hfOutputDir}`
+          `--checkpoint ${checkpointPath} --output-dir ${this.config.hfOutputDir}`
       );
 
       // Upload the converted model
       const result = this.runCommand(
         `python3 -c "from huggingface_hub import HfApi; ` +
-        `api = HfApi(token='${this.config.hfToken}'); ` +
-        `api.upload_folder(folder_path='${this.config.hfOutputDir}', ` +
-        `repo_id='${this.config.repoId}', repo_type='model', ` +
-        `commit_message='Deploy NanEcho checkpoint with identity metadata'); ` +
-        `print('CHECKPOINT_UPLOADED')"`
+          `api = HfApi(token='${this.config.hfToken}'); ` +
+          `api.upload_folder(folder_path='${this.config.hfOutputDir}', ` +
+          `repo_id='${this.config.repoId}', repo_type='model', ` +
+          `commit_message='Deploy NanEcho checkpoint with identity metadata'); ` +
+          `print('CHECKPOINT_UPLOADED')"`
       );
 
       if (result.includes('CHECKPOINT_UPLOADED')) {
@@ -381,12 +385,12 @@ export class LucyHFDeploy extends EventEmitter {
     try {
       const result = this.runCommand(
         `GH_TOKEN="${process.env.beast || ''}" gh workflow run deploy-huggingface.yml ` +
-        `--repo 9cog/echoself ` +
-        `-f source_workflow=netrain-cached ` +
-        `-f training_type=full ` +
-        `-f repo_id="${this.config.repoId}" ` +
-        `-f upload_datasets=${this.config.uploadDatasets} ` +
-        `-f create_release=${this.config.createRelease} 2>&1`
+          `--repo 9cog/echoself ` +
+          `-f source_workflow=netrain-cached ` +
+          `-f training_type=full ` +
+          `-f repo_id="${this.config.repoId}" ` +
+          `-f upload_datasets=${this.config.uploadDatasets} ` +
+          `-f create_release=${this.config.createRelease} 2>&1`
       );
 
       log.info('Deploy workflow triggered:', result);

@@ -118,9 +118,9 @@ export class OnlineReservoirLearner extends EventEmitter {
   private config: OnlineLearnerConfig;
 
   // Core RLS state
-  private weights: Float64Array;     // W: [outputDim x reservoirDim]
-  private pMatrix: Float64Array;     // P: [reservoirDim x reservoirDim]
-  private momentum: Float64Array;    // M: [outputDim x reservoirDim]
+  private weights: Float64Array; // W: [outputDim x reservoirDim]
+  private pMatrix: Float64Array; // P: [reservoirDim x reservoirDim]
+  private momentum: Float64Array; // M: [outputDim x reservoirDim]
 
   // Statistics
   private totalUpdates = 0;

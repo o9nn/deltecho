@@ -66,7 +66,7 @@ describe('EchoAgentLoop', () => {
       });
 
       await loop.start();
-      await new Promise(resolve => setTimeout(resolve, 700));
+      await new Promise((resolve) => setTimeout(resolve, 700));
       await loop.stop();
 
       expect(steps.length).toBeGreaterThan(10);
@@ -86,7 +86,7 @@ describe('EchoAgentLoop', () => {
 
       await loop.start();
       // Wait for at least 60 steps × 10ms = 600ms + buffer
-      await new Promise(resolve => setTimeout(resolve, 1200));
+      await new Promise((resolve) => setTimeout(resolve, 1200));
       await loop.stop();
 
       expect(grandCycleComplete).toBe(true);
@@ -100,7 +100,7 @@ describe('EchoAgentLoop', () => {
       });
 
       await loop.start();
-      await new Promise(resolve => setTimeout(resolve, 200));
+      await new Promise((resolve) => setTimeout(resolve, 200));
       await loop.stop();
 
       for (const step of dove9Steps) {
@@ -117,7 +117,7 @@ describe('EchoAgentLoop', () => {
       });
 
       await loop.start();
-      await new Promise(resolve => setTimeout(resolve, 200));
+      await new Promise((resolve) => setTimeout(resolve, 200));
       await loop.stop();
 
       for (const step of sys6Steps) {
@@ -136,7 +136,7 @@ describe('EchoAgentLoop', () => {
       });
 
       await loop.start();
-      await new Promise(resolve => setTimeout(resolve, 700));
+      await new Promise((resolve) => setTimeout(resolve, 700));
       await loop.stop();
 
       // Should have multiple Dove9 syncs (every 3 steps)
@@ -155,7 +155,7 @@ describe('EchoAgentLoop', () => {
       });
 
       await loop.start();
-      await new Promise(resolve => setTimeout(resolve, 700));
+      await new Promise((resolve) => setTimeout(resolve, 700));
       await loop.stop();
 
       expect(sys6Syncs).toBeGreaterThan(0);
@@ -173,7 +173,7 @@ describe('EchoAgentLoop', () => {
       });
 
       await loop.start();
-      await new Promise(resolve => setTimeout(resolve, 700));
+      await new Promise((resolve) => setTimeout(resolve, 700));
       await loop.stop();
 
       // Should have switched threads multiple times
@@ -191,7 +191,7 @@ describe('EchoAgentLoop', () => {
       });
 
       await loop.start();
-      await new Promise(resolve => setTimeout(resolve, 700));
+      await new Promise((resolve) => setTimeout(resolve, 700));
       await loop.stop();
 
       for (const id of seenIds) {
@@ -209,7 +209,7 @@ describe('EchoAgentLoop', () => {
       });
 
       await loop.start();
-      await new Promise(resolve => setTimeout(resolve, 700));
+      await new Promise((resolve) => setTimeout(resolve, 700));
       await loop.stop();
 
       expect(triads.length).toBeGreaterThan(0);
@@ -222,7 +222,7 @@ describe('EchoAgentLoop', () => {
 
     it('should track triad convergences in metrics', async () => {
       await loop.start();
-      await new Promise(resolve => setTimeout(resolve, 700));
+      await new Promise((resolve) => setTimeout(resolve, 700));
       await loop.stop();
 
       const metrics = loop.getMetrics();
@@ -233,7 +233,7 @@ describe('EchoAgentLoop', () => {
   describe('Feed-Forward / Feed-Back Balance', () => {
     it('should track both feed-forward and feed-back cycles', async () => {
       await loop.start();
-      await new Promise(resolve => setTimeout(resolve, 700));
+      await new Promise((resolve) => setTimeout(resolve, 700));
       await loop.stop();
 
       const metrics = loop.getMetrics();
@@ -243,7 +243,7 @@ describe('EchoAgentLoop', () => {
 
     it('should maintain approximate 1:1 balance', async () => {
       await loop.start();
-      await new Promise(resolve => setTimeout(resolve, 700));
+      await new Promise((resolve) => setTimeout(resolve, 700));
       await loop.stop();
 
       const metrics = loop.getMetrics();
@@ -263,7 +263,7 @@ describe('EchoAgentLoop', () => {
       });
 
       await loop.start();
-      await new Promise(resolve => setTimeout(resolve, 700));
+      await new Promise((resolve) => setTimeout(resolve, 700));
       await loop.stop();
 
       // Should see all 5 phases over a complete grand cycle
@@ -289,7 +289,7 @@ describe('EchoAgentLoop', () => {
 
       loop.injectStimulus(stimulus);
       await loop.start();
-      await new Promise(resolve => setTimeout(resolve, 200));
+      await new Promise((resolve) => setTimeout(resolve, 200));
       await loop.stop();
 
       // The proactive loop should have processed the stimulus
@@ -300,7 +300,7 @@ describe('EchoAgentLoop', () => {
   describe('Metrics', () => {
     it('should calculate autonomy score', async () => {
       await loop.start();
-      await new Promise(resolve => setTimeout(resolve, 1200));
+      await new Promise((resolve) => setTimeout(resolve, 1200));
       await loop.stop();
 
       const metrics = loop.getMetrics();
@@ -310,7 +310,7 @@ describe('EchoAgentLoop', () => {
 
     it('should track total steps', async () => {
       await loop.start();
-      await new Promise(resolve => setTimeout(resolve, 200));
+      await new Promise((resolve) => setTimeout(resolve, 200));
       await loop.stop();
 
       const metrics = loop.getMetrics();
@@ -319,7 +319,7 @@ describe('EchoAgentLoop', () => {
 
     it('should calculate average step time', async () => {
       await loop.start();
-      await new Promise(resolve => setTimeout(resolve, 200));
+      await new Promise((resolve) => setTimeout(resolve, 200));
       await loop.stop();
 
       const metrics = loop.getMetrics();
@@ -337,7 +337,7 @@ describe('EchoAgentLoop', () => {
   describe('Grand Cycle State', () => {
     it('should return current state', async () => {
       await loop.start();
-      await new Promise(resolve => setTimeout(resolve, 100));
+      await new Promise((resolve) => setTimeout(resolve, 100));
 
       const state = loop.getGrandCycleState();
       expect(state.step).toBeGreaterThanOrEqual(0);
@@ -374,14 +374,13 @@ describe('EchoAgentLoop', () => {
       });
 
       await loop.start();
-      await new Promise(resolve => setTimeout(resolve, 200));
+      await new Promise((resolve) => setTimeout(resolve, 200));
       await loop.stop();
 
       expect(called).toBe(true);
     });
   });
 });
-
 
 // ============================================================
 // Enhanced Tests for Cognitive Processing Integration
@@ -461,7 +460,7 @@ describe('EchoAgentLoop - Cognitive Processing', () => {
       });
 
       await loop.start();
-      await new Promise(resolve => setTimeout(resolve, 300));
+      await new Promise((resolve) => setTimeout(resolve, 300));
       await loop.stop();
 
       expect(events).toContain('percept');
@@ -480,7 +479,7 @@ describe('EchoAgentLoop - Cognitive Processing', () => {
   describe('Cognitive State in Grand Cycle', () => {
     it('should include cognitive state in grand cycle state after running', async () => {
       await loop.start();
-      await new Promise(resolve => setTimeout(resolve, 200));
+      await new Promise((resolve) => setTimeout(resolve, 200));
       await loop.stop();
 
       const state = loop.getGrandCycleState();
@@ -500,7 +499,7 @@ describe('EchoAgentLoop - Cognitive Processing', () => {
       });
 
       await loop.start();
-      await new Promise(resolve => setTimeout(resolve, 200));
+      await new Promise((resolve) => setTimeout(resolve, 200));
       await loop.stop();
 
       const metrics = loop.getMetrics();

@@ -21,7 +21,7 @@ export interface ExpressionRequest {
   priority: ExpressionPriority;
   fadeInTime?: number;
   fadeOutTime?: number;
-  duration?: number;       // Auto-revert after duration (ms)
+  duration?: number; // Auto-revert after duration (ms)
   microExpression?: boolean;
 }
 
@@ -65,16 +65,31 @@ export interface MicroExpressionConfig {
 
 /** Parameters that support micro-expression perturbation */
 const MICRO_EXPRESSION_PARAMS = [
-  'ParamBrowLY', 'ParamBrowRY', 'ParamBrowLAngle', 'ParamBrowRAngle',
-  'ParamEyeLOpen', 'ParamEyeROpen', 'ParamMouthForm',
-  'ParamEyeBallX', 'ParamEyeBallY',
+  'ParamBrowLY',
+  'ParamBrowRY',
+  'ParamBrowLAngle',
+  'ParamBrowRAngle',
+  'ParamEyeLOpen',
+  'ParamEyeROpen',
+  'ParamMouthForm',
+  'ParamEyeBallX',
+  'ParamEyeBallY',
 ];
 
 /** Echobeats 12-step cycle phase → expression weight modulation */
 const ECHOBEATS_PHASE_WEIGHTS: Record<number, number> = {
-  1: 1.0,  2: 0.95, 3: 0.9,  4: 0.85,
-  5: 0.8,  6: 0.85, 7: 0.9,  8: 0.95,
-  9: 1.0,  10: 0.95, 11: 0.9, 12: 0.85,
+  1: 1.0,
+  2: 0.95,
+  3: 0.9,
+  4: 0.85,
+  5: 0.8,
+  6: 0.85,
+  7: 0.9,
+  8: 0.95,
+  9: 1.0,
+  10: 0.95,
+  11: 0.9,
+  12: 0.85,
 };
 
 // ═══════════════════════════════════════════════════════════════════════
@@ -97,7 +112,7 @@ export class ExpressionController {
   // Micro-expression state
   private microConfig: MicroExpressionConfig = {
     enabled: true,
-    probability: 0.005,  // ~0.5% per tick at 60fps ≈ every 3.3 seconds
+    probability: 0.005, // ~0.5% per tick at 60fps ≈ every 3.3 seconds
     duration: 150,
     amplitude: 0.08,
   };
@@ -112,9 +127,7 @@ export class ExpressionController {
 
   constructor() {
     // Initialize smoothed params for all endocrine-driven parameters
-    const endocrineParams = [
-      'ParamEffect1',
-    ];
+    const endocrineParams = ['ParamEffect1'];
     for (const id of endocrineParams) {
       this.smoothedParams.set(id, {
         current: 0,
@@ -272,9 +285,8 @@ export class ExpressionController {
     if (this.microConfig.enabled) {
       // Inject new micro-expressions
       if (Math.random() < this.microConfig.probability) {
-        const paramId = MICRO_EXPRESSION_PARAMS[
-          Math.floor(Math.random() * MICRO_EXPRESSION_PARAMS.length)
-        ];
+        const paramId =
+          MICRO_EXPRESSION_PARAMS[Math.floor(Math.random() * MICRO_EXPRESSION_PARAMS.length)];
         const perturbation = (Math.random() - 0.5) * 2 * this.microConfig.amplitude;
         this.activeMicroExpressions.set(paramId, {
           value: perturbation,

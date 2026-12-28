@@ -132,7 +132,8 @@ export class CognitiveTickProcessor extends EventEmitter {
   private emotionalSamples: number = 0;
 
   // Cognitive action handlers registered by external systems
-  private actionHandlers: Map<string, (goal: CognitiveGoal) => Promise<Record<string, unknown>>> = new Map();
+  private actionHandlers: Map<string, (goal: CognitiveGoal) => Promise<Record<string, unknown>>> =
+    new Map();
 
   constructor(config: Partial<CognitiveTickProcessorConfig> = {}) {
     super();
@@ -203,12 +204,16 @@ export class CognitiveTickProcessor extends EventEmitter {
     const aggregated = {
       count: this.perceptBuffer.length,
       highestSalience: this.perceptBuffer[0]?.salience ?? 0,
-      sources: [...new Set(this.perceptBuffer.map(p => p.source))],
-      averageValence: this.perceptBuffer.reduce((sum, p) => sum + p.emotionalValence, 0) / this.perceptBuffer.length,
+      sources: [...new Set(this.perceptBuffer.map((p) => p.source))],
+      averageValence:
+        this.perceptBuffer.reduce((sum, p) => sum + p.emotionalValence, 0) /
+        this.perceptBuffer.length,
     };
 
     this.emit('perception_aggregated', aggregated);
-    log.debug(`Perceived ${aggregated.count} stimuli (salience: ${aggregated.highestSalience.toFixed(2)})`);
+    log.debug(
+      `Perceived ${aggregated.count} stimuli (salience: ${aggregated.highestSalience.toFixed(2)})`
+    );
   }
 
   /**
@@ -216,14 +221,17 @@ export class CognitiveTickProcessor extends EventEmitter {
    */
   private async processReflect(): Promise<void> {
     // Compute current cognitive load
-    const activeGoals = [...this.goals.values()].filter(g => g.status === 'active' || g.status === 'pending');
+    const activeGoals = [...this.goals.values()].filter(
+      (g) => g.status === 'active' || g.status === 'pending'
+    );
     const cognitiveLoad = Math.min(1, activeGoals.length / this.config.maxActiveGoals);
 
     // Compute emotional state from recent percepts
     const recentPercepts = this.perceptBuffer.slice(0, 10);
-    const emotionalState = recentPercepts.length > 0
-      ? recentPercepts.reduce((sum, p) => sum + p.emotionalValence, 0) / recentPercepts.length
-      : 0;
+    const emotionalState =
+      recentPercepts.length > 0
+        ? recentPercepts.reduce((sum, p) => sum + p.emotionalValence, 0) / recentPercepts.length
+        : 0;
 
     // Track emotional accumulator for self-image
     this.emotionalAccumulator += emotionalState;
@@ -231,7 +239,7 @@ export class CognitiveTickProcessor extends EventEmitter {
 
     // Compute memory coherence (ratio of consolidated to total)
     const totalMemories = this.episodicMemories.length;
-    const consolidatedMemories = this.episodicMemories.filter(m => m.consolidated).length;
+    const consolidatedMemories = this.episodicMemories.filter((m) => m.consolidated).length;
     const memoryCoherence = totalMemories > 0 ? consolidatedMemories / totalMemories : 1;
 
     const reflection = {
@@ -273,7 +281,9 @@ export class CognitiveTickProcessor extends EventEmitter {
     }
 
     // Defer low-priority goals when overloaded
-    const activeGoals = [...this.goals.values()].filter(g => g.status === 'pending' || g.status === 'active');
+    const activeGoals = [...this.goals.values()].filter(
+      (g) => g.status === 'pending' || g.status === 'active'
+    );
     if (activeGoals.length > this.config.maxActiveGoals) {
       const sorted = activeGoals.sort((a, b) => a.priority - b.priority);
       for (let i = 0; i < sorted.length - this.config.maxActiveGoals; i++) {
@@ -291,7 +301,7 @@ export class CognitiveTickProcessor extends EventEmitter {
    */
   private async processAct(): Promise<void> {
     const pendingGoals = [...this.goals.values()]
-      .filter(g => g.status === 'pending')
+      .filter((g) => g.status === 'pending')
       .sort((a, b) => b.priority - a.priority)
       .slice(0, 3);
 
@@ -330,7 +340,7 @@ export class CognitiveTickProcessor extends EventEmitter {
    */
   private async processIntegrate(): Promise<void> {
     // Store completed goals as episodic memories
-    const completedGoals = [...this.goals.values()].filter(g => g.status === 'completed');
+    const completedGoals = [...this.goals.values()].filter((g) => g.status === 'completed');
 
     for (const goal of completedGoals) {
       const memory: EpisodicMemory = {
@@ -375,18 +385,18 @@ export class CognitiveTickProcessor extends EventEmitter {
     // Evict oldest non-consolidated memories if over limit
     if (this.episodicMemories.length > this.config.maxEpisodicMemories) {
       const unconsolidated = this.episodicMemories
-        .filter(m => !m.consolidated)
+        .filter((m) => !m.consolidated)
         .sort((a, b) => a.timestamp - b.timestamp);
 
       const toRemove = this.episodicMemories.length - this.config.maxEpisodicMemories;
-      const removeIds = new Set(unconsolidated.slice(0, toRemove).map(m => m.id));
-      this.episodicMemories = this.episodicMemories.filter(m => !removeIds.has(m.id));
+      const removeIds = new Set(unconsolidated.slice(0, toRemove).map((m) => m.id));
+      this.episodicMemories = this.episodicMemories.filter((m) => !removeIds.has(m.id));
     }
 
     this.emit('integration_complete', {
       memoriesStored: completedGoals.length,
       totalMemories: this.episodicMemories.length,
-      consolidatedMemories: this.episodicMemories.filter(m => m.consolidated).length,
+      consolidatedMemories: this.episodicMemories.filter((m) => m.consolidated).length,
     });
   }
 
@@ -394,14 +404,14 @@ export class CognitiveTickProcessor extends EventEmitter {
    * Capture a self-image snapshot for ontogenetic tracking
    */
   private captureSelfImage(): void {
-    const completedGoals = this.episodicMemories.filter(m => m.outcome === 'success').length;
-    const avgValence = this.emotionalSamples > 0
-      ? this.emotionalAccumulator / this.emotionalSamples
-      : 0;
+    const completedGoals = this.episodicMemories.filter((m) => m.outcome === 'success').length;
+    const avgValence =
+      this.emotionalSamples > 0 ? this.emotionalAccumulator / this.emotionalSamples : 0;
 
     // Compute identity vector (simplified: hash of recent cognitive state)
     const identityVector = new Array(this.config.identityVectorDim).fill(0).map((_, i) => {
-      const seed = this.tickCount * (i + 1) + completedGoals * 7 + this.episodicMemories.length * 13;
+      const seed =
+        this.tickCount * (i + 1) + completedGoals * 7 + this.episodicMemories.length * 13;
       return Math.sin(seed * 0.1) * 0.5 + 0.5;
     });
 
@@ -409,8 +419,10 @@ export class CognitiveTickProcessor extends EventEmitter {
     const prevSnapshot = this.selfImageHistory[this.selfImageHistory.length - 1];
     let coherenceScore = 1;
     if (prevSnapshot) {
-      const diff = identityVector.reduce((sum, v, i) =>
-        sum + Math.abs(v - (prevSnapshot.identityVector[i] ?? 0)), 0);
+      const diff = identityVector.reduce(
+        (sum, v, i) => sum + Math.abs(v - (prevSnapshot.identityVector[i] ?? 0)),
+        0
+      );
       coherenceScore = Math.max(0, 1 - diff / this.config.identityVectorDim);
     }
 
@@ -440,7 +452,9 @@ export class CognitiveTickProcessor extends EventEmitter {
    * Determine the dominant cognitive mode based on recent activity
    */
   private determineDominantMode(): string {
-    const activeGoals = [...this.goals.values()].filter(g => g.status === 'active' || g.status === 'pending');
+    const activeGoals = [...this.goals.values()].filter(
+      (g) => g.status === 'active' || g.status === 'pending'
+    );
     if (activeGoals.length > this.config.maxActiveGoals * 0.7) return 'focused';
     if (this.perceptBuffer.length > 5) return 'perceptive';
     if (this.episodicMemories.length > this.config.maxEpisodicMemories * 0.8) return 'reflective';
@@ -452,7 +466,10 @@ export class CognitiveTickProcessor extends EventEmitter {
    */
   private calculateOntogeneticProgress(): number {
     const tickProgress = Math.min(1, this.tickCount / 10000);
-    const goalProgress = Math.min(1, this.episodicMemories.filter(m => m.outcome === 'success').length / 500);
+    const goalProgress = Math.min(
+      1,
+      this.episodicMemories.filter((m) => m.outcome === 'success').length / 500
+    );
     const memoryProgress = Math.min(1, this.episodicMemories.length / 5000);
     return tickProgress * 0.3 + goalProgress * 0.4 + memoryProgress * 0.3;
   }
@@ -460,7 +477,9 @@ export class CognitiveTickProcessor extends EventEmitter {
   /**
    * Find the best action handler for a goal
    */
-  private findHandler(goal: CognitiveGoal): ((goal: CognitiveGoal) => Promise<Record<string, unknown>>) | undefined {
+  private findHandler(
+    goal: CognitiveGoal
+  ): ((goal: CognitiveGoal) => Promise<Record<string, unknown>>) | undefined {
     for (const [type, handler] of this.actionHandlers) {
       if (goal.description.toLowerCase().includes(type.toLowerCase())) {
         return handler;
@@ -476,10 +495,12 @@ export class CognitiveTickProcessor extends EventEmitter {
     return {
       tickCount: this.tickCount,
       perceptBufferSize: this.perceptBuffer.length,
-      activeGoals: [...this.goals.values()].filter(g => g.status === 'active' || g.status === 'pending').length,
+      activeGoals: [...this.goals.values()].filter(
+        (g) => g.status === 'active' || g.status === 'pending'
+      ).length,
       totalGoals: this.goals.size,
       episodicMemories: this.episodicMemories.length,
-      consolidatedMemories: this.episodicMemories.filter(m => m.consolidated).length,
+      consolidatedMemories: this.episodicMemories.filter((m) => m.consolidated).length,
       selfImageSnapshots: this.selfImageHistory.length,
       latestSelfImage: this.selfImageHistory[this.selfImageHistory.length - 1] ?? null,
     };
@@ -488,10 +509,13 @@ export class CognitiveTickProcessor extends EventEmitter {
   /**
    * Get episodic memories (optionally filtered)
    */
-  public getEpisodicMemories(options?: { consolidated?: boolean; limit?: number }): EpisodicMemory[] {
+  public getEpisodicMemories(options?: {
+    consolidated?: boolean;
+    limit?: number;
+  }): EpisodicMemory[] {
     let memories = [...this.episodicMemories];
     if (options?.consolidated !== undefined) {
-      memories = memories.filter(m => m.consolidated === options.consolidated);
+      memories = memories.filter((m) => m.consolidated === options.consolidated);
     }
     if (options?.limit) {
       memories = memories.slice(-options.limit);

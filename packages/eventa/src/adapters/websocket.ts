@@ -5,7 +5,7 @@
  * Enables cross-boundary communication via WebSocket
  */
 
-import type { Subscription, TransportAdapter, WireMessage } from "../types.js";
+import type { Subscription, TransportAdapter, WireMessage } from '../types.js';
 
 export interface WebSocketAdapterOptions {
   /** Reconnect on disconnect */
@@ -21,13 +21,9 @@ export interface WebSocketAdapterOptions {
  */
 export function createWebSocketAdapter(
   urlOrSocket: string | WebSocket,
-  options: WebSocketAdapterOptions = {},
+  options: WebSocketAdapterOptions = {}
 ): { adapter: TransportAdapter; ready: Promise<void>; close: () => void } {
-  const {
-    autoReconnect = true,
-    reconnectDelay = 1000,
-    maxReconnectAttempts = 5,
-  } = options;
+  const { autoReconnect = true, reconnectDelay = 1000, maxReconnectAttempts = 5 } = options;
 
   let socket: WebSocket;
   let reconnectAttempts = 0;
@@ -38,7 +34,7 @@ export function createWebSocketAdapter(
 
   function connect(): Promise<void> {
     return new Promise((resolve, reject) => {
-      if (typeof urlOrSocket === "string") {
+      if (typeof urlOrSocket === 'string') {
         socket = new WebSocket(urlOrSocket);
       } else {
         socket = urlOrSocket;
@@ -55,19 +51,15 @@ export function createWebSocketAdapter(
       };
 
       socket.onerror = (error) => {
-        console.error("[eventa:websocket] Connection error:", error);
+        console.error('[eventa:websocket] Connection error:', error);
         reject(error);
       };
 
       socket.onclose = () => {
-        if (
-          !closed &&
-          autoReconnect &&
-          reconnectAttempts < maxReconnectAttempts
-        ) {
+        if (!closed && autoReconnect && reconnectAttempts < maxReconnectAttempts) {
           reconnectAttempts++;
           console.log(
-            `[eventa:websocket] Reconnecting (attempt ${reconnectAttempts}/${maxReconnectAttempts})...`,
+            `[eventa:websocket] Reconnecting (attempt ${reconnectAttempts}/${maxReconnectAttempts})...`
           );
           setTimeout(() => {
             connect().catch(console.error);
@@ -82,7 +74,7 @@ export function createWebSocketAdapter(
             messageHandler(message);
           }
         } catch (error) {
-          console.error("[eventa:websocket] Failed to parse message:", error);
+          console.error('[eventa:websocket] Failed to parse message:', error);
         }
       };
     });
@@ -133,37 +125,31 @@ export function createWebSocketAdapter(
 export function createWebSocketServerAdapter(wss: {
   on: (event: string, handler: (socket: WebSocket) => void) => void;
 }): {
-  onConnection: (
-    handler: (adapter: TransportAdapter, socket: WebSocket) => void,
-  ) => void;
+  onConnection: (handler: (adapter: TransportAdapter, socket: WebSocket) => void) => void;
   broadcast: (message: WireMessage) => void;
   close: () => void;
 } {
   const clients = new Set<WebSocket>();
-  const handlers = new Set<
-    (adapter: TransportAdapter, socket: WebSocket) => void
-  >();
+  const handlers = new Set<(adapter: TransportAdapter, socket: WebSocket) => void>();
 
-  wss.on("connection", (socket: WebSocket) => {
+  wss.on('connection', (socket: WebSocket) => {
     clients.add(socket);
 
     const adapter: TransportAdapter = {
       send(message: WireMessage): void {
         if ((socket as unknown as { readyState: number }).readyState === 1) {
-          (socket as unknown as { send: (data: string) => void }).send(
-            JSON.stringify(message),
-          );
+          (socket as unknown as { send: (data: string) => void }).send(JSON.stringify(message));
         }
       },
 
       onMessage(handler: (message: WireMessage) => void): Subscription {
         const listener = (event: { data: string } | string) => {
           try {
-            const data = typeof event === "string" ? event : event.data;
+            const data = typeof event === 'string' ? event : event.data;
             const message = JSON.parse(data) as WireMessage;
             handler(message);
           } catch (error) {
-            console.error("[eventa:ws-server] Failed to parse message:", error);
+            console.error('[eventa:ws-server] Failed to parse message:', error);
           }
         };
 
@@ -171,7 +157,7 @@ export function createWebSocketServerAdapter(wss: {
           socket as unknown as {
             on: (event: string, handler: (data: string) => void) => void;
           }
-        ).on("message", listener);
+        ).on('message', listener);
 
         return {
           unsubscribe: () => {
@@ -187,9 +173,7 @@ export function createWebSocketServerAdapter(wss: {
     };
 
     // Handle disconnect
-    (
-      socket as unknown as { on: (event: string, handler: () => void) => void }
-    ).on("close", () => {
+    (socket as unknown as { on: (event: string, handler: () => void) => void }).on('close', () => {
       clients.delete(socket);
     });
 
@@ -200,9 +184,7 @@ export function createWebSocketServerAdapter(wss: {
   });
 
   return {
-    onConnection(
-      handler: (adapter: TransportAdapter, socket: WebSocket) => void,
-    ): void {
+    onConnection(handler: (adapter: TransportAdapter, socket: WebSocket) => void): void {
       handlers.add(handler);
     },
 

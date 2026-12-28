@@ -14,7 +14,13 @@ describe('GGUFIdentityEmbedding', () => {
     const embedding = new GGUFIdentityEmbedding();
     const mlpState = {
       layers: [
-        { weights: [[0.1, 0.2], [0.3, 0.4]], biases: [0.01, 0.02] },
+        {
+          weights: [
+            [0.1, 0.2],
+            [0.3, 0.4],
+          ],
+          biases: [0.01, 0.02],
+        },
         { weights: [[0.5, 0.6]], biases: [0.03] },
       ],
       inputDim: 2,
@@ -40,7 +46,7 @@ describe('GGUFIdentityEmbedding', () => {
     expect(block.mlp.hiddenDims).toEqual([2]);
     expect(block.mlp.outputDim).toBe(1);
     expect(block.mlp.weights.length).toBe(6); // 2*2 + 1*2 = 6
-    expect(block.mlp.biases.length).toBe(3);  // 2 + 1 = 3
+    expect(block.mlp.biases.length).toBe(3); // 2 + 1 = 3
     expect(block.systemPrompt).toBe('You are DTE.');
     expect(block.checksum).toMatch(/^[0-9a-f]{8}$/);
   });
@@ -49,7 +55,13 @@ describe('GGUFIdentityEmbedding', () => {
     const embedding = new GGUFIdentityEmbedding();
     const mlpState = {
       layers: [
-        { weights: [[0.1, 0.2, 0.3], [0.4, 0.5, 0.6]], biases: [0.01, 0.02] },
+        {
+          weights: [
+            [0.1, 0.2, 0.3],
+            [0.4, 0.5, 0.6],
+          ],
+          biases: [0.01, 0.02],
+        },
         { weights: [[0.7, 0.8]], biases: [0.03] },
       ],
       inputDim: 3,
@@ -112,9 +124,21 @@ describe('GGUFIdentityEmbedding', () => {
   it('should generate GGUF KV pairs', () => {
     const embedding = new GGUFIdentityEmbedding();
     const block = embedding.serializeToGGUF(
-      { layers: [{ weights: [[1]], biases: [0] }], inputDim: 1, hiddenDims: [], outputDim: 1, seed: 1 },
-      { version: '1.0.0', timestamp: 0, personaId: 'x', treeGrounding: { matulaNumber: 2, systemLevel: 1 }, layers: {} },
-      'test',
+      {
+        layers: [{ weights: [[1]], biases: [0] }],
+        inputDim: 1,
+        hiddenDims: [],
+        outputDim: 1,
+        seed: 1,
+      },
+      {
+        version: '1.0.0',
+        timestamp: 0,
+        personaId: 'x',
+        treeGrounding: { matulaNumber: 2, systemLevel: 1 },
+        layers: {},
+      },
+      'test'
     );
 
     const kvs = embedding.toGGUFKeyValues(block);
@@ -124,9 +148,24 @@ describe('GGUFIdentityEmbedding', () => {
   });
 
   it('should track backup versions and auto-backup scheduling', () => {
-    const embedding = new GGUFIdentityEmbedding({ autoBackupEnabled: true, backupIntervalCycles: 10 });
-    const mlpState = { layers: [{ weights: [[1]], biases: [0] }], inputDim: 1, hiddenDims: [], outputDim: 1, seed: 1 };
-    const manifest = { version: '1.0.0', timestamp: 0, personaId: 'x', treeGrounding: { matulaNumber: 2, systemLevel: 1 }, layers: {} };
+    const embedding = new GGUFIdentityEmbedding({
+      autoBackupEnabled: true,
+      backupIntervalCycles: 10,
+    });
+    const mlpState = {
+      layers: [{ weights: [[1]], biases: [0] }],
+      inputDim: 1,
+      hiddenDims: [],
+      outputDim: 1,
+      seed: 1,
+    };
+    const manifest = {
+      version: '1.0.0',
+      timestamp: 0,
+      personaId: 'x',
+      treeGrounding: { matulaNumber: 2, systemLevel: 1 },
+      layers: {},
+    };
 
     embedding.serializeToGGUF(mlpState, manifest, 'p');
     embedding.serializeToGGUF(mlpState, manifest, 'p');
@@ -172,8 +211,20 @@ describe('TheoryOfMindEngine', () => {
   it('should infer intentions from actions', () => {
     const tom = new TheoryOfMindEngine();
 
-    tom.observe({ agentId: 'p1', action: 'attack_target', timestamp: 1000, context: {}, outcome: 'success' });
-    tom.observe({ agentId: 'p1', action: 'attack_boss', timestamp: 2000, context: {}, outcome: 'success' });
+    tom.observe({
+      agentId: 'p1',
+      action: 'attack_target',
+      timestamp: 1000,
+      context: {},
+      outcome: 'success',
+    });
+    tom.observe({
+      agentId: 'p1',
+      action: 'attack_boss',
+      timestamp: 2000,
+      context: {},
+      outcome: 'success',
+    });
 
     const model = tom.getModel('p1');
     expect(model.intentions.length).toBeGreaterThan(0);
@@ -188,7 +239,13 @@ describe('TheoryOfMindEngine', () => {
 
     // Repeated failures should shift emotion to frustrated
     for (let i = 0; i < 10; i++) {
-      tom.observe({ agentId: 'p1', action: 'attempt_jump', timestamp: i * 500, context: {}, outcome: 'failure' });
+      tom.observe({
+        agentId: 'p1',
+        action: 'attempt_jump',
+        timestamp: i * 500,
+        context: {},
+        outcome: 'failure',
+      });
     }
 
     const model = tom.getModel('p1');
@@ -201,7 +258,12 @@ describe('TheoryOfMindEngine', () => {
 
     // Create a repeating pattern: attack → heal → attack → heal
     for (let i = 0; i < 6; i++) {
-      tom.observe({ agentId: 'p1', action: i % 2 === 0 ? 'attack' : 'heal', timestamp: i * 1000, context: {} });
+      tom.observe({
+        agentId: 'p1',
+        action: i % 2 === 0 ? 'attack' : 'heal',
+        timestamp: i * 1000,
+        context: {},
+      });
     }
 
     const model = tom.getModel('p1');
@@ -224,10 +286,19 @@ describe('TheoryOfMindEngine', () => {
   });
 
   it('should generate cooperative actions', () => {
-    const tom = new TheoryOfMindEngine({ minObservationsForPrediction: 3, cooperativeConfidenceThreshold: 0.05 });
+    const tom = new TheoryOfMindEngine({
+      minObservationsForPrediction: 3,
+      cooperativeConfidenceThreshold: 0.05,
+    });
 
     for (let i = 0; i < 8; i++) {
-      tom.observe({ agentId: 'p1', action: 'attack', timestamp: i * 1000, context: {}, outcome: 'success' });
+      tom.observe({
+        agentId: 'p1',
+        action: 'attack',
+        timestamp: i * 1000,
+        context: {},
+        outcome: 'success',
+      });
     }
 
     const model = tom.getModel('p1');
@@ -238,7 +309,13 @@ describe('TheoryOfMindEngine', () => {
   it('should update trust scores', () => {
     const tom = new TheoryOfMindEngine();
 
-    tom.observe({ agentId: 'p1', action: 'cooperate_with_team', timestamp: 1000, context: {}, outcome: 'success' });
+    tom.observe({
+      agentId: 'p1',
+      action: 'cooperate_with_team',
+      timestamp: 1000,
+      context: {},
+      outcome: 'success',
+    });
     const model1 = tom.getModel('p1');
     const trust1 = model1.trustScore;
 
@@ -387,12 +464,50 @@ describe('AutogenesisLoop', () => {
   });
 
   const makeState = (overrides: any = {}): any => ({
-    memory: { episodicCount: 10, semanticCount: 5, proceduralCount: 3, recentRetrievals: 2, consolidationRate: 0.5, ...overrides.memory },
-    endocrine: { currentMode: 'RESTING', stressLevel: 0.1, rewardLevel: 0.4, arousalLevel: 0.3, homeostatic: true, ...overrides.endocrine },
-    salience: { entryCount: 20, topSalience: 0.8, entropy: 0.6, monopolyRatio: 0.2, ...overrides.salience },
-    behavior: { patternCount: 5, averagePredictiveStrength: 0.6, intentionDiversity: 4, cooperativeActionCount: 3, ...overrides.behavior },
-    identity: { parameterCount: 15000, weightVariance: 0.1, biasRange: 0.2, adaptationCount: 5, ...overrides.identity },
-    orchestration: { proactivePhase: 'PERCEIVE', grandCycleStep: 15, actionHandlerCount: 3, feedbackLoopActive: true, ...overrides.orchestration },
+    memory: {
+      episodicCount: 10,
+      semanticCount: 5,
+      proceduralCount: 3,
+      recentRetrievals: 2,
+      consolidationRate: 0.5,
+      ...overrides.memory,
+    },
+    endocrine: {
+      currentMode: 'RESTING',
+      stressLevel: 0.1,
+      rewardLevel: 0.4,
+      arousalLevel: 0.3,
+      homeostatic: true,
+      ...overrides.endocrine,
+    },
+    salience: {
+      entryCount: 20,
+      topSalience: 0.8,
+      entropy: 0.6,
+      monopolyRatio: 0.2,
+      ...overrides.salience,
+    },
+    behavior: {
+      patternCount: 5,
+      averagePredictiveStrength: 0.6,
+      intentionDiversity: 4,
+      cooperativeActionCount: 3,
+      ...overrides.behavior,
+    },
+    identity: {
+      parameterCount: 15000,
+      weightVariance: 0.1,
+      biasRange: 0.2,
+      adaptationCount: 5,
+      ...overrides.identity,
+    },
+    orchestration: {
+      proactivePhase: 'PERCEIVE',
+      grandCycleStep: 15,
+      actionHandlerCount: 3,
+      feedbackLoopActive: true,
+      ...overrides.orchestration,
+    },
   });
 
   it('should execute a full KSM cycle and produce assessment', () => {
@@ -442,8 +557,28 @@ describe('AutogenesisLoop', () => {
   it('should track improvement over multiple cycles', () => {
     const loop = new AutogenesisLoop();
 
-    loop.executeCycle(makeState({ memory: { episodicCount: 1, semanticCount: 0, proceduralCount: 0, recentRetrievals: 0, consolidationRate: 0 } }));
-    loop.executeCycle(makeState({ memory: { episodicCount: 10, semanticCount: 5, proceduralCount: 3, recentRetrievals: 2, consolidationRate: 0.5 } }));
+    loop.executeCycle(
+      makeState({
+        memory: {
+          episodicCount: 1,
+          semanticCount: 0,
+          proceduralCount: 0,
+          recentRetrievals: 0,
+          consolidationRate: 0,
+        },
+      })
+    );
+    loop.executeCycle(
+      makeState({
+        memory: {
+          episodicCount: 10,
+          semanticCount: 5,
+          proceduralCount: 3,
+          recentRetrievals: 2,
+          consolidationRate: 0.5,
+        },
+      })
+    );
 
     const history = loop.getHistory();
     expect(history).toHaveLength(2);
@@ -476,9 +611,25 @@ describe('AutogenesisLoop', () => {
 
     // State with all zeros should produce low wholeness
     const lowState = makeState({
-      memory: { episodicCount: 0, semanticCount: 0, proceduralCount: 0, recentRetrievals: 0, consolidationRate: 0 },
-      orchestration: { proactivePhase: '', grandCycleStep: 0, actionHandlerCount: 0, feedbackLoopActive: false },
-      behavior: { patternCount: 0, averagePredictiveStrength: 0, intentionDiversity: 0, cooperativeActionCount: 0 },
+      memory: {
+        episodicCount: 0,
+        semanticCount: 0,
+        proceduralCount: 0,
+        recentRetrievals: 0,
+        consolidationRate: 0,
+      },
+      orchestration: {
+        proactivePhase: '',
+        grandCycleStep: 0,
+        actionHandlerCount: 0,
+        feedbackLoopActive: false,
+      },
+      behavior: {
+        patternCount: 0,
+        averagePredictiveStrength: 0,
+        intentionDiversity: 0,
+        cooperativeActionCount: 0,
+      },
     });
 
     const assessment = loop.executeCycle(lowState)!;

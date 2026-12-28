@@ -154,7 +154,7 @@ export class LucyInferenceDriver extends EventEmitter {
       temperature: number;
       topP: number;
       stop: string[];
-    }> = {},
+    }> = {}
   ): Promise<InferenceResult> {
     const startTime = Date.now();
     const controller = new AbortController();
@@ -188,7 +188,7 @@ export class LucyInferenceDriver extends EventEmitter {
             throw new Error(`Inference server error ${response.status}: ${errorText}`);
           }
 
-          const data = await response.json() as {
+          const data = (await response.json()) as {
             choices: Array<{
               message: { content: string };
               finish_reason: string;
@@ -230,7 +230,7 @@ export class LucyInferenceDriver extends EventEmitter {
         } catch (err) {
           lastError = err as Error;
           if (attempt < this.config.retries) {
-            await new Promise(r => setTimeout(r, 1000 * (attempt + 1)));
+            await new Promise((r) => setTimeout(r, 1000 * (attempt + 1)));
           }
         }
       }
@@ -253,7 +253,7 @@ export class LucyInferenceDriver extends EventEmitter {
       maxTokens: number;
       temperature: number;
       stop: string[];
-    }> = {},
+    }> = {}
   ): AsyncGenerator<string, void, unknown> {
     const controller = new AbortController();
     this.abortControllers.add(controller);
@@ -323,12 +323,9 @@ export class LucyInferenceDriver extends EventEmitter {
    */
   async textCompletion(
     prompt: string,
-    options: Partial<{ maxTokens: number; temperature: number }> = {},
+    options: Partial<{ maxTokens: number; temperature: number }> = {}
   ): Promise<InferenceResult> {
-    return this.chatCompletion(
-      [{ role: 'user', content: prompt }],
-      options,
-    );
+    return this.chatCompletion([{ role: 'user', content: prompt }], options);
   }
 
   /**
@@ -349,7 +346,7 @@ export class LucyInferenceDriver extends EventEmitter {
         throw new Error(`Embedding error: ${response.status}`);
       }
 
-      const data = await response.json() as {
+      const data = (await response.json()) as {
         data: Array<{ embedding: number[] }>;
       };
 
@@ -366,14 +363,13 @@ export class LucyInferenceDriver extends EventEmitter {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 5000);
     try {
-
       const response = await fetch(`${this.config.baseUrl}/health`, {
         signal: controller.signal,
       }).catch(() =>
         // Try alternative health endpoints
         fetch(`${this.config.baseUrl}/v1/models`, {
           signal: controller.signal,
-        }),
+        })
       );
 
       return response.ok;

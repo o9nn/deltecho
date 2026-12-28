@@ -94,7 +94,8 @@ describe('configFromEnv', () => {
     '%s sets no variable that is ignored',
     (file) => {
       const known = variablesRead();
-      const usedElsewhere = /^(NODE_ENV|LOG_LEVEL|POSTGRES_\w+|LUCY_(PORT|CTX_SIZE|THREADS|BATCH_SIZE|MAX_PREDICT|PARALLEL|MODEL_URL)|ORCHESTRATOR_PORT|GGML_\w+)$/;
+      const usedElsewhere =
+        /^(NODE_ENV|LOG_LEVEL|POSTGRES_\w+|LUCY_(PORT|CTX_SIZE|THREADS|BATCH_SIZE|MAX_PREDICT|PARALLEL|MODEL_URL)|ORCHESTRATOR_PORT|GGML_\w+)$/;
       const pattern = file.endsWith('.sh')
         ? /^Environment=(\w+)=/gm
         : file.endsWith('.yml')

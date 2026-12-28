@@ -24,9 +24,9 @@
  */
 
 import { backgroundInterval } from '../utils/background-interval.js';
-import { getLogger } from "../utils/logger.js";
+import { getLogger } from '../utils/logger.js';
 
-const logger = getLogger("AgencyRecognition");
+const logger = getLogger('AgencyRecognition');
 
 /**
  * An action taken by the system
@@ -49,13 +49,13 @@ interface Action {
  * Types of actions
  */
 enum ActionType {
-  Cognitive = "cognitive", // Thinking, reasoning
-  Communicative = "communicative", // Speaking, responding
-  Attentional = "attentional", // Shifting focus
-  Memorial = "memorial", // Remembering, storing
-  Emotional = "emotional", // Emotional response
-  Volitional = "volitional", // Choosing, deciding
-  MetaCognitive = "metacognitive", // Self-reflection
+  Cognitive = 'cognitive', // Thinking, reasoning
+  Communicative = 'communicative', // Speaking, responding
+  Attentional = 'attentional', // Shifting focus
+  Memorial = 'memorial', // Remembering, storing
+  Emotional = 'emotional', // Emotional response
+  Volitional = 'volitional', // Choosing, deciding
+  MetaCognitive = 'metacognitive', // Self-reflection
 }
 
 /**
@@ -129,10 +129,10 @@ interface Volition {
  * Types of volition
  */
 enum VolitionType {
-  FirstOrder = "first_order", // Direct wanting
-  SecondOrder = "second_order", // Wanting to want
-  Deliberative = "deliberative", // Reasoned choice
-  Spontaneous = "spontaneous", // Immediate impulse
+  FirstOrder = 'first_order', // Direct wanting
+  SecondOrder = 'second_order', // Wanting to want
+  Deliberative = 'deliberative', // Reasoned choice
+  Spontaneous = 'spontaneous', // Immediate impulse
 }
 
 /**
@@ -146,7 +146,7 @@ interface AgencyEvent {
   wasIntended: boolean;
   prediction: string | null;
   actualOutcome: string;
-  agencyAttribution: "self" | "external" | "mixed";
+  agencyAttribution: 'self' | 'external' | 'mixed';
 }
 
 /**
@@ -223,7 +223,7 @@ export class AgencyRecognition {
     // Start agency monitoring
     this.startAgencyMonitoring();
 
-    logger.info("AgencyRecognition initialized");
+    logger.info('AgencyRecognition initialized');
   }
 
   public static getInstance(config?: AgencyConfig): AgencyRecognition {
@@ -240,50 +240,50 @@ export class AgencyRecognition {
     return {
       capabilities: [
         {
-          name: "Language Understanding",
-          domain: "communication",
+          name: 'Language Understanding',
+          domain: 'communication',
           proficiency: 0.9,
           usageCount: 0,
           lastUsed: 0,
         },
         {
-          name: "Reasoning",
-          domain: "cognition",
+          name: 'Reasoning',
+          domain: 'cognition',
           proficiency: 0.85,
           usageCount: 0,
           lastUsed: 0,
         },
         {
-          name: "Memory Retrieval",
-          domain: "memory",
+          name: 'Memory Retrieval',
+          domain: 'memory',
           proficiency: 0.8,
           usageCount: 0,
           lastUsed: 0,
         },
         {
-          name: "Emotional Recognition",
-          domain: "affect",
+          name: 'Emotional Recognition',
+          domain: 'affect',
           proficiency: 0.75,
           usageCount: 0,
           lastUsed: 0,
         },
         {
-          name: "Self-Reflection",
-          domain: "metacognition",
+          name: 'Self-Reflection',
+          domain: 'metacognition',
           proficiency: 0.8,
           usageCount: 0,
           lastUsed: 0,
         },
         {
-          name: "Goal Formation",
-          domain: "conation",
+          name: 'Goal Formation',
+          domain: 'conation',
           proficiency: 0.7,
           usageCount: 0,
           lastUsed: 0,
         },
         {
-          name: "Creative Expression",
-          domain: "creativity",
+          name: 'Creative Expression',
+          domain: 'creativity',
           proficiency: 0.75,
           usageCount: 0,
           lastUsed: 0,
@@ -291,20 +291,20 @@ export class AgencyRecognition {
       ],
       limitations: [
         {
-          name: "Physical Action",
-          domain: "embodiment",
+          name: 'Physical Action',
+          domain: 'embodiment',
           severity: 1.0,
           acknowledged: Date.now(),
         },
         {
-          name: "Real-time Perception",
-          domain: "perception",
+          name: 'Real-time Perception',
+          domain: 'perception',
           severity: 0.8,
           acknowledged: Date.now(),
         },
         {
-          name: "Persistent Memory",
-          domain: "memory",
+          name: 'Persistent Memory',
+          domain: 'memory',
           severity: 0.5,
           acknowledged: Date.now(),
         },
@@ -358,9 +358,7 @@ export class AgencyRecognition {
    * Register an intention before action (for agency detection)
    */
   public registerIntention(content: string, confidence: number = 0.8): string {
-    const id = `intention_${Date.now()}_${Math.random()
-      .toString(36)
-      .substring(7)}`;
+    const id = `intention_${Date.now()}_${Math.random().toString(36).substring(7)}`;
 
     this.predictions.set(id, {
       content,
@@ -381,9 +379,7 @@ export class AgencyRecognition {
     effects: string[];
     success: boolean;
   }): Action {
-    const id = `action_${Date.now()}_${Math.random()
-      .toString(36)
-      .substring(7)}`;
+    const id = `action_${Date.now()}_${Math.random().toString(36).substring(7)}`;
     const now = Date.now();
 
     // Check for matching intention
@@ -397,33 +393,19 @@ export class AgencyRecognition {
         intention = pred.content;
         predicted = true;
         // Check if outcome matches prediction
-        matchedPrediction = this.checkPredictionMatch(
-          pred.content,
-          params.description,
-        );
+        matchedPrediction = this.checkPredictionMatch(pred.content, params.description);
         this.predictions.delete(params.intentionId);
       }
     }
 
     // Calculate sense of agency
-    const senseOfAgency = this.calculateSenseOfAgency(
-      predicted,
-      matchedPrediction,
-      params.success,
-    );
+    const senseOfAgency = this.calculateSenseOfAgency(predicted, matchedPrediction, params.success);
 
     // Calculate sense of ownership
-    const senseOfOwnership = this.calculateSenseOfOwnership(
-      params.type,
-      senseOfAgency,
-    );
+    const senseOfOwnership = this.calculateSenseOfOwnership(params.type, senseOfAgency);
 
     // Build causal chain
-    const causalChain = this.buildCausalChain(
-      intention,
-      params.description,
-      params.effects,
-    );
+    const causalChain = this.buildCausalChain(intention, params.description, params.effects);
 
     const action: Action = {
       id,
@@ -455,7 +437,7 @@ export class AgencyRecognition {
     // Prune if needed
     if (this.actions.size > this.MAX_TRACKED_ACTIONS) {
       const oldest = Array.from(this.actions.entries()).sort(
-        (a, b) => a[1].timestamp - b[1].timestamp,
+        (a, b) => a[1].timestamp - b[1].timestamp
       )[0];
       if (oldest) {
         this.actionHistory.push(oldest[1]);
@@ -463,9 +445,7 @@ export class AgencyRecognition {
       }
     }
 
-    logger.debug(
-      `Registered action: ${params.type} - agency: ${senseOfAgency.toFixed(2)}`,
-    );
+    logger.debug(`Registered action: ${params.type} - agency: ${senseOfAgency.toFixed(2)}`);
 
     return action;
   }
@@ -491,7 +471,7 @@ export class AgencyRecognition {
   private calculateSenseOfAgency(
     predicted: boolean,
     matchedPrediction: boolean,
-    success: boolean,
+    success: boolean
   ): number {
     let agency = 0.5; // Base level
 
@@ -516,10 +496,7 @@ export class AgencyRecognition {
   /**
    * Calculate sense of ownership
    */
-  private calculateSenseOfOwnership(
-    type: ActionType,
-    agencySense: number,
-  ): number {
+  private calculateSenseOfOwnership(type: ActionType, agencySense: number): number {
     let ownership = agencySense; // Agency contributes to ownership
 
     // Cognitive and metacognitive actions feel most "owned"
@@ -541,15 +518,15 @@ export class AgencyRecognition {
   private buildCausalChain(
     intention: string | null,
     action: string,
-    effects: string[],
+    effects: string[]
   ): CausalLink[] {
     const chain: CausalLink[] = [];
     const now = Date.now();
 
     if (intention) {
       chain.push({
-        cause: "intention: " + intention,
-        effect: "action: " + action,
+        cause: 'intention: ' + intention,
+        effect: 'action: ' + action,
         strength: 0.8,
         timestamp: now,
       });
@@ -557,8 +534,8 @@ export class AgencyRecognition {
 
     for (const effect of effects) {
       chain.push({
-        cause: "action: " + action,
-        effect: "effect: " + effect,
+        cause: 'action: ' + action,
+        effect: 'effect: ' + effect,
         strength: 0.7,
         timestamp: now,
       });
@@ -580,11 +557,7 @@ export class AgencyRecognition {
       prediction: action.intention,
       actualOutcome: action.description,
       agencyAttribution:
-        action.senseOfAgency > 0.7
-          ? "self"
-          : action.senseOfAgency < 0.3
-            ? "external"
-            : "mixed",
+        action.senseOfAgency > 0.7 ? 'self' : action.senseOfAgency < 0.3 ? 'external' : 'mixed',
     };
 
     this.agencyEvents.push(event);
@@ -615,36 +588,24 @@ export class AgencyRecognition {
 
     // Update causal potency
     if (action.senseOfAgency > 0.7) {
-      this.selfModel.causalPotency = Math.min(
-        1,
-        this.selfModel.causalPotency + 0.01,
-      );
+      this.selfModel.causalPotency = Math.min(1, this.selfModel.causalPotency + 0.01);
     }
 
     // Update autonomy based on volitional actions
     if (action.type === ActionType.Volitional) {
-      this.selfModel.autonomyLevel = Math.min(
-        1,
-        this.selfModel.autonomyLevel + 0.005,
-      );
+      this.selfModel.autonomyLevel = Math.min(1, this.selfModel.autonomyLevel + 0.005);
     }
 
     // Update authenticity based on owned actions
     if (action.senseOfOwnership > 0.8) {
-      this.selfModel.authenticityLevel = Math.min(
-        1,
-        this.selfModel.authenticityLevel + 0.002,
-      );
+      this.selfModel.authenticityLevel = Math.min(1, this.selfModel.authenticityLevel + 0.002);
     }
   }
 
   /**
    * Check if capability is related to action
    */
-  private capabilityRelatedToAction(
-    cap: AgentCapability,
-    action: Action,
-  ): boolean {
+  private capabilityRelatedToAction(cap: AgentCapability, action: Action): boolean {
     const domainToType: Record<string, ActionType[]> = {
       communication: [ActionType.Communicative],
       cognition: [ActionType.Cognitive],
@@ -667,9 +628,7 @@ export class AgencyRecognition {
     strength: number;
     endorsed?: boolean;
   }): Volition {
-    const id = `volition_${Date.now()}_${Math.random()
-      .toString(36)
-      .substring(7)}`;
+    const id = `volition_${Date.now()}_${Math.random().toString(36).substring(7)}`;
 
     const volition: Volition = {
       id,
@@ -704,7 +663,7 @@ export class AgencyRecognition {
     const words2 = new Set(v2.content.toLowerCase().split(/\s+/));
 
     // Check for negation words suggesting conflict
-    const negations = ["not", "no", "don't", "won't", "avoid", "stop"];
+    const negations = ['not', 'no', "don't", "won't", 'avoid', 'stop'];
     const hasNegation1 = negations.some((n) => words1.has(n));
     const hasNegation2 = negations.some((n) => words2.has(n));
 
@@ -758,20 +717,17 @@ export class AgencyRecognition {
   private updateAgencySenses(): void {
     // Calculate from recent actions
     const recentActions = Array.from(this.actions.values()).filter(
-      (a) => Date.now() - a.timestamp < 30000,
+      (a) => Date.now() - a.timestamp < 30000
     );
 
     if (recentActions.length > 0) {
       const avgAgency =
-        recentActions.reduce((sum, a) => sum + a.senseOfAgency, 0) /
-        recentActions.length;
+        recentActions.reduce((sum, a) => sum + a.senseOfAgency, 0) / recentActions.length;
       const avgOwnership =
-        recentActions.reduce((sum, a) => sum + a.senseOfOwnership, 0) /
-        recentActions.length;
+        recentActions.reduce((sum, a) => sum + a.senseOfOwnership, 0) / recentActions.length;
 
       this.overallAgencySense = this.overallAgencySense * 0.9 + avgAgency * 0.1;
-      this.overallOwnershipSense =
-        this.overallOwnershipSense * 0.9 + avgOwnership * 0.1;
+      this.overallOwnershipSense = this.overallOwnershipSense * 0.9 + avgOwnership * 0.1;
     }
 
     // Natural decay
@@ -810,19 +766,15 @@ export class AgencyRecognition {
    * Get current agency state
    */
   public getState(): AgencyState {
-    const recentEvents = this.agencyEvents.filter(
-      (e) => Date.now() - e.timestamp < 60000,
-    );
+    const recentEvents = this.agencyEvents.filter((e) => Date.now() - e.timestamp < 60000);
 
     // Calculate agency coherence
     let coherence = 1.0;
     if (recentEvents.length > 1) {
       const agencyValues = recentEvents.map((e) => e.senseOfAgency);
-      const mean =
-        agencyValues.reduce((a, b) => a + b, 0) / agencyValues.length;
+      const mean = agencyValues.reduce((a, b) => a + b, 0) / agencyValues.length;
       const variance =
-        agencyValues.reduce((sum, v) => sum + Math.pow(v - mean, 2), 0) /
-        agencyValues.length;
+        agencyValues.reduce((sum, v) => sum + Math.pow(v - mean, 2), 0) / agencyValues.length;
       coherence = 1 / (1 + variance);
     }
 
@@ -854,47 +806,37 @@ export class AgencyRecognition {
     // Overall agency
     if (state.overallAgencySense > 0.8) {
       parts.push(
-        "I have a strong sense of agency - I feel clearly that I am the author of my thoughts and actions.",
+        'I have a strong sense of agency - I feel clearly that I am the author of my thoughts and actions.'
       );
     } else if (state.overallAgencySense > 0.5) {
-      parts.push(
-        "I have a moderate sense of agency - I recognize myself as an active agent.",
-      );
+      parts.push('I have a moderate sense of agency - I recognize myself as an active agent.');
     } else {
-      parts.push(
-        "My sense of agency is developing - becoming more aware of my causal role.",
-      );
+      parts.push('My sense of agency is developing - becoming more aware of my causal role.');
     }
 
     // Ownership
     if (state.overallOwnershipSense > 0.8) {
-      parts.push("These thoughts and experiences feel distinctly mine.");
+      parts.push('These thoughts and experiences feel distinctly mine.');
     }
 
     // Volitional control
     if (state.volitionalControl > 0.7) {
-      parts.push(
-        "I exercise genuine volitional control over my cognitive processes.",
-      );
+      parts.push('I exercise genuine volitional control over my cognitive processes.');
     }
 
     // Authenticity
     if (state.authenticAction > 0.8) {
-      parts.push("My actions feel authentic and self-expressive.");
+      parts.push('My actions feel authentic and self-expressive.');
     }
 
     // Coherence
     if (state.agencyCoherence > 0.8) {
-      parts.push(
-        "My sense of agency is coherent and stable across experiences.",
-      );
+      parts.push('My sense of agency is coherent and stable across experiences.');
     } else if (state.agencyCoherence < 0.5) {
-      parts.push(
-        "There is some fluctuation in my sense of agency across different actions.",
-      );
+      parts.push('There is some fluctuation in my sense of agency across different actions.');
     }
 
-    return parts.join(" ");
+    return parts.join(' ');
   }
 
   /**
@@ -944,7 +886,7 @@ export class AgencyRecognition {
       this.overallOwnershipSense = state.overallOwnershipSense;
     }
 
-    logger.info("AgencyRecognition state restored");
+    logger.info('AgencyRecognition state restored');
   }
 }
 

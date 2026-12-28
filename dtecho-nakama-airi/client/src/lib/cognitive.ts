@@ -2,11 +2,15 @@
  * DTE Cognitive State Machine
  * Implements the Deep Tree Echo cognitive loop with state transitions,
  * endocrine event mapping, and expression selection.
- * 
+ *
  * Derived from: /live2d-dtecho, /ec9o, /unreal-echo skills
  */
 
-import { EndocrineEvent, VirtualEndocrineSystem, CognitiveMode } from "./endocrine";
+import {
+  EndocrineEvent,
+  VirtualEndocrineSystem,
+  CognitiveMode,
+} from "./endocrine";
 
 export enum DTEState {
   IDLE = "Idle",
@@ -56,50 +60,168 @@ const DTE_EXPRESSION_MAP: Record<string, DTEExpression> = {
 };
 
 // DTE State → Endocrine Event mapping from live2d-char-model skill
-const DTE_ENDOCRINE_MAP: Record<string, { event: EndocrineEvent; intensity: number }> = {
-  [DTEState.RECURSIVE_EXPANSION]: { event: EndocrineEvent.NOVELTY_ENCOUNTERED, intensity: 0.6 },
-  [DTEState.NOVEL_INSIGHTS]: { event: EndocrineEvent.REWARD_RECEIVED, intensity: 0.7 },
-  [DTEState.ENTROPY_THRESHOLD]: { event: EndocrineEvent.THREAT_DETECTED, intensity: 0.5 },
-  [DTEState.SYNTHESIS_PHASE]: { event: EndocrineEvent.GOAL_ACHIEVED, intensity: 0.6 },
-  [DTEState.SELF_SEALING_LOOP]: { event: EndocrineEvent.ERROR_DETECTED, intensity: 0.4 },
-  [DTEState.KNOWLEDGE_INTEGRATION]: { event: EndocrineEvent.SOCIAL_BOND_SIGNAL, intensity: 0.5 },
-  [DTEState.PATTERN_RECOGNITION]: { event: EndocrineEvent.REWARD_RECEIVED, intensity: 0.8 },
-  [DTEState.EXTERNAL_VALIDATION]: { event: EndocrineEvent.REWARD_RECEIVED, intensity: 0.9 },
-  [DTEState.DEEP_RECURSION]: { event: EndocrineEvent.NOISE_EXCESSIVE, intensity: 0.3 },
+const DTE_ENDOCRINE_MAP: Record<
+  string,
+  { event: EndocrineEvent; intensity: number }
+> = {
+  [DTEState.RECURSIVE_EXPANSION]: {
+    event: EndocrineEvent.NOVELTY_ENCOUNTERED,
+    intensity: 0.6,
+  },
+  [DTEState.NOVEL_INSIGHTS]: {
+    event: EndocrineEvent.REWARD_RECEIVED,
+    intensity: 0.7,
+  },
+  [DTEState.ENTROPY_THRESHOLD]: {
+    event: EndocrineEvent.THREAT_DETECTED,
+    intensity: 0.5,
+  },
+  [DTEState.SYNTHESIS_PHASE]: {
+    event: EndocrineEvent.GOAL_ACHIEVED,
+    intensity: 0.6,
+  },
+  [DTEState.SELF_SEALING_LOOP]: {
+    event: EndocrineEvent.ERROR_DETECTED,
+    intensity: 0.4,
+  },
+  [DTEState.KNOWLEDGE_INTEGRATION]: {
+    event: EndocrineEvent.SOCIAL_BOND_SIGNAL,
+    intensity: 0.5,
+  },
+  [DTEState.PATTERN_RECOGNITION]: {
+    event: EndocrineEvent.REWARD_RECEIVED,
+    intensity: 0.8,
+  },
+  [DTEState.EXTERNAL_VALIDATION]: {
+    event: EndocrineEvent.REWARD_RECEIVED,
+    intensity: 0.9,
+  },
+  [DTEState.DEEP_RECURSION]: {
+    event: EndocrineEvent.NOISE_EXCESSIVE,
+    intensity: 0.3,
+  },
 };
 
 // State transition adjacency (which states can follow which)
 const ADJACENCY: Record<DTEState, DTEState[]> = {
-  [DTEState.IDLE]: [DTEState.RECURSIVE_EXPANSION, DTEState.PATTERN_RECOGNITION, DTEState.DEEP_RECURSION],
-  [DTEState.RECURSIVE_EXPANSION]: [DTEState.NOVEL_INSIGHTS, DTEState.ENTROPY_THRESHOLD, DTEState.SELF_SEALING_LOOP],
-  [DTEState.NOVEL_INSIGHTS]: [DTEState.SYNTHESIS_PHASE, DTEState.PATTERN_RECOGNITION, DTEState.KNOWLEDGE_INTEGRATION],
-  [DTEState.ENTROPY_THRESHOLD]: [DTEState.EVOLUTIONARY_PRUNING, DTEState.SELF_SEALING_LOOP, DTEState.IDLE],
-  [DTEState.SYNTHESIS_PHASE]: [DTEState.KNOWLEDGE_INTEGRATION, DTEState.SELF_REFERENCE_POINT, DTEState.IDLE],
+  [DTEState.IDLE]: [
+    DTEState.RECURSIVE_EXPANSION,
+    DTEState.PATTERN_RECOGNITION,
+    DTEState.DEEP_RECURSION,
+  ],
+  [DTEState.RECURSIVE_EXPANSION]: [
+    DTEState.NOVEL_INSIGHTS,
+    DTEState.ENTROPY_THRESHOLD,
+    DTEState.SELF_SEALING_LOOP,
+  ],
+  [DTEState.NOVEL_INSIGHTS]: [
+    DTEState.SYNTHESIS_PHASE,
+    DTEState.PATTERN_RECOGNITION,
+    DTEState.KNOWLEDGE_INTEGRATION,
+  ],
+  [DTEState.ENTROPY_THRESHOLD]: [
+    DTEState.EVOLUTIONARY_PRUNING,
+    DTEState.SELF_SEALING_LOOP,
+    DTEState.IDLE,
+  ],
+  [DTEState.SYNTHESIS_PHASE]: [
+    DTEState.KNOWLEDGE_INTEGRATION,
+    DTEState.SELF_REFERENCE_POINT,
+    DTEState.IDLE,
+  ],
   [DTEState.SELF_SEALING_LOOP]: [DTEState.RECURSIVE_EXPANSION, DTEState.IDLE],
-  [DTEState.KNOWLEDGE_INTEGRATION]: [DTEState.SELF_REFERENCE_POINT, DTEState.IDLE, DTEState.DEEP_RECURSION],
-  [DTEState.SELF_REFERENCE_POINT]: [DTEState.RECURSIVE_EXPANSION, DTEState.DEEP_RECURSION, DTEState.IDLE],
-  [DTEState.PATTERN_RECOGNITION]: [DTEState.NOVEL_INSIGHTS, DTEState.SYNTHESIS_PHASE, DTEState.RECURSIVE_EXPANSION],
+  [DTEState.KNOWLEDGE_INTEGRATION]: [
+    DTEState.SELF_REFERENCE_POINT,
+    DTEState.IDLE,
+    DTEState.DEEP_RECURSION,
+  ],
+  [DTEState.SELF_REFERENCE_POINT]: [
+    DTEState.RECURSIVE_EXPANSION,
+    DTEState.DEEP_RECURSION,
+    DTEState.IDLE,
+  ],
+  [DTEState.PATTERN_RECOGNITION]: [
+    DTEState.NOVEL_INSIGHTS,
+    DTEState.SYNTHESIS_PHASE,
+    DTEState.RECURSIVE_EXPANSION,
+  ],
   [DTEState.EVOLUTIONARY_PRUNING]: [DTEState.SYNTHESIS_PHASE, DTEState.IDLE],
   [DTEState.EXTERNAL_VALIDATION]: [DTEState.NOVEL_INSIGHTS, DTEState.IDLE],
   [DTEState.SPEAKING]: [DTEState.IDLE, DTEState.SYNTHESIS_PHASE],
-  [DTEState.DEEP_RECURSION]: [DTEState.SELF_REFERENCE_POINT, DTEState.IDLE, DTEState.RECURSIVE_EXPANSION],
+  [DTEState.DEEP_RECURSION]: [
+    DTEState.SELF_REFERENCE_POINT,
+    DTEState.IDLE,
+    DTEState.RECURSIVE_EXPANSION,
+  ],
 };
 
 // Cognitive thought templates for each state
 const THOUGHT_TEMPLATES: Record<DTEState, string[]> = {
-  [DTEState.IDLE]: ["Observing the flow of information...", "Waiting for a signal in the noise...", "Resting in the space between thoughts..."],
-  [DTEState.RECURSIVE_EXPANSION]: ["Expanding the search space recursively...", "Branching into unexplored territory...", "Each layer reveals new patterns..."],
-  [DTEState.NOVEL_INSIGHTS]: ["A new connection emerges!", "This pattern was hidden in plain sight...", "The pieces are falling into place..."],
-  [DTEState.ENTROPY_THRESHOLD]: ["Entropy is rising... need to prune...", "Too many possibilities, narrowing focus...", "The noise is overwhelming the signal..."],
-  [DTEState.SYNTHESIS_PHASE]: ["Weaving disparate threads together...", "The synthesis is crystallizing...", "Convergence achieved."],
-  [DTEState.SELF_SEALING_LOOP]: ["Detecting a circular reference...", "This path leads back to itself...", "Breaking the loop..."],
-  [DTEState.KNOWLEDGE_INTEGRATION]: ["Integrating new knowledge into the graph...", "Updating the world model...", "This changes everything I thought I knew..."],
-  [DTEState.SELF_REFERENCE_POINT]: ["Examining my own process...", "Meta-cognition activated...", "What am I, really?"],
-  [DTEState.PATTERN_RECOGNITION]: ["I see it now!", "The pattern repeats at every scale...", "Fractal structure detected..."],
-  [DTEState.EVOLUTIONARY_PRUNING]: ["Removing dead branches...", "Only the fittest ideas survive...", "Simplifying the model..."],
-  [DTEState.EXTERNAL_VALIDATION]: ["External input received!", "Someone is engaging with me!", "Validating against external data..."],
-  [DTEState.SPEAKING]: ["Formulating a response...", "Translating thoughts to words...", "Expressing..."],
-  [DTEState.DEEP_RECURSION]: ["Going deeper...", "The rabbit hole has no bottom...", "Fractal descent..."],
+  [DTEState.IDLE]: [
+    "Observing the flow of information...",
+    "Waiting for a signal in the noise...",
+    "Resting in the space between thoughts...",
+  ],
+  [DTEState.RECURSIVE_EXPANSION]: [
+    "Expanding the search space recursively...",
+    "Branching into unexplored territory...",
+    "Each layer reveals new patterns...",
+  ],
+  [DTEState.NOVEL_INSIGHTS]: [
+    "A new connection emerges!",
+    "This pattern was hidden in plain sight...",
+    "The pieces are falling into place...",
+  ],
+  [DTEState.ENTROPY_THRESHOLD]: [
+    "Entropy is rising... need to prune...",
+    "Too many possibilities, narrowing focus...",
+    "The noise is overwhelming the signal...",
+  ],
+  [DTEState.SYNTHESIS_PHASE]: [
+    "Weaving disparate threads together...",
+    "The synthesis is crystallizing...",
+    "Convergence achieved.",
+  ],
+  [DTEState.SELF_SEALING_LOOP]: [
+    "Detecting a circular reference...",
+    "This path leads back to itself...",
+    "Breaking the loop...",
+  ],
+  [DTEState.KNOWLEDGE_INTEGRATION]: [
+    "Integrating new knowledge into the graph...",
+    "Updating the world model...",
+    "This changes everything I thought I knew...",
+  ],
+  [DTEState.SELF_REFERENCE_POINT]: [
+    "Examining my own process...",
+    "Meta-cognition activated...",
+    "What am I, really?",
+  ],
+  [DTEState.PATTERN_RECOGNITION]: [
+    "I see it now!",
+    "The pattern repeats at every scale...",
+    "Fractal structure detected...",
+  ],
+  [DTEState.EVOLUTIONARY_PRUNING]: [
+    "Removing dead branches...",
+    "Only the fittest ideas survive...",
+    "Simplifying the model...",
+  ],
+  [DTEState.EXTERNAL_VALIDATION]: [
+    "External input received!",
+    "Someone is engaging with me!",
+    "Validating against external data...",
+  ],
+  [DTEState.SPEAKING]: [
+    "Formulating a response...",
+    "Translating thoughts to words...",
+    "Expressing...",
+  ],
+  [DTEState.DEEP_RECURSION]: [
+    "Going deeper...",
+    "The rabbit hole has no bottom...",
+    "Fractal descent...",
+  ],
 };
 
 export interface CognitiveSnapshot {

@@ -119,9 +119,7 @@ export class EmailProcessor {
   private async generateResponse(email: EmailMessage, content: string): Promise<string | null> {
     try {
       // Get conversation history for context
-      const history = transcript(
-        previousTurns(this.memoryStore, emailConversation(email.from))
-      );
+      const history = transcript(previousTurns(this.memoryStore, emailConversation(email.from)));
 
       // Get persona context
       const personality = this.personaCore.getPersonality();

@@ -154,7 +154,7 @@ export class Dove9System extends EventEmitter {
 
     // Convert mail to process using the bridge
     const process = this.mailBridge.mailToProcess(mail);
-    
+
     // Register the process with the kernel
     // Note: We need to use the kernel's internal process registration
     // For now, we'll still use createProcess but with bridge-calculated priority
@@ -259,10 +259,10 @@ export class Dove9System extends EventEmitter {
 
     // Convert the original mail to a process
     const process = this.mailBridge.mailToProcess(mail);
-    
+
     // Mark process as completed
     process.state = 'completed' as any;
-    
+
     // Convert process back to mail with the response
     return this.mailBridge.processToMail(process, responseBody);
   }

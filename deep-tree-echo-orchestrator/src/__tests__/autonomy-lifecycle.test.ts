@@ -27,7 +27,7 @@ describe('AutonomyLifecycleCoordinator', () => {
     });
     coordinator = new AutonomyLifecycleCoordinator(
       { coherenceThreshold: 0.6, selfAssessmentInterval: 5 },
-      processor,
+      processor
     );
   });
 
@@ -151,12 +151,16 @@ describe('AutonomyLifecycleCoordinator', () => {
 
       await coordinator.executePhase(AutonomyPhase.PERCEPTION);
 
-      expect(startHandler).toHaveBeenCalledWith(expect.objectContaining({
-        phase: AutonomyPhase.PERCEPTION,
-      }));
-      expect(completeHandler).toHaveBeenCalledWith(expect.objectContaining({
-        phase: AutonomyPhase.PERCEPTION,
-      }));
+      expect(startHandler).toHaveBeenCalledWith(
+        expect.objectContaining({
+          phase: AutonomyPhase.PERCEPTION,
+        })
+      );
+      expect(completeHandler).toHaveBeenCalledWith(
+        expect.objectContaining({
+          phase: AutonomyPhase.PERCEPTION,
+        })
+      );
     });
 
     it('should update currentPhase during execution', async () => {
@@ -175,15 +179,21 @@ describe('AutonomyLifecycleCoordinator', () => {
       const results = await coordinator.runCycle();
 
       expect(results.length).toBe(5);
-      expect(results.map(r => r.phase)).toEqual([
-        'perception', 'modeling', 'reflection', 'mirroring', 'enaction',
+      expect(results.map((r) => r.phase)).toEqual([
+        'perception',
+        'modeling',
+        'reflection',
+        'mirroring',
+        'enaction',
       ]);
       expect(coordinator.getCycleCount()).toBe(1);
       expect(cycleStartHandler).toHaveBeenCalledWith({ cycleId: 1 });
-      expect(cycleCompleteHandler).toHaveBeenCalledWith(expect.objectContaining({
-        cycleId: 1,
-        results: expect.any(Array),
-      }));
+      expect(cycleCompleteHandler).toHaveBeenCalledWith(
+        expect.objectContaining({
+          cycleId: 1,
+          results: expect.any(Array),
+        })
+      );
     });
 
     it('should increment cycle count on each run', async () => {
@@ -208,7 +218,7 @@ describe('AutonomyLifecycleCoordinator', () => {
       // Create a coordinator with very high threshold
       const strictCoordinator = new AutonomyLifecycleCoordinator(
         { coherenceThreshold: 0.99 },
-        processor,
+        processor
       );
       strictCoordinator.on('coherence:low', handler);
 
@@ -229,10 +239,12 @@ describe('AutonomyLifecycleCoordinator', () => {
       }
 
       expect(handler).toHaveBeenCalledTimes(1);
-      expect(handler).toHaveBeenCalledWith(expect.objectContaining({
-        cycleCount: 5,
-        averageCoherence: expect.any(Number),
-      }));
+      expect(handler).toHaveBeenCalledWith(
+        expect.objectContaining({
+          cycleCount: 5,
+          averageCoherence: expect.any(Number),
+        })
+      );
     });
   });
 
@@ -278,17 +290,14 @@ describe('AutonomyLifecycleCoordinator', () => {
 
   describe('Automatic Cycling', () => {
     it('should auto-cycle when cycleIntervalMs > 0', async () => {
-      const autoCoordinator = new AutonomyLifecycleCoordinator(
-        { cycleIntervalMs: 50 },
-        processor,
-      );
+      const autoCoordinator = new AutonomyLifecycleCoordinator({ cycleIntervalMs: 50 }, processor);
       const handler = jest.fn();
       autoCoordinator.on('cycle:complete', handler);
 
       autoCoordinator.start();
 
       // Wait for at least one cycle
-      await new Promise(resolve => setTimeout(resolve, 120));
+      await new Promise((resolve) => setTimeout(resolve, 120));
 
       autoCoordinator.stop();
       expect(handler).toHaveBeenCalled();

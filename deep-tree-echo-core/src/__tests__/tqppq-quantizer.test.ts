@@ -243,8 +243,12 @@ describe('TQ ⊗ PPQ Quantizer', () => {
   describe('Hardware Cost Model', () => {
     it('should have TQ_PPQ cost lower than INT8', () => {
       expect(HARDWARE_COSTS.TQ_PPQ.gatesPerMAC).toBeLessThan(HARDWARE_COSTS.INT8.gatesPerMAC);
-      expect(HARDWARE_COSTS.TQ_PPQ.energyPerMAC_pJ).toBeLessThan(HARDWARE_COSTS.INT8.energyPerMAC_pJ);
-      expect(HARDWARE_COSTS.TQ_PPQ.criticalPathDepth).toBeLessThan(HARDWARE_COSTS.INT8.criticalPathDepth);
+      expect(HARDWARE_COSTS.TQ_PPQ.energyPerMAC_pJ).toBeLessThan(
+        HARDWARE_COSTS.INT8.energyPerMAC_pJ
+      );
+      expect(HARDWARE_COSTS.TQ_PPQ.criticalPathDepth).toBeLessThan(
+        HARDWARE_COSTS.INT8.criticalPathDepth
+      );
     });
 
     it('should estimate inference cost correctly', () => {

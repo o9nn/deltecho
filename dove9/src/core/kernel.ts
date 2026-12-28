@@ -580,7 +580,7 @@ export class Dove9Kernel extends EventEmitter {
       return [];
     }
 
-    return Array.from(this.processTable.values()).filter(p => p.state === targetState);
+    return Array.from(this.processTable.values()).filter((p) => p.state === targetState);
   }
 
   /**

@@ -132,9 +132,9 @@ describe('MailProtocolBridge', () => {
       const normal = bridge.mailToProcess(baseMail);
       expect(normal.priority).toBe(7); // Default 5 + 2 for single recipient
 
-      const groupMail = bridge.mailToProcess({ 
-        ...baseMail, 
-        to: ['a@example.com', 'b@example.com', 'c@example.com']  // Multiple recipients
+      const groupMail = bridge.mailToProcess({
+        ...baseMail,
+        to: ['a@example.com', 'b@example.com', 'c@example.com'], // Multiple recipients
       });
       expect(groupMail.priority).toBe(5); // Default 5, no single recipient bonus
 

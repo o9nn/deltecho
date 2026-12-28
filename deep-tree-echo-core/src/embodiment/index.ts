@@ -45,10 +45,7 @@ export type {
 } from './MeshPainterBridge.js';
 
 // --- CharacterRegistry ---
-export {
-  CharacterRegistry,
-  CharacterRegistry as default,
-} from './CharacterRegistry.js';
+export { CharacterRegistry, CharacterRegistry as default } from './CharacterRegistry.js';
 export type {
   OCEANPersonality,
   EndocrineBaselines,
@@ -72,10 +69,7 @@ export type {
 } from './EndocrineExpressionBridge.js';
 
 // --- ExpressionTickPipeline ---
-export {
-  ExpressionTickPipeline,
-  createExpressionTickPipeline,
-} from './ExpressionTickPipeline.js';
+export { ExpressionTickPipeline, createExpressionTickPipeline } from './ExpressionTickPipeline.js';
 export type {
   CubismParameterUpdate,
   FrameOutput,

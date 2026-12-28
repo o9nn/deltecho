@@ -31,9 +31,7 @@ export type {
   ScriptLoadState,
 } from './types.js';
 
-export type {
-  LorenzConfig,
-} from './LorenzChaoticDriver.js';
+export type { LorenzConfig } from './LorenzChaoticDriver.js';
 
 export type {
   NeuroChaoPersonality,
@@ -53,10 +51,7 @@ export type {
   AngelicaCognitiveState,
 } from './AngelicaStrategicDriver.js';
 
-export {
-  AngelicaDiary,
-  ANGELICA_MEMORY_SEEDS,
-} from './AngelicaDiary.js';
+export { AngelicaDiary, ANGELICA_MEMORY_SEEDS } from './AngelicaDiary.js';
 
 export type {
   DiaryEntry,

@@ -262,16 +262,18 @@ export class ProactiveLoop extends EventEmitter {
     }
 
     log.info('Starting proactive autonomous loop');
-    log.info(`Configuration: cycle=${this.config.cycleIntervalMs}ms, ` +
-      `maxStimuli=${this.config.maxStimuliPerCycle}, ` +
-      `actionThreshold=${this.config.actionThreshold}`);
+    log.info(
+      `Configuration: cycle=${this.config.cycleIntervalMs}ms, ` +
+        `maxStimuli=${this.config.maxStimuliPerCycle}, ` +
+        `actionThreshold=${this.config.actionThreshold}`
+    );
 
     this.state.running = true;
     this.state.currentPhase = ProactivePhase.PERCEIVE;
 
     // Start the cognitive cycle timer
     this.cycleTimer = setInterval(() => {
-      this.runCycle().catch(error => {
+      this.runCycle().catch((error) => {
         log.error('Proactive cycle error:', error);
         this.emitEvent({
           type: 'error',
@@ -342,7 +344,6 @@ export class ProactiveLoop extends EventEmitter {
       // Phase 5: INTEGRATE
       await this.transitionPhase(ProactivePhase.INTEGRATE);
       await this.integrate(actions, reflection);
-
     } catch (error) {
       log.error(`Cycle ${this.state.cycleNumber} error:`, error);
     }
@@ -401,9 +402,11 @@ export class ProactiveLoop extends EventEmitter {
     this.state.stimuliProcessed += processed.length;
 
     if (processed.length > 0) {
-      log.info(`Perceived ${processed.length} stimuli (types: ${
-        [...new Set(processed.map(s => s.type))].join(', ')
-      })`);
+      log.info(
+        `Perceived ${processed.length} stimuli (types: ${[
+          ...new Set(processed.map((s) => s.type)),
+        ].join(', ')})`
+      );
     }
 
     return processed;
@@ -418,23 +421,23 @@ export class ProactiveLoop extends EventEmitter {
     // Calculate cognitive load from active goals and pending stimuli
     const goalLoad = Math.min(1, activeGoals.length / this.config.maxConcurrentActions);
     const stimuliLoad = Math.min(1, stimuli.length / this.config.maxStimuliPerCycle);
-    const cognitiveLoad = (goalLoad * 0.6 + stimuliLoad * 0.4);
+    const cognitiveLoad = goalLoad * 0.6 + stimuliLoad * 0.4;
 
     // Calculate emotional valence from stimuli priorities
-    const avgPriority = stimuli.length > 0
-      ? stimuli.reduce((sum, s) => sum + s.priority, 0) / stimuli.length
-      : 5;
+    const avgPriority =
+      stimuli.length > 0 ? stimuli.reduce((sum, s) => sum + s.priority, 0) / stimuli.length : 5;
     const emotionalValence = (avgPriority - 5) / 5; // Normalize to [-1, 1]
 
     // Calculate memory coherence (how well goals align with each other)
-    const completedGoals = [...this.goals.values()].filter(g => g.status === 'completed').length;
+    const completedGoals = [...this.goals.values()].filter((g) => g.status === 'completed').length;
     const totalGoals = this.goals.size;
     const memoryCoherence = totalGoals > 0 ? completedGoals / totalGoals : 1;
 
     // Calculate goal alignment
-    const goalAlignment = activeGoals.length > 0
-      ? activeGoals.reduce((sum, g) => sum + g.priority, 0) / (activeGoals.length * 10)
-      : 0;
+    const goalAlignment =
+      activeGoals.length > 0
+        ? activeGoals.reduce((sum, g) => sum + g.priority, 0) / (activeGoals.length * 10)
+        : 0;
 
     // Self-image delta: how much the system has changed this cycle
     const selfImageDelta = stimuli.length > 0 ? 0.01 * stimuli.length : 0;
@@ -459,10 +462,7 @@ export class ProactiveLoop extends EventEmitter {
   /**
    * Phase 3: PLAN - Generate or update goals based on reflection
    */
-  private async plan(
-    reflection: ReflectionResult,
-    stimuli: EnvironmentStimulus[]
-  ): Promise<void> {
+  private async plan(reflection: ReflectionResult, stimuli: EnvironmentStimulus[]): Promise<void> {
     if (!this.config.enableAutonomousGoals) return;
 
     // Generate goals from high-priority stimuli
@@ -513,7 +513,7 @@ export class ProactiveLoop extends EventEmitter {
   private async act(): Promise<ActionResult[]> {
     const results: ActionResult[] = [];
     const activeGoals = this.getActiveGoals()
-      .filter(g => g.status === 'pending')
+      .filter((g) => g.status === 'pending')
       .sort((a, b) => b.priority - a.priority)
       .slice(0, this.config.maxConcurrentActions);
 
@@ -582,7 +582,7 @@ export class ProactiveLoop extends EventEmitter {
     }
 
     // Update goal statuses
-    goalsUpdated = actions.filter(a => a.success).length;
+    goalsUpdated = actions.filter((a) => a.success).length;
 
     // Update self-image if significant changes occurred
     if (this.config.enableSelfImageUpdates && reflection.selfImageDelta > 0.05) {
@@ -680,9 +680,7 @@ export class ProactiveLoop extends EventEmitter {
    * Get active (non-completed, non-deferred) goals
    */
   private getActiveGoals(): AutonomousGoal[] {
-    return [...this.goals.values()].filter(
-      g => g.status === 'pending' || g.status === 'active'
-    );
+    return [...this.goals.values()].filter((g) => g.status === 'pending' || g.status === 'active');
   }
 
   /**
@@ -693,7 +691,7 @@ export class ProactiveLoop extends EventEmitter {
     const goalWeight = Math.min(1, this.state.goalsCompleted / 100);
     const stimuliWeight = Math.min(1, this.state.stimuliProcessed / 500);
 
-    return (cycleWeight * 0.4 + goalWeight * 0.35 + stimuliWeight * 0.25);
+    return cycleWeight * 0.4 + goalWeight * 0.35 + stimuliWeight * 0.25;
   }
 
   /**
@@ -720,7 +718,9 @@ export class ProactiveLoop extends EventEmitter {
     if (targetStage !== this.state.ontogeneticStage) {
       const oldStage = this.state.ontogeneticStage;
       this.state.ontogeneticStage = targetStage;
-      log.info(`Ontogenetic advancement: ${oldStage} → ${targetStage} (progress: ${(progress * 100).toFixed(1)}%)`);
+      log.info(
+        `Ontogenetic advancement: ${oldStage} → ${targetStage} (progress: ${(progress * 100).toFixed(1)}%)`
+      );
       this.emitEvent({
         type: 'ontogenetic_advance',
         from: oldStage,

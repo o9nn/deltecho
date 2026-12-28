@@ -66,21 +66,72 @@ const DEFAULT_SANITIZER_CONFIG: SanitizerConfig = {
  * https://developer.mozilla.org/en-US/docs/Web/HTML/Attributes#event_handler_attributes
  */
 const DANGEROUS_HTML_ATTRIBUTES = [
-  'onabort', 'onblur', 'onchange', 'onclick', 'ondblclick', 'onerror',
-  'onfocus', 'onkeydown', 'onkeypress', 'onkeyup', 'onload', 'onmousedown',
-  'onmousemove', 'onmouseout', 'onmouseover', 'onmouseup', 'onreset',
-  'onresize', 'onscroll', 'onselect', 'onsubmit', 'onunload',
-  'onanimationend', 'onanimationiteration', 'onanimationstart',
-  'ontransitionend', 'oncontextmenu', 'oncopy', 'oncut', 'onpaste',
+  'onabort',
+  'onblur',
+  'onchange',
+  'onclick',
+  'ondblclick',
+  'onerror',
+  'onfocus',
+  'onkeydown',
+  'onkeypress',
+  'onkeyup',
+  'onload',
+  'onmousedown',
+  'onmousemove',
+  'onmouseout',
+  'onmouseover',
+  'onmouseup',
+  'onreset',
+  'onresize',
+  'onscroll',
+  'onselect',
+  'onsubmit',
+  'onunload',
+  'onanimationend',
+  'onanimationiteration',
+  'onanimationstart',
+  'ontransitionend',
+  'oncontextmenu',
+  'oncopy',
+  'oncut',
+  'onpaste',
 ];
 
 /** File extensions associated with executable or dangerous files */
 const DANGEROUS_EXTENSIONS = new Set([
-  '.exe', '.bat', '.cmd', '.com', '.msi', '.pif', '.application',
-  '.gadget', '.msp', '.hta', '.cpl', '.msc', '.jar', '.scr',
-  '.vbs', '.vbe', '.js', '.jse', '.ws', '.wsf', '.wsc', '.wsh',
-  '.ps1', '.ps1xml', '.ps2', '.ps2xml', '.psc1', '.psc2',
-  '.reg', '.inf', '.lnk', '.url',
+  '.exe',
+  '.bat',
+  '.cmd',
+  '.com',
+  '.msi',
+  '.pif',
+  '.application',
+  '.gadget',
+  '.msp',
+  '.hta',
+  '.cpl',
+  '.msc',
+  '.jar',
+  '.scr',
+  '.vbs',
+  '.vbe',
+  '.js',
+  '.jse',
+  '.ws',
+  '.wsf',
+  '.wsc',
+  '.wsh',
+  '.ps1',
+  '.ps1xml',
+  '.ps2',
+  '.ps2xml',
+  '.psc1',
+  '.psc2',
+  '.reg',
+  '.inf',
+  '.lnk',
+  '.url',
 ]);
 
 /**
@@ -130,7 +181,10 @@ export class EmailSanitizer {
     if (totalRecipients > this.config.maxRecipients) {
       rejected = true;
       rejectionReason = `Too many recipients: ${totalRecipients} (max: ${this.config.maxRecipients})`;
-      log.warn('Email rejected: too many recipients', { count: totalRecipients, messageId: message.messageId });
+      log.warn('Email rejected: too many recipients', {
+        count: totalRecipients,
+        messageId: message.messageId,
+      });
       return { message, wasModified: false, rejected, rejectionReason, actions };
     }
 
@@ -144,10 +198,9 @@ export class EmailSanitizer {
     // 4. Check body size
     const bodyBytes = Buffer.byteLength(sanitized.body, 'utf8');
     if (bodyBytes > this.config.maxBodyLength) {
-      sanitized.body = sanitized.body.substring(
-        0,
-        Math.floor(this.config.maxBodyLength * 0.75)
-      ) + '\n\n[Content truncated due to size limit]';
+      sanitized.body =
+        sanitized.body.substring(0, Math.floor(this.config.maxBodyLength * 0.75)) +
+        '\n\n[Content truncated due to size limit]';
       actions.push('truncated_body');
       log.info('Email body truncated due to size limit', {
         originalSize: bodyBytes,
@@ -229,7 +282,7 @@ export class EmailSanitizer {
   private sanitizeAddress(address: string): string {
     return address
       .replace(/[\x00-\x1f\x7f]/g, '') // Remove control characters
-      .replace(/\r?\n/g, '')            // Remove line breaks (header injection)
+      .replace(/\r?\n/g, '') // Remove line breaks (header injection)
       .trim();
   }
 
@@ -239,9 +292,9 @@ export class EmailSanitizer {
   private sanitizeHeader(value: string, maxLength = 998): string {
     let sanitized = value
       .replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/g, '') // Remove dangerous control chars
-      .replace(/\r\n(?![ \t])/g, ' ')  // Fold CRLF that isn't legitimate folding
-      .replace(/\r(?!\n)/g, ' ')       // Remove bare CR
-      .replace(/\n(?![ \t])/g, ' ');   // Remove bare LF that isn't folding
+      .replace(/\r\n(?![ \t])/g, ' ') // Fold CRLF that isn't legitimate folding
+      .replace(/\r(?!\n)/g, ' ') // Remove bare CR
+      .replace(/\n(?![ \t])/g, ' '); // Remove bare LF that isn't folding
 
     if (this.config.normalizeUnicode) {
       try {
@@ -262,9 +315,10 @@ export class EmailSanitizer {
   /**
    * Sanitize all headers in the map
    */
-  private sanitizeHeaders(
-    headers: Map<string, string>
-  ): { headers: Map<string, string>; modified: boolean } {
+  private sanitizeHeaders(headers: Map<string, string>): {
+    headers: Map<string, string>;
+    modified: boolean;
+  } {
     const sanitized = new Map<string, string>();
     let modified = false;
 
@@ -328,7 +382,7 @@ export class EmailSanitizer {
    */
   private sanitizePlainText(text: string): string {
     return text
-      .replace(/\x00/g, '')                       // Remove null bytes
+      .replace(/\x00/g, '') // Remove null bytes
       .replace(/[\x01-\x08\x0e-\x1f\x7f]/g, ''); // Remove dangerous control chars (keep \t, \n, \r)
   }
 

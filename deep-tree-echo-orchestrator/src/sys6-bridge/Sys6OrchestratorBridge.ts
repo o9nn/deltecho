@@ -11,12 +11,7 @@
  */
 
 import { EventEmitter } from 'events';
-import {
-  getLogger,
-  LLMService,
-  RAGMemoryStore,
-  PersonaCore,
-} from 'deep-tree-echo-core';
+import { getLogger, LLMService, RAGMemoryStore, PersonaCore } from 'deep-tree-echo-core';
 import {
   createCognitiveServices,
   transcript,

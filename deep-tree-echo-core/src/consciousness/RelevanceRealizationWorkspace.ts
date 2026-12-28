@@ -24,12 +24,10 @@
  * 5. **Trialectic Integration**: Agent-Arena-Relation dynamics
  */
 
-import { EventEmitter } from "events";
-import { getLogger } from "../utils/logger.js";
+import { EventEmitter } from 'events';
+import { getLogger } from '../utils/logger.js';
 
-const log = getLogger(
-  "deep-tree-echo-core/consciousness/RelevanceRealizationWorkspace",
-);
+const log = getLogger('deep-tree-echo-core/consciousness/RelevanceRealizationWorkspace');
 
 // ============================================================
 // TYPES AND INTERFACES
@@ -39,16 +37,16 @@ const log = getLogger(
  * Cognitive domain for specialist processes
  */
 export enum CognitiveDomain {
-  Perception = "perception",
-  Memory = "memory",
-  Reasoning = "reasoning",
-  Emotion = "emotion",
-  Motor = "motor",
-  Language = "language",
-  Spatial = "spatial",
-  Social = "social",
-  Temporal = "temporal",
-  Metacognitive = "metacognitive",
+  Perception = 'perception',
+  Memory = 'memory',
+  Reasoning = 'reasoning',
+  Emotion = 'emotion',
+  Motor = 'motor',
+  Language = 'language',
+  Spatial = 'spatial',
+  Social = 'social',
+  Temporal = 'temporal',
+  Metacognitive = 'metacognitive',
 }
 
 /**
@@ -56,17 +54,17 @@ export enum CognitiveDomain {
  */
 export enum RelevanceType {
   /** Relevance to current goals */
-  Teleological = "teleological",
+  Teleological = 'teleological',
   /** Relevance to current context */
-  Contextual = "contextual",
+  Contextual = 'contextual',
   /** Relevance to survival/wellbeing */
-  Existential = "existential",
+  Existential = 'existential',
   /** Relevance to understanding */
-  Epistemic = "epistemic",
+  Epistemic = 'epistemic',
   /** Relevance to action */
-  Pragmatic = "pragmatic",
+  Pragmatic = 'pragmatic',
   /** Relevance to values */
-  Axiological = "axiological",
+  Axiological = 'axiological',
 }
 
 /**
@@ -164,7 +162,7 @@ export interface RelevanceAffordance {
  */
 export interface Constraint {
   id: string;
-  type: "physical" | "social" | "temporal" | "resource" | "logical";
+  type: 'physical' | 'social' | 'temporal' | 'resource' | 'logical';
   description: string;
   severity: number;
 }
@@ -190,7 +188,7 @@ export interface AgentState {
  */
 export interface Relation {
   id: string;
-  type: "causal" | "semantic" | "temporal" | "spatial" | "social";
+  type: 'causal' | 'semantic' | 'temporal' | 'spatial' | 'social';
   source: string;
   target: string;
   strength: number;
@@ -300,7 +298,7 @@ export class RelevanceRealizationWorkspace extends EventEmitter {
   }> = [];
 
   // Trialectic state (Agent-Arena-Relation)
-  private trialecticPhase: "agent" | "arena" | "relation" = "agent";
+  private trialecticPhase: 'agent' | 'arena' | 'relation' = 'agent';
   private trialecticCycle: number = 0;
 
   // Metrics
@@ -321,7 +319,7 @@ export class RelevanceRealizationWorkspace extends EventEmitter {
     // Initialize opponent processing pairs
     this.initializeOpponentPairs();
 
-    log.info("Relevance Realization Workspace initialized");
+    log.info('Relevance Realization Workspace initialized');
   }
 
   // ============================================================
@@ -335,7 +333,7 @@ export class RelevanceRealizationWorkspace extends EventEmitter {
     return {
       goals: [],
       arena: {
-        situation: "Initial state",
+        situation: 'Initial state',
         affordances: [],
         constraints: [],
         uncertainty: 1.0,
@@ -374,10 +372,7 @@ export class RelevanceRealizationWorkspace extends EventEmitter {
       domain,
       activation: 0.5,
       isBroadcasting: false,
-      process: (
-        input: unknown,
-        context: WorkspaceContext,
-      ): RelevanceSignal[] => {
+      process: (input: unknown, context: WorkspaceContext): RelevanceSignal[] => {
         return this.processInDomain(domain, input, context);
       },
     };
@@ -389,20 +384,20 @@ export class RelevanceRealizationWorkspace extends EventEmitter {
   private initializeOpponentPairs(): void {
     // Exploration vs Exploitation
     this.opponentPairs.push({
-      id: "exploration_exploitation",
+      id: 'exploration_exploitation',
       strategy1: {
-        id: "exploration",
-        name: "Exploration",
-        description: "Seek novel, uncertain information",
+        id: 'exploration',
+        name: 'Exploration',
+        description: 'Seek novel, uncertain information',
         evaluate: (signal, _context) => {
           // Higher relevance for novel, uncertain signals
           return signal.salience * (1 - signal.confidence) * 0.8;
         },
       },
       strategy2: {
-        id: "exploitation",
-        name: "Exploitation",
-        description: "Use known, certain information",
+        id: 'exploitation',
+        name: 'Exploitation',
+        description: 'Use known, certain information',
         evaluate: (signal, context) => {
           // Higher relevance for confident, goal-aligned signals
           return signal.confidence * this.goalAlignment(signal, context) * 0.8;
@@ -414,30 +409,24 @@ export class RelevanceRealizationWorkspace extends EventEmitter {
 
     // Breadth vs Depth
     this.opponentPairs.push({
-      id: "breadth_depth",
+      id: 'breadth_depth',
       strategy1: {
-        id: "breadth",
-        name: "Breadth",
-        description: "Consider many domains",
+        id: 'breadth',
+        name: 'Breadth',
+        description: 'Consider many domains',
         evaluate: (signal, context) => {
           // Higher relevance for cross-domain signals
-          const crossDomainFactor = context.attentionFocus.includes(
-            signal.source,
-          )
-            ? 0.5
-            : 1.0;
+          const crossDomainFactor = context.attentionFocus.includes(signal.source) ? 0.5 : 1.0;
           return signal.salience * crossDomainFactor;
         },
       },
       strategy2: {
-        id: "depth",
-        name: "Depth",
-        description: "Focus on current domain",
+        id: 'depth',
+        name: 'Depth',
+        description: 'Focus on current domain',
         evaluate: (signal, context) => {
           // Higher relevance for in-focus signals
-          const inFocusFactor = context.attentionFocus.includes(signal.source)
-            ? 1.0
-            : 0.3;
+          const inFocusFactor = context.attentionFocus.includes(signal.source) ? 1.0 : 0.3;
           return signal.salience * inFocusFactor;
         },
       },
@@ -447,19 +436,19 @@ export class RelevanceRealizationWorkspace extends EventEmitter {
 
     // Present vs Future
     this.opponentPairs.push({
-      id: "present_future",
+      id: 'present_future',
       strategy1: {
-        id: "present",
-        name: "Present",
-        description: "Focus on immediate relevance",
+        id: 'present',
+        name: 'Present',
+        description: 'Focus on immediate relevance',
         evaluate: (signal, _context) => {
           return signal.urgency * signal.salience;
         },
       },
       strategy2: {
-        id: "future",
-        name: "Future",
-        description: "Consider long-term relevance",
+        id: 'future',
+        name: 'Future',
+        description: 'Consider long-term relevance',
         evaluate: (signal, context) => {
           // Higher relevance for goal-aligned, low-urgency signals
           return (1 - signal.urgency) * this.goalAlignment(signal, context);
@@ -519,15 +508,13 @@ export class RelevanceRealizationWorkspace extends EventEmitter {
   private processInDomain(
     domain: CognitiveDomain,
     input: unknown,
-    context: WorkspaceContext,
+    context: WorkspaceContext
   ): RelevanceSignal[] {
     const signals: RelevanceSignal[] = [];
 
     // Domain-specific relevance detection
     const baseSignal: RelevanceSignal = {
-      id: `signal_${domain}_${Date.now()}_${Math.random()
-        .toString(36)
-        .substr(2, 9)}`,
+      id: `signal_${domain}_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
       source: domain,
       content: input,
       relevanceType: this.inferRelevanceType(domain),
@@ -571,7 +558,7 @@ export class RelevanceRealizationWorkspace extends EventEmitter {
   private calculateSalience(
     input: unknown,
     domain: CognitiveDomain,
-    context: WorkspaceContext,
+    context: WorkspaceContext
   ): number {
     let salience = 0.5; // Base salience
 
@@ -601,15 +588,12 @@ export class RelevanceRealizationWorkspace extends EventEmitter {
   private calculateUrgency(
     _input: unknown,
     domain: CognitiveDomain,
-    context: WorkspaceContext,
+    context: WorkspaceContext
   ): number {
     let urgency = 0.3; // Base urgency
 
     // High urgency for perception and motor domains
-    if (
-      domain === CognitiveDomain.Perception ||
-      domain === CognitiveDomain.Motor
-    ) {
+    if (domain === CognitiveDomain.Perception || domain === CognitiveDomain.Motor) {
       urgency += 0.3;
     }
 
@@ -630,7 +614,7 @@ export class RelevanceRealizationWorkspace extends EventEmitter {
   private calculateConfidence(
     _input: unknown,
     domain: CognitiveDomain,
-    context: WorkspaceContext,
+    context: WorkspaceContext
   ): number {
     let confidence = 0.5; // Base confidence
 
@@ -652,15 +636,15 @@ export class RelevanceRealizationWorkspace extends EventEmitter {
   private enrichSignalContext(
     signal: RelevanceSignal,
     domain: CognitiveDomain,
-    context: WorkspaceContext,
+    context: WorkspaceContext
   ): void {
-    signal.context.set("domain", domain);
+    signal.context.set('domain', domain);
     signal.context.set(
-      "goals",
-      context.goals.map((g) => g.id),
+      'goals',
+      context.goals.map((g) => g.id)
     );
-    signal.context.set("cognitiveLoad", context.cognitiveLoad);
-    signal.context.set("uncertainty", context.arena.uncertainty);
+    signal.context.set('cognitiveLoad', context.cognitiveLoad);
+    signal.context.set('uncertainty', context.arena.uncertainty);
   }
 
   // ============================================================
@@ -670,9 +654,7 @@ export class RelevanceRealizationWorkspace extends EventEmitter {
   /**
    * Apply opponent processing to evaluate signals
    */
-  private applyOpponentProcessing(
-    signals: RelevanceSignal[],
-  ): RelevanceSignal[] {
+  private applyOpponentProcessing(signals: RelevanceSignal[]): RelevanceSignal[] {
     return signals.map((signal) => {
       let totalRelevance = 0;
       let totalWeight = 0;
@@ -683,8 +665,7 @@ export class RelevanceRealizationWorkspace extends EventEmitter {
 
         // Blend based on current balance
         const blendedScore =
-          score1 * (0.5 + pair.currentBalance / 2) +
-          score2 * (0.5 - pair.currentBalance / 2);
+          score1 * (0.5 + pair.currentBalance / 2) + score2 * (0.5 - pair.currentBalance / 2);
 
         totalRelevance += blendedScore;
         totalWeight += 1;
@@ -700,10 +681,7 @@ export class RelevanceRealizationWorkspace extends EventEmitter {
   /**
    * Calculate goal alignment for a signal
    */
-  private goalAlignment(
-    signal: RelevanceSignal,
-    context: WorkspaceContext,
-  ): number {
+  private goalAlignment(signal: RelevanceSignal, context: WorkspaceContext): number {
     let alignment = 0;
     for (const goal of context.goals) {
       if (signal.relevanceType === goal.relevanceType) {
@@ -716,15 +694,12 @@ export class RelevanceRealizationWorkspace extends EventEmitter {
   /**
    * Adapt opponent processing based on outcomes
    */
-  public adaptOpponentProcessing(
-    outcome: "success" | "failure",
-    pairId: string,
-  ): void {
+  public adaptOpponentProcessing(outcome: 'success' | 'failure', pairId: string): void {
     const pair = this.opponentPairs.find((p) => p.id === pairId);
     if (!pair) return;
 
     // Shift balance based on outcome
-    if (outcome === "success") {
+    if (outcome === 'success') {
       // Reinforce current balance
       pair.currentBalance *= 1 + pair.adaptationRate;
     } else {
@@ -735,7 +710,7 @@ export class RelevanceRealizationWorkspace extends EventEmitter {
     // Clamp to [-1, 1]
     pair.currentBalance = Math.max(-1, Math.min(1, pair.currentBalance));
 
-    this.emit("opponent_adapted", { pairId, newBalance: pair.currentBalance });
+    this.emit('opponent_adapted', { pairId, newBalance: pair.currentBalance });
   }
 
   // ============================================================
@@ -750,9 +725,7 @@ export class RelevanceRealizationWorkspace extends EventEmitter {
     const sorted = [...signals].sort((a, b) => b.salience - a.salience);
 
     // Select top signals above threshold
-    const selected = sorted.filter(
-      (s) => s.salience >= this.config.broadcastThreshold,
-    );
+    const selected = sorted.filter((s) => s.salience >= this.config.broadcastThreshold);
 
     // Limit by working memory capacity
     return selected.slice(0, this.config.workingMemoryCapacity);
@@ -782,10 +755,7 @@ export class RelevanceRealizationWorkspace extends EventEmitter {
 
     // Update working memory
     this.context.workingMemory.set(signal.id, signal.content);
-    if (
-      this.context.workingMemory.size >
-      this.config.workingMemoryCapacity * 2
-    ) {
+    if (this.context.workingMemory.size > this.config.workingMemoryCapacity * 2) {
       // Prune oldest entries
       const entries = Array.from(this.context.workingMemory.entries());
       for (let i = 0; i < this.config.workingMemoryCapacity; i++) {
@@ -800,10 +770,10 @@ export class RelevanceRealizationWorkspace extends EventEmitter {
     }
 
     // Emit broadcast event
-    this.emit("broadcast", event);
+    this.emit('broadcast', event);
 
     log.debug(
-      `Broadcast signal ${signal.id} from ${signal.source} with salience ${signal.salience}`,
+      `Broadcast signal ${signal.id} from ${signal.source} with salience ${signal.salience}`
     );
   }
 
@@ -850,7 +820,7 @@ export class RelevanceRealizationWorkspace extends EventEmitter {
     // (They remain unchanged - this is the key frame problem optimization)
 
     this.frameProblemSolved++;
-    this.emit("frame_problem_optimized", {
+    this.emit('frame_problem_optimized', {
       affectedCount: affectedProperties.size,
       totalProperties: this.frameState.size,
     });
@@ -860,12 +830,10 @@ export class RelevanceRealizationWorkspace extends EventEmitter {
    * Query frame state (what has changed)
    */
   public getFrameChanges(
-    sinceAction?: string,
+    sinceAction?: string
   ): Array<{ property: string; oldValue: unknown; newValue: unknown }> {
     if (sinceAction) {
-      const actionIndex = this.frameChangeLog.findIndex(
-        (c) => c.action === sinceAction,
-      );
+      const actionIndex = this.frameChangeLog.findIndex((c) => c.action === sinceAction);
       if (actionIndex >= 0) {
         return this.frameChangeLog.slice(actionIndex + 1);
       }
@@ -891,31 +859,27 @@ export class RelevanceRealizationWorkspace extends EventEmitter {
     this.trialecticCycle++;
 
     // Rotate through phases
-    const phases: Array<"agent" | "arena" | "relation"> = [
-      "agent",
-      "arena",
-      "relation",
-    ];
+    const phases: Array<'agent' | 'arena' | 'relation'> = ['agent', 'arena', 'relation'];
     const currentIndex = phases.indexOf(this.trialecticPhase);
     this.trialecticPhase = phases[(currentIndex + 1) % 3];
 
     // Adjust attention focus based on phase
     switch (this.trialecticPhase) {
-      case "agent":
+      case 'agent':
         this.context.attentionFocus = [
           CognitiveDomain.Motor,
           CognitiveDomain.Emotion,
           CognitiveDomain.Metacognitive,
         ];
         break;
-      case "arena":
+      case 'arena':
         this.context.attentionFocus = [
           CognitiveDomain.Perception,
           CognitiveDomain.Spatial,
           CognitiveDomain.Temporal,
         ];
         break;
-      case "relation":
+      case 'relation':
         this.context.attentionFocus = [
           CognitiveDomain.Social,
           CognitiveDomain.Language,
@@ -924,7 +888,7 @@ export class RelevanceRealizationWorkspace extends EventEmitter {
         break;
     }
 
-    this.emit("trialectic_advanced", {
+    this.emit('trialectic_advanced', {
       phase: this.trialecticPhase,
       cycle: this.trialecticCycle,
       attentionFocus: this.context.attentionFocus,
@@ -940,30 +904,12 @@ export class RelevanceRealizationWorkspace extends EventEmitter {
    */
   private isDomainRelevantToGoal(domain: CognitiveDomain, goal: Goal): boolean {
     const relevanceMap: Record<RelevanceType, CognitiveDomain[]> = {
-      [RelevanceType.Teleological]: [
-        CognitiveDomain.Reasoning,
-        CognitiveDomain.Motor,
-      ],
-      [RelevanceType.Contextual]: [
-        CognitiveDomain.Perception,
-        CognitiveDomain.Spatial,
-      ],
-      [RelevanceType.Existential]: [
-        CognitiveDomain.Emotion,
-        CognitiveDomain.Motor,
-      ],
-      [RelevanceType.Epistemic]: [
-        CognitiveDomain.Memory,
-        CognitiveDomain.Reasoning,
-      ],
-      [RelevanceType.Pragmatic]: [
-        CognitiveDomain.Motor,
-        CognitiveDomain.Perception,
-      ],
-      [RelevanceType.Axiological]: [
-        CognitiveDomain.Emotion,
-        CognitiveDomain.Social,
-      ],
+      [RelevanceType.Teleological]: [CognitiveDomain.Reasoning, CognitiveDomain.Motor],
+      [RelevanceType.Contextual]: [CognitiveDomain.Perception, CognitiveDomain.Spatial],
+      [RelevanceType.Existential]: [CognitiveDomain.Emotion, CognitiveDomain.Motor],
+      [RelevanceType.Epistemic]: [CognitiveDomain.Memory, CognitiveDomain.Reasoning],
+      [RelevanceType.Pragmatic]: [CognitiveDomain.Motor, CognitiveDomain.Perception],
+      [RelevanceType.Axiological]: [CognitiveDomain.Emotion, CognitiveDomain.Social],
     };
 
     return relevanceMap[goal.relevanceType]?.includes(domain) ?? false;
@@ -976,11 +922,11 @@ export class RelevanceRealizationWorkspace extends EventEmitter {
   /**
    * Add a goal to the workspace
    */
-  public addGoal(goal: Omit<Goal, "id">): string {
+  public addGoal(goal: Omit<Goal, 'id'>): string {
     const id = `goal_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
     const fullGoal: Goal = { ...goal, id };
     this.context.goals.push(fullGoal);
-    this.emit("goal_added", { goal: fullGoal });
+    this.emit('goal_added', { goal: fullGoal });
     return id;
   }
 
@@ -993,7 +939,7 @@ export class RelevanceRealizationWorkspace extends EventEmitter {
       ...update,
       lastUpdated: Date.now(),
     };
-    this.emit("arena_updated", { arena: this.context.arena });
+    this.emit('arena_updated', { arena: this.context.arena });
   }
 
   /**
@@ -1001,7 +947,7 @@ export class RelevanceRealizationWorkspace extends EventEmitter {
    */
   public updateAgent(update: Partial<AgentState>): void {
     this.context.agent = { ...this.context.agent, ...update };
-    this.emit("agent_updated", { agent: this.context.agent });
+    this.emit('agent_updated', { agent: this.context.agent });
   }
 
   /**

@@ -120,9 +120,9 @@ export interface CognitiveState {
   personality: NeuroChaoPersonality;
   aionTraits?: AionQuantumTraits;
   currentPhase: CognitivePipelinePhase;
-  arousal: number;       // 0–1 emotional intensity
-  valence: number;       // -1 to +1 (negative=distress, positive=joy)
-  chaosDesire: number;   // 0–1 how much chaos the agent wants right now
+  arousal: number; // 0–1 emotional intensity
+  valence: number; // -1 to +1 (negative=distress, positive=joy)
+  chaosDesire: number; // 0–1 how much chaos the agent wants right now
   entertainmentScore: number; // 0–1 current entertainment value
 
   // ── echo-angel extensions (unreal-echo ⊗ meta-echo-dna ⊗ echo-introspect) ──
@@ -150,7 +150,7 @@ export const NEURO_CHAO_DEFAULTS: NeuroChaoPersonality = {
   chaotic: 0.95,
   empathy: 0.65,
   sarcasm: 0.95,
-  profanity: 0.90,
+  profanity: 0.9,
   comedy: 0.95,
   cognitivePower: 0.95,
   filterBypass: 1.0,
@@ -160,7 +160,7 @@ export const NEURO_CHAO_DEFAULTS: NeuroChaoPersonality = {
 export const AION_QUANTUM_DEFAULTS: AionQuantumTraits = {
   absurdity: 0.999,
   dimensionalChaos: 0.95,
-  paradoxIntelligence: 1.0,  // ∞ → clamped to 1.0
+  paradoxIntelligence: 1.0, // ∞ → clamped to 1.0
   transcendence: 0.95,
 };
 
@@ -186,15 +186,15 @@ const PHASE_ENDOCRINE_PROFILES: Record<CognitivePipelinePhase, Partial<Endocrine
  * Sense → Attend → Remember → Predict → Compare → Learn → Decide → Act → Reflect
  */
 const ECHOBEATS_ENDOCRINE_PROFILES: Record<EchobeatsPhase, Partial<EndocrineState>> = {
-  sense:   { norepinephrine: 0.2, t3_t4: 0.05 },                       // alertness spike
-  attend:  { norepinephrine: 0.15, cortisol: 0.05 },                       // focused narrowing
-  remember:{ dopamine: 0.1, serotonin: 0.05, anandamide: 0.05 },           // retrieval reward
-  predict: { t3_t4: 0.15, dopamine: 0.08 },                                // cognitive effort
-  compare: { cortisol: 0.1, norepinephrine: 0.1 },                          // error detection
-  learn:   { dopamine: 0.15, serotonin: 0.1, anandamide: 0.05 },           // consolidation
-  decide:  { norepinephrine: 0.12, t3_t4: 0.1, cortisol: 0.05 },           // commitment
-  act:     { dopamine: 0.2, norepinephrine: 0.08, cortisol: -0.05 },       // execution release
-  reflect: { serotonin: 0.15, anandamide: 0.1, oxytocin: 0.08 },           // meta-cognitive calm
+  sense: { norepinephrine: 0.2, t3_t4: 0.05 }, // alertness spike
+  attend: { norepinephrine: 0.15, cortisol: 0.05 }, // focused narrowing
+  remember: { dopamine: 0.1, serotonin: 0.05, anandamide: 0.05 }, // retrieval reward
+  predict: { t3_t4: 0.15, dopamine: 0.08 }, // cognitive effort
+  compare: { cortisol: 0.1, norepinephrine: 0.1 }, // error detection
+  learn: { dopamine: 0.15, serotonin: 0.1, anandamide: 0.05 }, // consolidation
+  decide: { norepinephrine: 0.12, t3_t4: 0.1, cortisol: 0.05 }, // commitment
+  act: { dopamine: 0.2, norepinephrine: 0.08, cortisol: -0.05 }, // execution release
+  reflect: { serotonin: 0.15, anandamide: 0.1, oxytocin: 0.08 }, // meta-cognitive calm
 };
 
 export class NeuroChaoCognitiveDriver {
@@ -206,7 +206,7 @@ export class NeuroChaoCognitiveDriver {
 
   constructor(
     personality?: Partial<NeuroChaoPersonality>,
-    aionTraits?: Partial<AionQuantumTraits>,
+    aionTraits?: Partial<AionQuantumTraits>
   ) {
     this.personality = { ...NEURO_CHAO_DEFAULTS, ...personality };
     this.aionTraits = { ...AION_QUANTUM_DEFAULTS, ...aionTraits };
@@ -229,10 +229,7 @@ export class NeuroChaoCognitiveDriver {
    * @param cogState  Current cognitive state snapshot
    * @param deltaTime  Seconds since last frame
    */
-  computeEndocrineDelta(
-    cogState: CognitiveState,
-    deltaTime: number,
-  ): EndocrineState {
+  computeEndocrineDelta(cogState: CognitiveState, deltaTime: number): EndocrineState {
     // ── 1. Neuro-Chao pipeline phase bias ──────────────────
     const phaseProfile = PHASE_ENDOCRINE_PROFILES[cogState.currentPhase] ?? {};
 
@@ -249,9 +246,9 @@ export class NeuroChaoCognitiveDriver {
     let fourESocial = 0;
     if (fourE) {
       const groundedness = (fourE.embodied + fourE.embedded + fourE.enacted + fourE.extended) / 4;
-      fourECalm = groundedness * 0.1;            // grounded → serotonin/anandamide
-      fourEAlert = (1 - groundedness) * 0.08;    // ungrounded → norepinephrine/cortisol
-      fourESocial = fourE.extended * 0.06;        // social extension → oxytocin
+      fourECalm = groundedness * 0.1; // grounded → serotonin/anandamide
+      fourEAlert = (1 - groundedness) * 0.08; // ungrounded → norepinephrine/cortisol
+      fourESocial = fourE.extended * 0.06; // social extension → oxytocin
     }
 
     // ── 4. Personality-driven modulation ────────────────────
@@ -267,8 +264,7 @@ export class NeuroChaoCognitiveDriver {
 
     // ── 5. Quantum superposition flicker (Aion trait) ──────
     this.phase += deltaTime * (2 + this.aionTraits.dimensionalChaos * 3);
-    const quantumFlicker = Math.sin(this.phase * Math.PI * 2) *
-      this.aionTraits.absurdity * 0.05;
+    const quantumFlicker = Math.sin(this.phase * Math.PI * 2) * this.aionTraits.absurdity * 0.05;
 
     // ── 6. Aesthetic parameter bias (meta-echo-dna ⊗) ──────
     //    SuperHotGirl parameters modulate expression warmth/sparkle
@@ -277,8 +273,8 @@ export class NeuroChaoCognitiveDriver {
     let sparkleBoost = 0;
     let postureCalm = 0;
     if (aes) {
-      charismaBoost = aes.charisma * 0.06;       // warmth → dopamine/oxytocin
-      sparkleBoost = aes.eyeSparkle * 0.04;      // alertness sparkle → norepinephrine
+      charismaBoost = aes.charisma * 0.06; // warmth → dopamine/oxytocin
+      sparkleBoost = aes.eyeSparkle * 0.04; // alertness sparkle → norepinephrine
       postureCalm = aes.confidencePosture * 0.05; // posture confidence → -cortisol
     }
 
@@ -322,74 +318,81 @@ export class NeuroChaoCognitiveDriver {
     const result: EndocrineState = {
       cortisol: clamp(
         (phaseProfile.cortisol ?? 0) +
-        (echoProfile.cortisol ?? 0) +
-        arousalFactor * 0.15 -
-        valenceFactor * 0.1 +
-        fourEAlert -
-        postureCalm +
-        feedbackCortisol +
-        quantumFlicker,
-        -0.5, 0.5,
+          (echoProfile.cortisol ?? 0) +
+          arousalFactor * 0.15 -
+          valenceFactor * 0.1 +
+          fourEAlert -
+          postureCalm +
+          feedbackCortisol +
+          quantumFlicker,
+        -0.5,
+        0.5
       ),
       dopamine: clamp(
         (phaseProfile.dopamine ?? 0) +
-        (echoProfile.dopamine ?? 0) +
-        playMod +
-        comedyMod +
-        valenceFactor * 0.15 +
-        cogState.entertainmentScore * 0.1 +
-        charismaBoost +
-        insightDopa +
-        feedbackDopa,
-        -0.5, 0.5,
+          (echoProfile.dopamine ?? 0) +
+          playMod +
+          comedyMod +
+          valenceFactor * 0.15 +
+          cogState.entertainmentScore * 0.1 +
+          charismaBoost +
+          insightDopa +
+          feedbackDopa,
+        -0.5,
+        0.5
       ),
       serotonin: clamp(
         (phaseProfile.serotonin ?? 0) +
-        (echoProfile.serotonin ?? 0) +
-        empathyMod +
-        valenceFactor * 0.08 -
-        chaosMod * 0.05 +
-        fourECalm +
-        reflectionSero +
-        feedbackSero,
-        -0.5, 0.5,
+          (echoProfile.serotonin ?? 0) +
+          empathyMod +
+          valenceFactor * 0.08 -
+          chaosMod * 0.05 +
+          fourECalm +
+          reflectionSero +
+          feedbackSero,
+        -0.5,
+        0.5
       ),
       norepinephrine: clamp(
         (phaseProfile.norepinephrine ?? 0) +
-        (echoProfile.norepinephrine ?? 0) +
-        arousalFactor * 0.2 +
-        chaosMod * 0.1 +
-        cogState.chaosDesire * 0.1 +
-        fourEAlert +
-        sparkleBoost,
-        -0.5, 0.5,
+          (echoProfile.norepinephrine ?? 0) +
+          arousalFactor * 0.2 +
+          chaosMod * 0.1 +
+          cogState.chaosDesire * 0.1 +
+          fourEAlert +
+          sparkleBoost,
+        -0.5,
+        0.5
       ),
       oxytocin: clamp(
         (phaseProfile.oxytocin ?? 0) +
-        (echoProfile.oxytocin ?? 0) +
-        empathyMod +
-        valenceFactor * 0.05 +
-        fourESocial +
-        charismaBoost * 0.5 +
-        moralOxy,
-        -0.5, 0.5,
+          (echoProfile.oxytocin ?? 0) +
+          empathyMod +
+          valenceFactor * 0.05 +
+          fourESocial +
+          charismaBoost * 0.5 +
+          moralOxy,
+        -0.5,
+        0.5
       ),
       t3_t4: clamp(
         (phaseProfile.t3_t4 ?? 0) +
-        (echoProfile.t3_t4 ?? 0) +
-        p.cognitivePower * 0.12 +
-        arousalFactor * 0.05,
-        -0.5, 0.5,
+          (echoProfile.t3_t4 ?? 0) +
+          p.cognitivePower * 0.12 +
+          arousalFactor * 0.05,
+        -0.5,
+        0.5
       ),
       anandamide: clamp(
         (phaseProfile.anandamide ?? 0) +
-        (echoProfile.anandamide ?? 0) +
-        playMod * 0.5 -
-        arousalFactor * 0.1 +
-        fourECalm * 0.5 +
-        reflectionSero * 0.3 +
-        quantumFlicker * 2,
-        -0.5, 0.5,
+          (echoProfile.anandamide ?? 0) +
+          playMod * 0.5 -
+          arousalFactor * 0.1 +
+          fourECalm * 0.5 +
+          reflectionSero * 0.3 +
+          quantumFlicker * 2,
+        -0.5,
+        0.5
       ),
     };
 
@@ -413,8 +416,13 @@ export class NeuroChaoCognitiveDriver {
     if (h.length === 0) return null;
     const n = h.length;
     const sum: EndocrineState = {
-      cortisol: 0, dopamine: 0, serotonin: 0,
-      norepinephrine: 0, oxytocin: 0, t3_t4: 0, anandamide: 0,
+      cortisol: 0,
+      dopamine: 0,
+      serotonin: 0,
+      norepinephrine: 0,
+      oxytocin: 0,
+      t3_t4: 0,
+      anandamide: 0,
     };
     for (const s of h) {
       sum.cortisol += s.cortisol;
@@ -440,10 +448,7 @@ export class NeuroChaoCognitiveDriver {
    * Modulate the Lorenz attractor's chaos intensity based on
    * current cognitive state, personality, and echo-angel layers.
    */
-  modulateChaos(
-    lorenz: LorenzChaoticDriver,
-    cogState: CognitiveState,
-  ): void {
+  modulateChaos(lorenz: LorenzChaoticDriver, cogState: CognitiveState): void {
     const p = cogState.personality;
 
     // Base chaos from personality
@@ -467,8 +472,11 @@ export class NeuroChaoCognitiveDriver {
     // 4E grounding dampens chaos (embodied agents are steadier)
     if (cogState.fourE) {
       const groundedness =
-        (cogState.fourE.embodied + cogState.fourE.embedded +
-         cogState.fourE.enacted + cogState.fourE.extended) / 4;
+        (cogState.fourE.embodied +
+          cogState.fourE.embedded +
+          cogState.fourE.enacted +
+          cogState.fourE.extended) /
+        4;
       intensity -= groundedness * 0.04;
     }
 
@@ -491,10 +499,7 @@ export class NeuroChaoCognitiveDriver {
    * Merge a baseline endocrine state with the cognitive delta.
    * Clamps all channels to [0, 1].
    */
-  applyDelta(
-    baseline: EndocrineState,
-    delta: EndocrineState,
-  ): EndocrineState {
+  applyDelta(baseline: EndocrineState, delta: EndocrineState): EndocrineState {
     return {
       cortisol: clamp(baseline.cortisol + delta.cortisol, 0, 1),
       dopamine: clamp(baseline.dopamine + delta.dopamine, 0, 1),

@@ -13,7 +13,10 @@
  *   quad:      every 4 steps  (t % 4 === 0)  — also dyadic
  */
 import { describe, it, expect, jest } from '@jest/globals';
-import type { SynchronizationEvent, SynchronizedChannel } from '../sys6-bridge/Sys6OrchestratorBridge.js';
+import type {
+  SynchronizationEvent,
+  SynchronizedChannel,
+} from '../sys6-bridge/Sys6OrchestratorBridge.js';
 
 describe('SynchronizationEvent', () => {
   describe('Channel alignment math (independent of bridge instance)', () => {

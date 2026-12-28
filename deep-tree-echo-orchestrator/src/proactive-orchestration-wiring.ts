@@ -18,13 +18,13 @@
  */
 import { unlimitedPace, type ThinkingPace } from './thinking-pace.js';
 import { EventEmitter } from 'events';
+import { getLogger, LLMService, RAGMemoryStore, PersonaCore } from 'deep-tree-echo-core';
 import {
-  getLogger,
-  LLMService,
-  RAGMemoryStore,
-  PersonaCore,
-} from 'deep-tree-echo-core';
-import { ProactiveLoop, type EnvironmentStimulus, type AutonomousGoal, type ActionResult } from './proactive-loop.js';
+  ProactiveLoop,
+  type EnvironmentStimulus,
+  type AutonomousGoal,
+  type ActionResult,
+} from './proactive-loop.js';
 import { EchoAgentLoop } from './echo-agent-loop.js';
 import { Dove9Integration } from './dove9-integration.js';
 
@@ -35,9 +35,9 @@ const log = getLogger('deep-tree-echo-orchestrator/ProactiveOrchestrationWiring'
  */
 export interface SomaticMarker {
   trigger: string;
-  valence: number;       // [-1, 1] negative to positive
-  arousal: number;       // [0, 1] calm to excited
-  confidence: number;    // [0, 1] certainty of association
+  valence: number; // [-1, 1] negative to positive
+  arousal: number; // [0, 1] calm to excited
+  confidence: number; // [0, 1] certainty of association
   reinforcements: number;
   lastActivated: number;
   contextTags: string[];
@@ -333,7 +333,8 @@ Be concise and actionable.`;
       for (const [trigger, marker] of this.somaticMarkers) {
         if (Math.abs(marker.valence) > 0.7 && marker.confidence > 0.5) {
           const timeSinceActivation = Date.now() - marker.lastActivated;
-          if (timeSinceActivation < 60000) { // Within last minute
+          if (timeSinceActivation < 60000) {
+            // Within last minute
             stimuli.push({
               type: 'self',
               source: 'somatic_markers',
@@ -410,12 +411,7 @@ Be concise and actionable.`;
       const valence = result.success ? 0.3 : -0.4;
       const arousal = result.duration > 5000 ? 0.7 : 0.3;
 
-      this.recordSomaticMarker(
-        result.goalId,
-        valence,
-        arousal,
-        result.sideEffects
-      );
+      this.recordSomaticMarker(result.goalId, valence, arousal, result.sideEffects);
     });
 
     // Listen to EchoAgentLoop for grand cycle emotional state
@@ -424,12 +420,10 @@ Be concise and actionable.`;
         const autonomyScore = data.metrics?.autonomyScore ?? 0;
         // Positive somatic marker when autonomy improves
         if (autonomyScore > 0.5) {
-          this.recordSomaticMarker(
-            'autonomy_progress',
-            autonomyScore * 0.5,
-            0.4,
-            ['grand_cycle', 'autonomy']
-          );
+          this.recordSomaticMarker('autonomy_progress', autonomyScore * 0.5, 0.4, [
+            'grand_cycle',
+            'autonomy',
+          ]);
         }
       });
     }
@@ -462,7 +456,8 @@ Be concise and actionable.`;
           target: 'proactiveLoop.actionThreshold',
           currentValue: 0.3,
           proposedValue: 0.5,
-          rationale: 'Sustained high cognitive load — raising action threshold to reduce overcommitment',
+          rationale:
+            'Sustained high cognitive load — raising action threshold to reduce overcommitment',
           confidence: 0.8,
           timestamp: Date.now(),
         });
@@ -527,15 +522,12 @@ Be concise and actionable.`;
     // Listen to self-image snapshots and persist
     this.echoAgentLoop.on('cognitive_self_image', async (snapshot: any) => {
       try {
-        const selfImageContent = `Self-image snapshot at ${new Date().toISOString()}: ` +
+        const selfImageContent =
+          `Self-image snapshot at ${new Date().toISOString()}: ` +
           `Dominant mode: ${snapshot.dominantCognitiveMode || 'unknown'}, ` +
           `Autonomy: ${snapshot.autonomyScore?.toFixed(2) || 'N/A'}`;
 
-        await this.memoryStore.storeReflection(
-          selfImageContent,
-          'focused',
-          'self_image'
-        );
+        await this.memoryStore.storeReflection(selfImageContent, 'focused', 'self_image');
       } catch (error) {
         log.warn('Self-image persistence failed:', error);
       }
@@ -578,8 +570,9 @@ Be concise and actionable.`;
 
     // Prune old markers if over limit
     if (this.somaticMarkers.size > this.config.maxSomaticMarkers) {
-      const sorted = [...this.somaticMarkers.entries()]
-        .sort((a, b) => a[1].lastActivated - b[1].lastActivated);
+      const sorted = [...this.somaticMarkers.entries()].sort(
+        (a, b) => a[1].lastActivated - b[1].lastActivated
+      );
       const toRemove = sorted.slice(0, sorted.length - this.config.maxSomaticMarkers);
       for (const [key] of toRemove) {
         this.somaticMarkers.delete(key);

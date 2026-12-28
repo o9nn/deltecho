@@ -7,10 +7,7 @@
  */
 
 import { describe, it, expect, afterEach, jest } from '@jest/globals';
-import {
-  EntelechyIntegration,
-  EntelechyIntegrationConfig,
-} from '../entelechy-integration.js';
+import { EntelechyIntegration, EntelechyIntegrationConfig } from '../entelechy-integration.js';
 import { entelechyEngine } from 'deep-tree-echo-core';
 
 describe('EntelechyIntegration', () => {

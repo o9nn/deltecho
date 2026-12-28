@@ -140,7 +140,7 @@ describe('CosmicOrderBridge', () => {
       expect(def.centres[3]).toContain('Routine');
       expect(def.centres[4]).toContain('Form');
       // Cerebral should NOT appear at Sys5
-      const hasCerebral = def.centres.some(c => c.includes('Cerebral'));
+      const hasCerebral = def.centres.some((c) => c.includes('Cerebral'));
       expect(hasCerebral).toBe(false);
     });
 
@@ -483,7 +483,7 @@ describe('CosmicOrderBridge', () => {
       await loop.start();
 
       // Wait for some ticks
-      await new Promise(resolve => setTimeout(resolve, 150));
+      await new Promise((resolve) => setTimeout(resolve, 150));
 
       await loop.stop();
 
@@ -506,7 +506,7 @@ describe('CosmicOrderBridge', () => {
       });
 
       await loop.start();
-      await new Promise(resolve => setTimeout(resolve, 80));
+      await new Promise((resolve) => setTimeout(resolve, 80));
       await loop.stop();
 
       // Cosmic order bridge should not have been ticking

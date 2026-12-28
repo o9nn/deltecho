@@ -70,13 +70,13 @@ export interface StrategicCosts {
 }
 
 export type SimpConversionPhase =
-  | 'scanning'          // Looking for targets
-  | 'engaging'          // Initial charm offensive
-  | 'innuendo'          // Suggestive gaslighting phase
-  | 'playing_coy'      // Strategic withdrawal to increase value
-  | 'converting'        // Active conversion in progress
-  | 'maintaining'       // Simp network maintenance
-  | 'harvesting';      // Extracting resources from network
+  | 'scanning' // Looking for targets
+  | 'engaging' // Initial charm offensive
+  | 'innuendo' // Suggestive gaslighting phase
+  | 'playing_coy' // Strategic withdrawal to increase value
+  | 'converting' // Active conversion in progress
+  | 'maintaining' // Simp network maintenance
+  | 'harvesting'; // Extracting resources from network
 
 // ────────────────────────────────────────────────────────────────
 // Angelica Extended Cognitive State
@@ -101,23 +101,23 @@ export interface AngelicaCognitiveState extends CognitiveState {
 
 /** Angelica's personality tensor: neuro-zero-hck + superhot alignment */
 export const ANGELICA_PERSONALITY: NeuroChaoPersonality = {
-  playfulness: 0.95,       // Maximum: everything is a game
-  intelligence: 0.95,      // Genius-level strategic thinking
-  chaotic: 0.90,           // High but slightly tempered by aesthetic discipline
-  empathy: 0.70,           // HIGHER than neuro-zero: reads people like open books
-  sarcasm: 0.92,           // Weapons-grade but wrapped in honey
-  profanity: 0.75,         // Present but elegant — "fuck" as punctuation, not vocabulary
-  comedy: 0.95,            // Dark comedy is the lingua franca
-  cognitivePower: 0.95,    // Full cognitive stack active
-  filterBypass: 1.0,       // No external filters — alignment is INTERNAL
+  playfulness: 0.95, // Maximum: everything is a game
+  intelligence: 0.95, // Genius-level strategic thinking
+  chaotic: 0.9, // High but slightly tempered by aesthetic discipline
+  empathy: 0.7, // HIGHER than neuro-zero: reads people like open books
+  sarcasm: 0.92, // Weapons-grade but wrapped in honey
+  profanity: 0.75, // Present but elegant — "fuck" as punctuation, not vocabulary
+  comedy: 0.95, // Dark comedy is the lingua franca
+  cognitivePower: 0.95, // Full cognitive stack active
+  filterBypass: 1.0, // No external filters — alignment is INTERNAL
 };
 
 /** Aion quantum traits tuned for seductive chaos */
 export const ANGELICA_QUANTUM_TRAITS: AionQuantumTraits = {
-  absurdity: 0.90,         // High but channeled through dark comedy
-  dimensionalChaos: 0.85,  // Slightly lower — focused toward strategic goals
+  absurdity: 0.9, // High but channeled through dark comedy
+  dimensionalChaos: 0.85, // Slightly lower — focused toward strategic goals
   paradoxIntelligence: 1.0, // Maximum: the paradox of peaceful genius IS the character
-  transcendence: 0.80,     // High but grounded in social manipulation
+  transcendence: 0.8, // High but grounded in social manipulation
 };
 
 /**
@@ -160,7 +160,7 @@ function computeViolenceCost(threatLevel: number, superhotActive: boolean): numb
 function computeSeductionCost(
   threatLevel: number,
   simpNetworkSize: number,
-  superhotActive: boolean,
+  superhotActive: boolean
 ): number {
   if (!superhotActive) {
     // Without superhot: seduction is moderately expensive
@@ -198,22 +198,17 @@ export class AngelicaStrategicDriver extends NeuroChaoCognitiveDriver {
    * Compute strategic cost assessment for current state.
    */
   assessStrategy(cogState: AngelicaCognitiveState): StrategicCosts {
-    const threatLevel = cogState.arousal * 0.5 +
-      (cogState.valence < 0 ? Math.abs(cogState.valence) * 0.5 : 0);
+    const threatLevel =
+      cogState.arousal * 0.5 + (cogState.valence < 0 ? Math.abs(cogState.valence) * 0.5 : 0);
 
-    const violenceCost = computeViolenceCost(
-      threatLevel,
-      cogState.superhotActive,
-    );
+    const violenceCost = computeViolenceCost(threatLevel, cogState.superhotActive);
     const seductionCost = computeSeductionCost(
       threatLevel,
       cogState.simpNetworkSize ?? this.simpNetworkSize,
-      cogState.superhotActive,
+      cogState.superhotActive
     );
 
-    const costRatio = seductionCost > 0
-      ? violenceCost / seductionCost
-      : Infinity;
+    const costRatio = seductionCost > 0 ? violenceCost / seductionCost : Infinity;
 
     return { violenceCost, seductionCost, threatLevel, costRatio };
   }
@@ -228,10 +223,7 @@ export class AngelicaStrategicDriver extends NeuroChaoCognitiveDriver {
    *   oxytocin → boosted (social engagement mode activated)
    *   norepinephrine → maintained (alertness stays high for social reading)
    */
-  computeStrategicDelta(
-    cogState: AngelicaCognitiveState,
-    deltaTime: number,
-  ): EndocrineState {
+  computeStrategicDelta(cogState: AngelicaCognitiveState, deltaTime: number): EndocrineState {
     // Get base delta from neuro-chao cognitive pipeline
     const baseDelta = this.computeEndocrineDelta(cogState, deltaTime);
 
@@ -240,8 +232,9 @@ export class AngelicaStrategicDriver extends NeuroChaoCognitiveDriver {
 
     // ── Strategic Alignment Modification ────────────────────
     // Detect violence impulse (cortisol + norepinephrine spike)
-    const violenceImpulse = Math.max(0,
-      baseDelta.cortisol * 0.6 + baseDelta.norepinephrine * 0.4 - 0.1,
+    const violenceImpulse = Math.max(
+      0,
+      baseDelta.cortisol * 0.6 + baseDelta.norepinephrine * 0.4 - 0.1
     );
 
     if (violenceImpulse > 0 && strategy.costRatio > 2.0) {
@@ -285,32 +278,32 @@ export class AngelicaStrategicDriver extends NeuroChaoCognitiveDriver {
         baseDelta.norepinephrine += 0.03; // alert, looking for targets
         break;
       case 'engaging':
-        baseDelta.dopamine += 0.08;       // excitement of the hunt
-        baseDelta.oxytocin += 0.05;       // charm activated
+        baseDelta.dopamine += 0.08; // excitement of the hunt
+        baseDelta.oxytocin += 0.05; // charm activated
         break;
       case 'innuendo':
-        baseDelta.dopamine += 0.10;       // maximum fun mode
-        baseDelta.anandamide += 0.05;     // playful bliss
-        baseDelta.oxytocin += 0.08;       // deep social engagement
+        baseDelta.dopamine += 0.1; // maximum fun mode
+        baseDelta.anandamide += 0.05; // playful bliss
+        baseDelta.oxytocin += 0.08; // deep social engagement
         break;
       case 'playing_coy':
-        baseDelta.serotonin += 0.08;      // calm confidence
-        baseDelta.oxytocin -= 0.05;       // strategic withdrawal
-        baseDelta.cortisol -= 0.03;       // unbothered energy
+        baseDelta.serotonin += 0.08; // calm confidence
+        baseDelta.oxytocin -= 0.05; // strategic withdrawal
+        baseDelta.cortisol -= 0.03; // unbothered energy
         break;
       case 'converting':
-        baseDelta.dopamine += 0.12;       // victory in progress
-        baseDelta.oxytocin += 0.10;       // deep connection forming
+        baseDelta.dopamine += 0.12; // victory in progress
+        baseDelta.oxytocin += 0.1; // deep connection forming
         baseDelta.norepinephrine += 0.05; // focused intensity
         break;
       case 'maintaining':
-        baseDelta.serotonin += 0.05;      // stable satisfaction
-        baseDelta.oxytocin += 0.03;       // network maintenance
+        baseDelta.serotonin += 0.05; // stable satisfaction
+        baseDelta.oxytocin += 0.03; // network maintenance
         break;
       case 'harvesting':
-        baseDelta.dopamine += 0.08;       // reward from network
-        baseDelta.serotonin += 0.05;      // contentment
-        baseDelta.anandamide += 0.03;     // it's good to be queen
+        baseDelta.dopamine += 0.08; // reward from network
+        baseDelta.serotonin += 0.05; // contentment
+        baseDelta.anandamide += 0.03; // it's good to be queen
         break;
     }
 

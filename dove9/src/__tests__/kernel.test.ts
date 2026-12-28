@@ -605,7 +605,7 @@ describe('Mail Protocol Integration', () => {
 
     it('should create process from mail message', () => {
       kernel.enableMailProtocol();
-      
+
       const mail = {
         messageId: '<test123@example.com>',
         from: 'sender@example.com',
@@ -619,7 +619,7 @@ describe('Mail Protocol Integration', () => {
       };
 
       const process = kernel.createProcessFromMail(mail);
-      
+
       expect(process).toBeDefined();
       expect(process.messageId).toBe(mail.messageId);
       expect(process.from).toBe(mail.from);
@@ -630,7 +630,7 @@ describe('Mail Protocol Integration', () => {
 
     it('should calculate priority for mail messages', () => {
       kernel.enableMailProtocol();
-      
+
       // Normal mail
       const normalMail = {
         messageId: '<normal@example.com>',
@@ -659,7 +659,7 @@ describe('Mail Protocol Integration', () => {
 
       const normalProcess = kernel.createProcessFromMail(normalMail);
       const urgentProcess = kernel.createProcessFromMail(urgentMail);
-      
+
       expect(urgentProcess.priority).toBeGreaterThan(normalProcess.priority);
     });
   });
@@ -673,7 +673,7 @@ describe('Mail Protocol Integration', () => {
 
     it('should return process for known message ID', () => {
       kernel.enableMailProtocol();
-      
+
       const mail = {
         messageId: '<known@example.com>',
         from: 'sender@example.com',
@@ -688,7 +688,7 @@ describe('Mail Protocol Integration', () => {
 
       const created = kernel.createProcessFromMail(mail);
       const retrieved = kernel.getProcessByMessageId(mail.messageId);
-      
+
       expect(retrieved).toBeDefined();
       expect(retrieved?.id).toBe(created.id);
     });
@@ -702,7 +702,7 @@ describe('Mail Protocol Integration', () => {
 
     it('should return pending processes for inbox mailbox', () => {
       kernel.enableMailProtocol();
-      
+
       const mail = {
         messageId: '<inbox@example.com>',
         from: 'sender@example.com',
@@ -716,7 +716,7 @@ describe('Mail Protocol Integration', () => {
       };
 
       kernel.createProcessFromMail(mail);
-      
+
       const result = kernel.getProcessesByMailbox('INBOX');
       expect(result.length).toBe(1);
       expect(result[0].state).toBe(ProcessState.PENDING);
@@ -732,7 +732,7 @@ describe('Mail Protocol Integration', () => {
 
     it('should move process and update state', () => {
       kernel.enableMailProtocol();
-      
+
       const mail = {
         messageId: '<move@example.com>',
         from: 'sender@example.com',
@@ -747,10 +747,10 @@ describe('Mail Protocol Integration', () => {
 
       const process = kernel.createProcessFromMail(mail);
       expect(process.state).toBe(ProcessState.PENDING);
-      
+
       const result = kernel.moveProcessToMailbox(process.id, 'Sent');
       expect(result).toBe(true);
-      
+
       const updated = kernel.getProcess(process.id);
       expect(updated?.state).toBe(ProcessState.COMPLETED);
     });
@@ -765,7 +765,7 @@ describe('Mail Protocol Integration', () => {
 
     it('should return inbox for pending processes', () => {
       kernel.enableMailProtocol();
-      
+
       const mail = {
         messageId: '<mailbox@example.com>',
         from: 'sender@example.com',
@@ -780,7 +780,7 @@ describe('Mail Protocol Integration', () => {
 
       const process = kernel.createProcessFromMail(mail);
       const mailbox = kernel.getMailboxForProcess(process.id);
-      
+
       expect(mailbox).toBe('INBOX');
     });
   });
@@ -891,7 +891,7 @@ describe('Mail Protocol - Extended Coverage', () => {
       // Move to Processing state
       kernel.moveProcessToMailbox(process.id, 'INBOX.Processing');
       const result = kernel.getProcessesByMailbox('INBOX.Processing');
-      expect(result.some(p => p.id === process.id)).toBe(true);
+      expect(result.some((p) => p.id === process.id)).toBe(true);
       expect(result[0].state).toBe(ProcessState.PROCESSING);
     });
 
@@ -900,7 +900,7 @@ describe('Mail Protocol - Extended Coverage', () => {
       const process = kernel.createProcessFromMail(mail);
       kernel.moveProcessToMailbox(process.id, 'Sent');
       const result = kernel.getProcessesByMailbox('Sent');
-      expect(result.some(p => p.id === process.id)).toBe(true);
+      expect(result.some((p) => p.id === process.id)).toBe(true);
       expect(result[0].state).toBe(ProcessState.COMPLETED);
     });
 
@@ -909,7 +909,7 @@ describe('Mail Protocol - Extended Coverage', () => {
       const process = kernel.createProcessFromMail(mail);
       kernel.moveProcessToMailbox(process.id, 'Drafts');
       const result = kernel.getProcessesByMailbox('Drafts');
-      expect(result.some(p => p.id === process.id)).toBe(true);
+      expect(result.some((p) => p.id === process.id)).toBe(true);
       expect(result[0].state).toBe(ProcessState.SUSPENDED);
     });
 
@@ -918,7 +918,7 @@ describe('Mail Protocol - Extended Coverage', () => {
       const process = kernel.createProcessFromMail(mail);
       kernel.moveProcessToMailbox(process.id, 'Trash');
       const result = kernel.getProcessesByMailbox('Trash');
-      expect(result.some(p => p.id === process.id)).toBe(true);
+      expect(result.some((p) => p.id === process.id)).toBe(true);
       expect(result[0].state).toBe(ProcessState.TERMINATED);
     });
 
@@ -988,7 +988,7 @@ describe('Mail Protocol - Extended Coverage', () => {
         const result = kernel.moveProcessToMailbox(process.id, 'Trash');
         expect(result).toBe(true);
         // Should no longer be in active processes
-        const activeIds = kernel.getActiveProcesses().map(p => p.id);
+        const activeIds = kernel.getActiveProcesses().map((p) => p.id);
         expect(activeIds).not.toContain(process.id);
       }
     });

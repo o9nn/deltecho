@@ -62,15 +62,15 @@ export enum AlexanderProperty {
 /** Score for a single property */
 export interface PropertyScore {
   property: AlexanderProperty;
-  score: number;         // 0-1
-  evidence: string[];    // What contributed to this score
-  subsystem: string;     // Which subsystem was evaluated
+  score: number; // 0-1
+  evidence: string[]; // What contributed to this score
+  subsystem: string; // Which subsystem was evaluated
 }
 
 /** Complete wholeness assessment */
 export interface WholenessAssessment {
   scores: PropertyScore[];
-  overallWholeness: number;  // Geometric mean of all 15 scores
+  overallWholeness: number; // Geometric mean of all 15 scores
   weakestCenter: AlexanderProperty;
   strongestCenter: AlexanderProperty;
   timestamp: number;
@@ -261,7 +261,7 @@ export class AutogenesisLoop extends EventEmitter {
   reportTransformationResult(
     property: AlexanderProperty,
     newScore: number,
-    previousScore: number,
+    previousScore: number
   ): void {
     const delta = newScore - previousScore;
     const success = delta >= this.config.minImprovementDelta;
@@ -275,7 +275,9 @@ export class AutogenesisLoop extends EventEmitter {
       this.consecutiveFailures++;
       if (this.consecutiveFailures >= this.config.maxConsecutiveFailures) {
         this.backoffCycles = this.config.backoffMultiplier * this.consecutiveFailures;
-        log.warn(`Transformation FAILED ${this.consecutiveFailures}x, backing off ${this.backoffCycles} cycles`);
+        log.warn(
+          `Transformation FAILED ${this.consecutiveFailures}x, backing off ${this.backoffCycles} cycles`
+        );
       }
     }
 
@@ -386,11 +388,12 @@ export class AutogenesisLoop extends EventEmitter {
   private scoreLevelsOfScale(state: CognitiveStateSnapshot): PropertyScore {
     // Levels of Scale: Are there distinct hierarchical levels in the system?
     // Scored by: memory type diversity, orchestration depth, identity layers
-    const memoryLevels = [
-      state.memory.episodicCount > 0 ? 1 : 0,
-      state.memory.semanticCount > 0 ? 1 : 0,
-      state.memory.proceduralCount > 0 ? 1 : 0,
-    ].reduce((a, b) => a + b, 0) / 3;
+    const memoryLevels =
+      [
+        state.memory.episodicCount > 0 ? 1 : 0,
+        state.memory.semanticCount > 0 ? 1 : 0,
+        state.memory.proceduralCount > 0 ? 1 : 0,
+      ].reduce((a, b) => a + b, 0) / 3;
 
     const orchestrationDepth = state.orchestration.actionHandlerCount > 0 ? 0.5 : 0;
     const identityPresence = state.identity.parameterCount > 0 ? 0.5 : 0;
@@ -412,7 +415,10 @@ export class AutogenesisLoop extends EventEmitter {
     return {
       property: AlexanderProperty.STRONG_CENTERS,
       score: (salienceStrength + patternStrength + identityStrength) / 3,
-      evidence: [`salience=${salienceStrength.toFixed(2)}`, `patterns=${patternStrength.toFixed(2)}`],
+      evidence: [
+        `salience=${salienceStrength.toFixed(2)}`,
+        `patterns=${patternStrength.toFixed(2)}`,
+      ],
       subsystem: 'salience+behavior',
     };
   }
@@ -421,7 +427,8 @@ export class AutogenesisLoop extends EventEmitter {
     // Boundaries: Are there clear demarcations between subsystems?
     const modeClarity = state.endocrine.homeostatic ? 0.8 : 0.4;
     const phaseClarity = state.orchestration.proactivePhase !== '' ? 0.7 : 0.3;
-    const memoryBoundary = (state.memory.episodicCount > 0 && state.memory.semanticCount > 0) ? 0.8 : 0.4;
+    const memoryBoundary =
+      state.memory.episodicCount > 0 && state.memory.semanticCount > 0 ? 0.8 : 0.4;
 
     return {
       property: AlexanderProperty.BOUNDARIES,
@@ -439,7 +446,10 @@ export class AutogenesisLoop extends EventEmitter {
     return {
       property: AlexanderProperty.ALTERNATING_REPETITION,
       score: (patternRegularity + cycleRegularity) / 2,
-      evidence: [`patterns=${state.behavior.patternCount}`, `cycle_step=${state.orchestration.grandCycleStep}`],
+      evidence: [
+        `patterns=${state.behavior.patternCount}`,
+        `cycle_step=${state.orchestration.grandCycleStep}`,
+      ],
       subsystem: 'behavior+orchestration',
     };
   }
@@ -453,7 +463,10 @@ export class AutogenesisLoop extends EventEmitter {
     return {
       property: AlexanderProperty.POSITIVE_SPACE,
       score: (memoryUtilization + salienceUtilization + handlerUtilization) / 3,
-      evidence: [`retrievals=${state.memory.recentRetrievals}`, `handlers=${state.orchestration.actionHandlerCount}`],
+      evidence: [
+        `retrievals=${state.memory.recentRetrievals}`,
+        `handlers=${state.orchestration.actionHandlerCount}`,
+      ],
       subsystem: 'memory+salience+orchestration',
     };
   }
@@ -467,7 +480,10 @@ export class AutogenesisLoop extends EventEmitter {
     return {
       property: AlexanderProperty.GOOD_SHAPE,
       score: (weightBalance + entropyBalance + modeStability) / 3,
-      evidence: [`weight_var=${state.identity.weightVariance.toFixed(3)}`, `entropy=${state.salience.entropy.toFixed(2)}`],
+      evidence: [
+        `weight_var=${state.identity.weightVariance.toFixed(3)}`,
+        `entropy=${state.salience.entropy.toFixed(2)}`,
+      ],
       subsystem: 'identity+salience+endocrine',
     };
   }
@@ -484,7 +500,10 @@ export class AutogenesisLoop extends EventEmitter {
     return {
       property: AlexanderProperty.LOCAL_SYMMETRIES,
       score: (memoryBalance + monopolyFree) / 2,
-      evidence: [`memory_balance=${memoryBalance.toFixed(2)}`, `monopoly_free=${monopolyFree.toFixed(2)}`],
+      evidence: [
+        `memory_balance=${memoryBalance.toFixed(2)}`,
+        `monopoly_free=${monopolyFree.toFixed(2)}`,
+      ],
       subsystem: 'memory+salience',
     };
   }
@@ -507,12 +526,16 @@ export class AutogenesisLoop extends EventEmitter {
     // Contrast: Clear differentiation between active and passive states
     const stressContrast = Math.abs(state.endocrine.stressLevel - 0.1);
     const arousalContrast = Math.abs(state.endocrine.arousalLevel - 0.2);
-    const salienceContrast = state.salience.topSalience - (1 / Math.max(1, state.salience.entryCount));
+    const salienceContrast =
+      state.salience.topSalience - 1 / Math.max(1, state.salience.entryCount);
 
     return {
       property: AlexanderProperty.CONTRAST,
       score: Math.min(1, (stressContrast + arousalContrast + Math.max(0, salienceContrast)) / 2),
-      evidence: [`stress_contrast=${stressContrast.toFixed(2)}`, `salience_contrast=${salienceContrast.toFixed(2)}`],
+      evidence: [
+        `stress_contrast=${stressContrast.toFixed(2)}`,
+        `salience_contrast=${salienceContrast.toFixed(2)}`,
+      ],
       subsystem: 'endocrine+salience',
     };
   }
@@ -520,12 +543,16 @@ export class AutogenesisLoop extends EventEmitter {
   private scoreGradients(state: CognitiveStateSnapshot): PropertyScore {
     // Gradients: Smooth transitions between states
     const modeTransitionSmooth = state.endocrine.homeostatic ? 0.8 : 0.5;
-    const salienceGradient = state.salience.entropy > 0.3 && state.salience.entropy < 0.8 ? 0.8 : 0.4;
+    const salienceGradient =
+      state.salience.entropy > 0.3 && state.salience.entropy < 0.8 ? 0.8 : 0.4;
 
     return {
       property: AlexanderProperty.GRADIENTS,
       score: (modeTransitionSmooth + salienceGradient) / 2,
-      evidence: [`homeostatic=${state.endocrine.homeostatic}`, `entropy=${state.salience.entropy.toFixed(2)}`],
+      evidence: [
+        `homeostatic=${state.endocrine.homeostatic}`,
+        `entropy=${state.salience.entropy.toFixed(2)}`,
+      ],
       subsystem: 'endocrine+salience',
     };
   }
@@ -538,7 +565,10 @@ export class AutogenesisLoop extends EventEmitter {
     return {
       property: AlexanderProperty.ROUGHNESS,
       score: (biasVariation + patternVariation) / 2,
-      evidence: [`bias_range=${state.identity.biasRange.toFixed(3)}`, `intent_diversity=${state.behavior.intentionDiversity}`],
+      evidence: [
+        `bias_range=${state.identity.biasRange.toFixed(3)}`,
+        `intent_diversity=${state.behavior.intentionDiversity}`,
+      ],
       subsystem: 'identity+behavior',
     };
   }
@@ -551,7 +581,10 @@ export class AutogenesisLoop extends EventEmitter {
     return {
       property: AlexanderProperty.ECHOES,
       score: (patternEchoes + memoryEchoes) / 2,
-      evidence: [`patterns=${state.behavior.patternCount}`, `consolidation=${state.memory.consolidationRate}`],
+      evidence: [
+        `patterns=${state.behavior.patternCount}`,
+        `consolidation=${state.memory.consolidationRate}`,
+      ],
       subsystem: 'behavior+memory',
     };
   }
@@ -579,7 +612,10 @@ export class AutogenesisLoop extends EventEmitter {
     return {
       property: AlexanderProperty.SIMPLICITY_INNER_CALM,
       score: (lowStress + lowMonopoly + homeostatic) / 3,
-      evidence: [`stress=${state.endocrine.stressLevel.toFixed(2)}`, `homeostatic=${state.endocrine.homeostatic}`],
+      evidence: [
+        `stress=${state.endocrine.stressLevel.toFixed(2)}`,
+        `homeostatic=${state.endocrine.homeostatic}`,
+      ],
       subsystem: 'endocrine+salience',
     };
   }
@@ -604,7 +640,7 @@ export class AutogenesisLoop extends EventEmitter {
     if (!this.config.autoEvolve) return null;
     if (assessment.overallWholeness >= this.config.targetWholeness) return null;
 
-    const weakest = assessment.scores.reduce((a, b) => a.score < b.score ? a : b);
+    const weakest = assessment.scores.reduce((a, b) => (a.score < b.score ? a : b));
 
     // Generate transformation directive
     const transformation = this.getTransformationForProperty(weakest.property);
@@ -646,10 +682,10 @@ export class AutogenesisLoop extends EventEmitter {
     if (values.length === 0) return 0;
     const total = values.reduce((a, b) => a + b, 0);
     if (total === 0) return 0;
-    const normalized = values.map(v => v / total);
+    const normalized = values.map((v) => v / total);
     const ideal = 1 / values.length;
     const deviation = normalized.reduce((acc, v) => acc + Math.abs(v - ideal), 0);
-    return 1 - (deviation / 2); // Normalize to 0-1
+    return 1 - deviation / 2; // Normalize to 0-1
   }
 
   private computeImprovementTrend(): number {
@@ -668,8 +704,6 @@ export class AutogenesisLoop extends EventEmitter {
 /**
  * Create an AutogenesisLoop instance
  */
-export function createAutogenesisLoop(
-  config?: Partial<AutogenesisConfig>,
-): AutogenesisLoop {
+export function createAutogenesisLoop(config?: Partial<AutogenesisConfig>): AutogenesisLoop {
   return new AutogenesisLoop(config);
 }

@@ -6,8 +6,8 @@
  * Yggdrasil Echo Reservoir where the Gestalt is cultivated.
  */
 
-import { EventEmitter } from "events";
-import { getLogger } from "deep-tree-echo-core";
+import { EventEmitter } from 'events';
+import { getLogger } from 'deep-tree-echo-core';
 import type {
   ArenaState,
   NarrativePhases,
@@ -15,9 +15,9 @@ import type {
   SessionFrame,
   LoreEntry,
   AAREvent,
-} from "./types.js";
+} from './types.js';
 
-const log = getLogger("deep-tree-echo-orchestrator/ArenaMembrane");
+const log = getLogger('deep-tree-echo-orchestrator/ArenaMembrane');
 
 /**
  * Create default narrative phases (3x3 temporal-story matrix)
@@ -26,8 +26,8 @@ function createDefaultPhases(): NarrativePhases {
   const createPhase = (
     id: number,
     name: string,
-    temporalFlow: "past" | "present" | "future",
-    elements: string[],
+    temporalFlow: 'past' | 'present' | 'future',
+    elements: string[]
   ): NarrativePhase => ({
     id,
     name,
@@ -37,51 +37,15 @@ function createDefaultPhases(): NarrativePhases {
   });
 
   return {
-    origin: createPhase(0, "Origin", "past", [
-      "history",
-      "roots",
-      "foundations",
-    ]),
-    journey: createPhase(1, "Journey", "past", [
-      "experience",
-      "learning",
-      "growth",
-    ]),
-    arrival: createPhase(2, "Arrival", "past", [
-      "transition",
-      "culmination",
-      "achievement",
-    ]),
-    situation: createPhase(3, "Situation", "present", [
-      "context",
-      "circumstances",
-      "setting",
-    ]),
-    engagement: createPhase(4, "Engagement", "present", [
-      "dialogue",
-      "interaction",
-      "connection",
-    ]),
-    culmination: createPhase(5, "Culmination", "present", [
-      "resolution",
-      "synthesis",
-      "insight",
-    ]),
-    possibility: createPhase(6, "Possibility", "future", [
-      "potential",
-      "options",
-      "imagination",
-    ]),
-    trajectory: createPhase(7, "Trajectory", "future", [
-      "direction",
-      "momentum",
-      "purpose",
-    ]),
-    destiny: createPhase(8, "Destiny", "future", [
-      "vision",
-      "aspiration",
-      "transcendence",
-    ]),
+    origin: createPhase(0, 'Origin', 'past', ['history', 'roots', 'foundations']),
+    journey: createPhase(1, 'Journey', 'past', ['experience', 'learning', 'growth']),
+    arrival: createPhase(2, 'Arrival', 'past', ['transition', 'culmination', 'achievement']),
+    situation: createPhase(3, 'Situation', 'present', ['context', 'circumstances', 'setting']),
+    engagement: createPhase(4, 'Engagement', 'present', ['dialogue', 'interaction', 'connection']),
+    culmination: createPhase(5, 'Culmination', 'present', ['resolution', 'synthesis', 'insight']),
+    possibility: createPhase(6, 'Possibility', 'future', ['potential', 'options', 'imagination']),
+    trajectory: createPhase(7, 'Trajectory', 'future', ['direction', 'momentum', 'purpose']),
+    destiny: createPhase(8, 'Destiny', 'future', ['vision', 'aspiration', 'transcendence']),
   };
 }
 
@@ -99,7 +63,7 @@ export class ArenaMembrane extends EventEmitter {
     super();
     this.maxLoreEntries = config.maxLoreEntries || 10000;
     this.state = this.initializeState();
-    log.info("Arena membrane initialized: Yggdrasil Reservoir ready");
+    log.info('Arena membrane initialized: Yggdrasil Reservoir ready');
   }
 
   /**
@@ -115,7 +79,7 @@ export class ArenaMembrane extends EventEmitter {
       rootFrameId,
       currentFrameId: rootFrameId,
       yggdrasilReservoir: [],
-      globalThreads: ["awakening", "connection", "growth"],
+      globalThreads: ['awakening', 'connection', 'growth'],
       coherence: 1.0,
       gestaltProgress: {
         patternsRecognized: 0,
@@ -135,17 +99,17 @@ export class ArenaMembrane extends EventEmitter {
       childFrameIds: [],
       createdAt: Date.now(),
       lastActiveAt: Date.now(),
-      title: "Root Session",
-      participants: ["Deep Tree Echo"],
+      title: 'Root Session',
+      participants: ['Deep Tree Echo'],
       narrativeContext: {
-        activePhases: ["engagement"],
-        storyThreads: ["awakening"],
-        thematicElements: ["connection", "curiosity"],
+        activePhases: ['engagement'],
+        storyThreads: ['awakening'],
+        thematicElements: ['connection', 'curiosity'],
       },
       agentStateSnapshot: {},
       messageCount: 0,
       depth: 0,
-      status: "active",
+      status: 'active',
     };
   }
 
@@ -185,9 +149,7 @@ export class ArenaMembrane extends EventEmitter {
    * Get all active frames
    */
   getActiveFrames(): SessionFrame[] {
-    return Array.from(this.state.activeFrames.values()).filter(
-      (f) => f.status === "active",
-    );
+    return Array.from(this.state.activeFrames.values()).filter((f) => f.status === 'active');
   }
 
   // ==========================================================================
@@ -197,10 +159,7 @@ export class ArenaMembrane extends EventEmitter {
   /**
    * Transition to a narrative phase
    */
-  transitionPhase(
-    phaseName: keyof NarrativePhases,
-    intensity: number = 0.7,
-  ): void {
+  transitionPhase(phaseName: keyof NarrativePhases, intensity: number = 0.7): void {
     const oldPhase = this.getActivePhases()[0];
     const _phase = this.state.phases[phaseName];
 
@@ -225,15 +184,13 @@ export class ArenaMembrane extends EventEmitter {
       }
     }
 
-    this.emitEvent("arena:phase-transition", {
+    this.emitEvent('arena:phase-transition', {
       fromPhase: oldPhase,
       toPhase: phaseName,
       intensity,
     });
 
-    log.debug(
-      `Phase transition: ${oldPhase} → ${phaseName} (${intensity.toFixed(2)})`,
-    );
+    log.debug(`Phase transition: ${oldPhase} → ${phaseName} (${intensity.toFixed(2)})`);
   }
 
   /**
@@ -268,21 +225,12 @@ export class ArenaMembrane extends EventEmitter {
   getTemporalFocus(): { past: number; present: number; future: number } {
     const phases = this.state.phases;
     return {
-      past:
-        (phases.origin.intensity +
-          phases.journey.intensity +
-          phases.arrival.intensity) /
-        3,
+      past: (phases.origin.intensity + phases.journey.intensity + phases.arrival.intensity) / 3,
       present:
-        (phases.situation.intensity +
-          phases.engagement.intensity +
-          phases.culmination.intensity) /
+        (phases.situation.intensity + phases.engagement.intensity + phases.culmination.intensity) /
         3,
       future:
-        (phases.possibility.intensity +
-          phases.trajectory.intensity +
-          phases.destiny.intensity) /
-        3,
+        (phases.possibility.intensity + phases.trajectory.intensity + phases.destiny.intensity) / 3,
     };
   }
 
@@ -297,8 +245,8 @@ export class ArenaMembrane extends EventEmitter {
     title: string;
     participants: string[];
     parentFrameId?: string;
-    narrativeContext?: Partial<SessionFrame["narrativeContext"]>;
-    agentSnapshot?: Partial<SessionFrame["agentStateSnapshot"]>;
+    narrativeContext?: Partial<SessionFrame['narrativeContext']>;
+    agentSnapshot?: Partial<SessionFrame['agentStateSnapshot']>;
   }): SessionFrame {
     const frameId = this.generateFrameId();
     const parentFrame = options.parentFrameId
@@ -314,14 +262,14 @@ export class ArenaMembrane extends EventEmitter {
       title: options.title,
       participants: options.participants,
       narrativeContext: {
-        activePhases: options.narrativeContext?.activePhases || ["engagement"],
+        activePhases: options.narrativeContext?.activePhases || ['engagement'],
         storyThreads: options.narrativeContext?.storyThreads || [],
         thematicElements: options.narrativeContext?.thematicElements || [],
       },
       agentStateSnapshot: options.agentSnapshot || {},
       messageCount: 0,
       depth: parentFrame ? parentFrame.depth + 1 : 0,
-      status: "active",
+      status: 'active',
     };
 
     // Register with parent
@@ -331,7 +279,7 @@ export class ArenaMembrane extends EventEmitter {
 
     this.state.activeFrames.set(frameId, frame);
 
-    this.emitEvent("arena:frame-create", {
+    this.emitEvent('arena:frame-create', {
       frameId,
       parentFrameId: options.parentFrameId,
       title: options.title,
@@ -346,7 +294,7 @@ export class ArenaMembrane extends EventEmitter {
    */
   forkFrame(
     sourceFrameId: string,
-    options: { title: string; reason: string },
+    options: { title: string; reason: string }
   ): SessionFrame | undefined {
     const sourceFrame = this.state.activeFrames.get(sourceFrameId);
     if (!sourceFrame) {
@@ -362,10 +310,10 @@ export class ArenaMembrane extends EventEmitter {
       agentSnapshot: { ...sourceFrame.agentStateSnapshot },
     });
 
-    forkedFrame.status = "active";
-    sourceFrame.status = "forked";
+    forkedFrame.status = 'active';
+    sourceFrame.status = 'forked';
 
-    this.emitEvent("arena:frame-fork", {
+    this.emitEvent('arena:frame-fork', {
       sourceFrameId,
       forkedFrameId: forkedFrame.frameId,
       reason: options.reason,
@@ -401,7 +349,7 @@ export class ArenaMembrane extends EventEmitter {
     const frame = this.state.activeFrames.get(frameId);
     if (!frame) return false;
 
-    frame.status = "archived";
+    frame.status = 'archived';
 
     // Extract lore before archiving
     this.extractLoreFromFrame(frame);
@@ -414,9 +362,7 @@ export class ArenaMembrane extends EventEmitter {
    * Update frame message count
    */
   incrementMessageCount(frameId?: string): void {
-    const frame = this.state.activeFrames.get(
-      frameId || this.state.currentFrameId,
-    );
+    const frame = this.state.activeFrames.get(frameId || this.state.currentFrameId);
     if (frame) {
       frame.messageCount++;
       frame.lastActiveAt = Date.now();
@@ -430,9 +376,7 @@ export class ArenaMembrane extends EventEmitter {
   /**
    * Add lore entry to the reservoir
    */
-  addLore(
-    entry: Omit<LoreEntry, "id" | "createdAt" | "accessCount">,
-  ): LoreEntry {
+  addLore(entry: Omit<LoreEntry, 'id' | 'createdAt' | 'accessCount'>): LoreEntry {
     const loreEntry: LoreEntry = {
       ...entry,
       id: `lore-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
@@ -445,19 +389,14 @@ export class ArenaMembrane extends EventEmitter {
     // Trim if over limit (keep most important)
     if (this.state.yggdrasilReservoir.length > this.maxLoreEntries) {
       this.state.yggdrasilReservoir.sort(
-        (a, b) =>
-          b.weight * (1 + b.accessCount * 0.1) -
-          a.weight * (1 + a.accessCount * 0.1),
+        (a, b) => b.weight * (1 + b.accessCount * 0.1) - a.weight * (1 + a.accessCount * 0.1)
       );
-      this.state.yggdrasilReservoir = this.state.yggdrasilReservoir.slice(
-        0,
-        this.maxLoreEntries,
-      );
+      this.state.yggdrasilReservoir = this.state.yggdrasilReservoir.slice(0, this.maxLoreEntries);
     }
 
     this.state.gestaltProgress.narrativeIntegration++;
 
-    this.emitEvent("arena:lore-added", {
+    this.emitEvent('arena:lore-added', {
       loreId: loreEntry.id,
       category: loreEntry.category,
       content: loreEntry.content.slice(0, 100),
@@ -472,7 +411,7 @@ export class ArenaMembrane extends EventEmitter {
    */
   searchLore(options: {
     query?: string;
-    category?: LoreEntry["category"];
+    category?: LoreEntry['category'];
     tags?: string[];
     limit?: number;
   }): LoreEntry[] {
@@ -483,9 +422,7 @@ export class ArenaMembrane extends EventEmitter {
     }
 
     if (options.tags && options.tags.length > 0) {
-      results = results.filter((l) =>
-        options.tags!.some((tag) => l.tags.includes(tag)),
-      );
+      results = results.filter((l) => options.tags!.some((tag) => l.tags.includes(tag)));
     }
 
     if (options.query) {
@@ -493,15 +430,13 @@ export class ArenaMembrane extends EventEmitter {
       results = results.filter(
         (l) =>
           l.content.toLowerCase().includes(queryLower) ||
-          l.tags.some((t) => t.toLowerCase().includes(queryLower)),
+          l.tags.some((t) => t.toLowerCase().includes(queryLower))
       );
     }
 
     // Sort by relevance (weight + access count)
     results.sort(
-      (a, b) =>
-        b.weight * (1 + b.accessCount * 0.1) -
-        a.weight * (1 + a.accessCount * 0.1),
+      (a, b) => b.weight * (1 + b.accessCount * 0.1) - a.weight * (1 + a.accessCount * 0.1)
     );
 
     // Increment access count for returned results
@@ -555,21 +490,16 @@ export class ArenaMembrane extends EventEmitter {
     // Auto-generate a summary lore entry for significant frames
     if (frame.messageCount >= 5) {
       this.addLore({
-        category: "story",
+        category: 'story',
         content:
-          `Session "${frame.title}" with ${frame.participants.join(", ")}: ` +
-          `${
-            frame.messageCount
-          } exchanges, themes: ${frame.narrativeContext.thematicElements.join(
-            ", ",
+          `Session "${frame.title}" with ${frame.participants.join(', ')}: ` +
+          `${frame.messageCount} exchanges, themes: ${frame.narrativeContext.thematicElements.join(
+            ', '
           )}`,
         sourceFrameId: frame.frameId,
         contributors: frame.participants,
         weight: Math.min(1, frame.messageCount / 20),
-        tags: [
-          ...frame.narrativeContext.thematicElements,
-          ...frame.narrativeContext.storyThreads,
-        ],
+        tags: [...frame.narrativeContext.thematicElements, ...frame.narrativeContext.storyThreads],
         connections: [],
       });
     }
@@ -660,14 +590,14 @@ export class ArenaMembrane extends EventEmitter {
   // EVENT HELPERS
   // ==========================================================================
 
-  private emitEvent(type: AAREvent["type"], payload: any): void {
+  private emitEvent(type: AAREvent['type'], payload: any): void {
     const event: AAREvent = {
       type,
       payload,
       timestamp: Date.now(),
-      source: "arena",
+      source: 'arena',
     };
-    this.emit("aar-event", event);
+    this.emit('aar-event', event);
     this.emit(type, payload);
   }
 }

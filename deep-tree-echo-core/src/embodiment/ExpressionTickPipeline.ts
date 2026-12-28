@@ -52,10 +52,10 @@ export type FrameListener = (frame: FrameOutput) => void;
 /** Cognitive state input from CoreSelfEngine / Echobeats */
 export interface CognitiveStateInput {
   state: string;
-  echobeatsPhase: number;     // 1-12
-  echobeatsStream: number;    // 0-2 (three concurrent streams)
+  echobeatsPhase: number; // 1-12
+  echobeatsStream: number; // 0-2 (three concurrent streams)
   reservoirActivation: number; // 0.0-1.0
-  lipSyncAmplitude?: number;  // 0.0-1.0 for speech
+  lipSyncAmplitude?: number; // 0.0-1.0 for speech
 }
 
 // ═══════════════════════════════════════════════════════════════════════
@@ -63,16 +63,99 @@ export interface CognitiveStateInput {
 // ═══════════════════════════════════════════════════════════════════════
 
 const EXPRESSION_PARAMS: Record<string, Record<string, number>> = {
-  JOY_01_BroadSmile:      { ParamMouthForm: 1.0, ParamMouthOpenY: 0.3, ParamEyeLOpen: 0.65, ParamEyeROpen: 0.65, ParamBrowLY: 0.3, ParamBrowRY: 0.3 },
-  JOY_02_Laughing:        { ParamMouthForm: 1.0, ParamMouthOpenY: 0.85, ParamEyeLOpen: 0.5, ParamEyeROpen: 0.5, ParamBrowLY: 0.4, ParamBrowRY: 0.4, ParamBodyAngleX: 2.0 },
-  JOY_03_GentleSmile:     { ParamMouthForm: 0.6, ParamMouthOpenY: 0.0, ParamEyeLOpen: 0.7, ParamEyeROpen: 0.7, ParamBrowLY: 0.15, ParamBrowRY: 0.15 },
-  JOY_05_Blissful:        { ParamMouthForm: 0.5, ParamMouthOpenY: 0.0, ParamEyeLOpen: 0.3, ParamEyeROpen: 0.3, ParamBrowLY: 0.1, ParamBrowRY: 0.1, ParamEyeBallY: 0.2 },
-  PHOTO_Awe:              { ParamMouthForm: 0.0, ParamMouthOpenY: 0.45, ParamEyeLOpen: 1.0, ParamEyeROpen: 1.0, ParamBrowLY: 0.55, ParamBrowRY: 0.55, ParamEyeBallY: 0.3 },
-  PHOTO_ExuberantLaugh:   { ParamMouthForm: 1.0, ParamMouthOpenY: 0.6, ParamEyeLOpen: 0.85, ParamEyeROpen: 0.85, ParamBrowLY: 0.45, ParamBrowRY: 0.45, ParamBodyAngleX: 3.0 },
-  PHOTO_UpwardGaze:       { ParamMouthForm: 0.1, ParamMouthOpenY: 0.0, ParamEyeLOpen: 0.75, ParamEyeROpen: 0.75, ParamBrowLY: 0.2, ParamBrowRY: 0.2, ParamEyeBallY: 0.5, ParamEyeBallX: -0.2, ParamAngleY: 8.0 },
-  SPEAK_01_OpenVowel:     { ParamMouthForm: 0.4, ParamMouthOpenY: 0.6, ParamEyeLOpen: 0.8, ParamEyeROpen: 0.8, ParamBrowLY: 0.2, ParamBrowRY: 0.2 },
-  WONDER_02_CuriousGaze:  { ParamMouthForm: 0.0, ParamMouthOpenY: 0.15, ParamEyeLOpen: 0.95, ParamEyeROpen: 0.95, ParamBrowLY: 0.4, ParamBrowRY: 0.4, ParamEyeBallY: 0.3, ParamEyeBallX: 0.2, ParamAngleY: 5.0 },
-  WONDER_03_Contemplative: { ParamMouthForm: -0.1, ParamMouthOpenY: 0.0, ParamEyeLOpen: 0.85, ParamEyeROpen: 0.85, ParamBrowLY: -0.15, ParamBrowRY: -0.15, ParamEyeBallY: 0.3, ParamEyeBallX: -0.3, ParamAngleZ: -3.0 },
+  JOY_01_BroadSmile: {
+    ParamMouthForm: 1.0,
+    ParamMouthOpenY: 0.3,
+    ParamEyeLOpen: 0.65,
+    ParamEyeROpen: 0.65,
+    ParamBrowLY: 0.3,
+    ParamBrowRY: 0.3,
+  },
+  JOY_02_Laughing: {
+    ParamMouthForm: 1.0,
+    ParamMouthOpenY: 0.85,
+    ParamEyeLOpen: 0.5,
+    ParamEyeROpen: 0.5,
+    ParamBrowLY: 0.4,
+    ParamBrowRY: 0.4,
+    ParamBodyAngleX: 2.0,
+  },
+  JOY_03_GentleSmile: {
+    ParamMouthForm: 0.6,
+    ParamMouthOpenY: 0.0,
+    ParamEyeLOpen: 0.7,
+    ParamEyeROpen: 0.7,
+    ParamBrowLY: 0.15,
+    ParamBrowRY: 0.15,
+  },
+  JOY_05_Blissful: {
+    ParamMouthForm: 0.5,
+    ParamMouthOpenY: 0.0,
+    ParamEyeLOpen: 0.3,
+    ParamEyeROpen: 0.3,
+    ParamBrowLY: 0.1,
+    ParamBrowRY: 0.1,
+    ParamEyeBallY: 0.2,
+  },
+  PHOTO_Awe: {
+    ParamMouthForm: 0.0,
+    ParamMouthOpenY: 0.45,
+    ParamEyeLOpen: 1.0,
+    ParamEyeROpen: 1.0,
+    ParamBrowLY: 0.55,
+    ParamBrowRY: 0.55,
+    ParamEyeBallY: 0.3,
+  },
+  PHOTO_ExuberantLaugh: {
+    ParamMouthForm: 1.0,
+    ParamMouthOpenY: 0.6,
+    ParamEyeLOpen: 0.85,
+    ParamEyeROpen: 0.85,
+    ParamBrowLY: 0.45,
+    ParamBrowRY: 0.45,
+    ParamBodyAngleX: 3.0,
+  },
+  PHOTO_UpwardGaze: {
+    ParamMouthForm: 0.1,
+    ParamMouthOpenY: 0.0,
+    ParamEyeLOpen: 0.75,
+    ParamEyeROpen: 0.75,
+    ParamBrowLY: 0.2,
+    ParamBrowRY: 0.2,
+    ParamEyeBallY: 0.5,
+    ParamEyeBallX: -0.2,
+    ParamAngleY: 8.0,
+  },
+  SPEAK_01_OpenVowel: {
+    ParamMouthForm: 0.4,
+    ParamMouthOpenY: 0.6,
+    ParamEyeLOpen: 0.8,
+    ParamEyeROpen: 0.8,
+    ParamBrowLY: 0.2,
+    ParamBrowRY: 0.2,
+  },
+  WONDER_02_CuriousGaze: {
+    ParamMouthForm: 0.0,
+    ParamMouthOpenY: 0.15,
+    ParamEyeLOpen: 0.95,
+    ParamEyeROpen: 0.95,
+    ParamBrowLY: 0.4,
+    ParamBrowRY: 0.4,
+    ParamEyeBallY: 0.3,
+    ParamEyeBallX: 0.2,
+    ParamAngleY: 5.0,
+  },
+  WONDER_03_Contemplative: {
+    ParamMouthForm: -0.1,
+    ParamMouthOpenY: 0.0,
+    ParamEyeLOpen: 0.85,
+    ParamEyeROpen: 0.85,
+    ParamBrowLY: -0.15,
+    ParamBrowRY: -0.15,
+    ParamEyeBallY: 0.3,
+    ParamEyeBallX: -0.3,
+    ParamAngleZ: -3.0,
+  },
 };
 
 // ═══════════════════════════════════════════════════════════════════════
@@ -80,15 +163,15 @@ const EXPRESSION_PARAMS: Record<string, Record<string, number>> = {
 // ═══════════════════════════════════════════════════════════════════════
 
 const MODE_TEXTURE_VARIANTS: Record<string, string> = {
-  REWARD:      'texture_00_reward',
+  REWARD: 'texture_00_reward',
   EXPLORATORY: 'texture_00_exploratory',
-  REFLECTIVE:  'texture_00_reflective',
-  FOCUSED:     'texture_00_focused',
-  SOCIAL:      'texture_00_social',
-  STRESSED:    'texture_00_stressed',
-  VIGILANT:    'texture_00_vigilant',
-  RESTING:     'texture_00_resting',
-  THREAT:      'texture_00_threat',
+  REFLECTIVE: 'texture_00_reflective',
+  FOCUSED: 'texture_00_focused',
+  SOCIAL: 'texture_00_social',
+  STRESSED: 'texture_00_stressed',
+  VIGILANT: 'texture_00_vigilant',
+  RESTING: 'texture_00_resting',
+  THREAT: 'texture_00_threat',
   MAINTENANCE: 'texture_00_maintenance',
 };
 
@@ -131,10 +214,7 @@ export class ExpressionTickPipeline {
     if (this.running) return;
     this.running = true;
     this.lastTickTime = Date.now();
-    this.tickInterval = setInterval(
-      () => this.tick(),
-      this.character.simulation.tickIntervalMs,
-    );
+    this.tickInterval = setInterval(() => this.tick(), this.character.simulation.tickIntervalMs);
   }
 
   stop(): void {
@@ -173,7 +253,7 @@ export class ExpressionTickPipeline {
     // 1. Process cognitive state through endocrine bridge
     const evaluation: ExpressionEvaluation = this.bridge.processCognitiveState(
       this.currentCognitiveInput.state,
-      dt,
+      dt
     );
 
     // 2. Get expression parameters
@@ -196,7 +276,7 @@ export class ExpressionTickPipeline {
         parameterId,
         value,
         blend: 'Add' as const,
-      }),
+      })
     );
 
     // 7. Add extra params (ParamExtra01-04)
@@ -210,7 +290,7 @@ export class ExpressionTickPipeline {
 
     // 8. Determine texture variant
     const textureVariant = this.character.meshPainter?.modeVariants
-      ? MODE_TEXTURE_VARIANTS[evaluation.cognitiveMode] ?? null
+      ? (MODE_TEXTURE_VARIANTS[evaluation.cognitiveMode] ?? null)
       : null;
 
     // 9. Build frame output
@@ -228,7 +308,11 @@ export class ExpressionTickPipeline {
 
     // 10. Notify listeners
     for (const listener of this.listeners) {
-      try { listener(frame); } catch (e) { /* swallow */ }
+      try {
+        listener(frame);
+      } catch (e) {
+        /* swallow */
+      }
     }
 
     return frame;
@@ -241,9 +325,7 @@ export class ExpressionTickPipeline {
    * The 3 concurrent streams create subtle oscillations in the
    * expression parameters, giving the avatar a "breathing" quality.
    */
-  private applyEchobeatsModulation(
-    params: Record<string, number>,
-  ): Record<string, number> {
+  private applyEchobeatsModulation(params: Record<string, number>): Record<string, number> {
     const phase = this.currentCognitiveInput.echobeatsPhase;
     const stream = this.currentCognitiveInput.echobeatsStream;
     const reservoir = this.currentCognitiveInput.reservoirActivation;
@@ -282,9 +364,7 @@ export class ExpressionTickPipeline {
    * Smooth parameters using exponential moving average to prevent
    * abrupt expression changes.
    */
-  private smoothParameters(
-    target: Record<string, number>,
-  ): Record<string, number> {
+  private smoothParameters(target: Record<string, number>): Record<string, number> {
     const result: Record<string, number> = {};
     for (const [key, targetValue] of Object.entries(target)) {
       const current = this.currentParams[key] ?? targetValue;
@@ -300,14 +380,18 @@ export class ExpressionTickPipeline {
   onFrame(listener: FrameListener): () => void {
     this.listeners.push(listener);
     return () => {
-      this.listeners = this.listeners.filter(l => l !== listener);
+      this.listeners = this.listeners.filter((l) => l !== listener);
     };
   }
 
   // ─── Accessors ─────────────────────────────────────────────────
 
-  getCharacter(): CharacterRegistration { return this.character; }
-  getBridge(): EndocrineExpressionBridge { return this.bridge; }
+  getCharacter(): CharacterRegistration {
+    return this.character;
+  }
+  getBridge(): EndocrineExpressionBridge {
+    return this.bridge;
+  }
 }
 
 // ═══════════════════════════════════════════════════════════════════════
@@ -315,7 +399,7 @@ export class ExpressionTickPipeline {
 // ═══════════════════════════════════════════════════════════════════════
 
 export function createExpressionTickPipeline(
-  characterId: string = 'dtecho',
+  characterId: string = 'dtecho'
 ): ExpressionTickPipeline {
   return new ExpressionTickPipeline(characterId);
 }

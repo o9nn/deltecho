@@ -70,13 +70,10 @@ export class EndocrineExpressionBridge {
       cortisol: (state.cortisol - bl.cortisol) * (s.cortisol ?? 1.0),
       dopamine: (state.dopamine - bl.dopamine) * (s.dopamine ?? 1.0),
       serotonin: (state.serotonin - bl.serotonin) * (s.serotonin ?? 1.0),
-      norepinephrine:
-        (state.norepinephrine - bl.norepinephrine) *
-        (s.norepinephrine ?? 1.0),
+      norepinephrine: (state.norepinephrine - bl.norepinephrine) * (s.norepinephrine ?? 1.0),
       oxytocin: (state.oxytocin - bl.oxytocin) * (s.oxytocin ?? 1.0),
       t3_t4: (state.t3_t4 - bl.t3_t4) * (s.t3_t4 ?? 1.0),
-      anandamide:
-        (state.anandamide - bl.anandamide) * (s.anandamide ?? 1.0),
+      anandamide: (state.anandamide - bl.anandamide) * (s.anandamide ?? 1.0),
     };
   }
 
@@ -85,22 +82,15 @@ export class EndocrineExpressionBridge {
    * @param state  current hormone levels (0–1 each)
    * @param deltaTime  seconds since last frame (for breathing phase)
    */
-  compute(
-    state: EndocrineState,
-    deltaTime: number = 0.033,
-  ): CubismParameterTarget[] {
+  compute(state: EndocrineState, deltaTime: number = 0.033): CubismParameterTarget[] {
     const d = this.deviation(state);
     const targets: CubismParameterTarget[] = [];
 
     // ── Eyes ──────────────────────────────────────────────
     const eyeOpen = clamp(
-      0.8 +
-        d.norepinephrine * 0.3 -
-        d.anandamide * 0.4 -
-        d.cortisol * 0.15 +
-        d.serotonin * 0.1,
+      0.8 + d.norepinephrine * 0.3 - d.anandamide * 0.4 - d.cortisol * 0.15 + d.serotonin * 0.1,
       0.0,
-      1.0,
+      1.0
     );
     targets.push({ id: 'ParamEyeLOpen', value: eyeOpen, weight: 1.0 });
     targets.push({ id: 'ParamEyeROpen', value: eyeOpen, weight: 1.0 });
@@ -118,29 +108,20 @@ export class EndocrineExpressionBridge {
     });
 
     // ── Brows ────────────────────────────────────────────
-    const browY = clamp(
-      d.norepinephrine * 0.5 - d.cortisol * 0.4 + d.oxytocin * 0.2,
-      -1.0,
-      1.0,
-    );
+    const browY = clamp(d.norepinephrine * 0.5 - d.cortisol * 0.4 + d.oxytocin * 0.2, -1.0, 1.0);
     targets.push({ id: 'ParamBrowLY', value: browY, weight: 1.0 });
     targets.push({ id: 'ParamBrowRY', value: browY, weight: 1.0 });
 
     // ── Mouth ────────────────────────────────────────────
     const mouthForm = clamp(
-      d.dopamine * 0.6 +
-        d.oxytocin * 0.4 -
-        d.cortisol * 0.5 +
-        d.serotonin * 0.2,
+      d.dopamine * 0.6 + d.oxytocin * 0.4 - d.cortisol * 0.5 + d.serotonin * 0.2,
       -1.0,
-      1.0,
+      1.0
     );
     const mouthOpen = clamp(
-      d.anandamide * 0.3 +
-        d.norepinephrine * 0.2 +
-        Math.abs(d.cortisol) * 0.1,
+      d.anandamide * 0.3 + d.norepinephrine * 0.2 + Math.abs(d.cortisol) * 0.1,
       0.0,
-      1.0,
+      1.0
     );
     targets.push({ id: 'ParamMouthForm', value: mouthForm, weight: 1.0 });
     targets.push({ id: 'ParamMouthOpenY', value: mouthOpen, weight: 0.8 });
@@ -176,14 +157,8 @@ export class EndocrineExpressionBridge {
 
     // ── Breathing ────────────────────────────────────────
     this.breathPhase +=
-      deltaTime *
-      (1.0 +
-        d.t3_t4 * 0.5 +
-        d.cortisol * 0.3 -
-        d.anandamide * 0.3 -
-        d.serotonin * 0.2);
-    const breathValue =
-      Math.sin(this.breathPhase * Math.PI * 2) * 0.5 + 0.5;
+      deltaTime * (1.0 + d.t3_t4 * 0.5 + d.cortisol * 0.3 - d.anandamide * 0.3 - d.serotonin * 0.2);
+    const breathValue = Math.sin(this.breathPhase * Math.PI * 2) * 0.5 + 0.5;
     targets.push({ id: 'ParamBreath', value: breathValue, weight: 0.8 });
 
     return targets;

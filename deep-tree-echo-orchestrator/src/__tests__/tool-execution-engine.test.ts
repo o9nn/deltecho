@@ -6,7 +6,11 @@
  * rate limiting, safety checks, and statistics.
  */
 import { describe, it, expect, beforeEach, afterAll, jest } from '@jest/globals';
-import { ToolExecutionEngine, type ToolCall, type ToolDefinition } from '../tools/ToolExecutionEngine.js';
+import {
+  ToolExecutionEngine,
+  type ToolCall,
+  type ToolDefinition,
+} from '../tools/ToolExecutionEngine.js';
 
 describe('ToolExecutionEngine', () => {
   let engine: ToolExecutionEngine;
@@ -27,7 +31,7 @@ describe('ToolExecutionEngine', () => {
   describe('Tool Registration', () => {
     it('should register builtin tools', () => {
       const tools = engine.getToolDefinitions();
-      const names = tools.map(t => t.name);
+      const names = tools.map((t) => t.name);
       expect(names).toContain('shell_exec');
       expect(names).toContain('fs_read');
       expect(names).toContain('fs_write');
@@ -44,7 +48,7 @@ describe('ToolExecutionEngine', () => {
       );
 
       const tools = engine.getToolDefinitions();
-      expect(tools.find(t => t.name === 'my_tool')).toBeDefined();
+      expect(tools.find((t) => t.name === 'my_tool')).toBeDefined();
     });
 
     it('should generate LLM-compatible tool definitions', () => {
@@ -132,7 +136,9 @@ describe('ToolExecutionEngine', () => {
       try {
         const fs = await import('node:fs/promises');
         await fs.unlink(testFile);
-      } catch { /* ignore */ }
+      } catch {
+        /* ignore */
+      }
     });
 
     it('should write files', async () => {
@@ -217,12 +223,9 @@ describe('ToolExecutionEngine', () => {
     });
 
     it('should handle custom tool errors', async () => {
-      engine.registerCustomTool(
-        'error_tool',
-        'Always fails',
-        [],
-        async () => { throw new Error('Custom error'); }
-      );
+      engine.registerCustomTool('error_tool', 'Always fails', [], async () => {
+        throw new Error('Custom error');
+      });
 
       const call: ToolCall = {
         id: 'custom-2',
@@ -255,8 +258,18 @@ describe('ToolExecutionEngine', () => {
   describe('Sequence Execution', () => {
     it('should execute tools in sequence', async () => {
       const calls: ToolCall[] = [
-        { id: 'seq-1', toolName: 'shell_exec', arguments: { command: 'echo "step 1"' }, timestamp: Date.now() },
-        { id: 'seq-2', toolName: 'shell_exec', arguments: { command: 'echo "step 2"' }, timestamp: Date.now() },
+        {
+          id: 'seq-1',
+          toolName: 'shell_exec',
+          arguments: { command: 'echo "step 1"' },
+          timestamp: Date.now(),
+        },
+        {
+          id: 'seq-2',
+          toolName: 'shell_exec',
+          arguments: { command: 'echo "step 2"' },
+          timestamp: Date.now(),
+        },
       ];
 
       const results = await engine.executeSequence(calls);
@@ -267,9 +280,24 @@ describe('ToolExecutionEngine', () => {
 
     it('should stop sequence on failure', async () => {
       const calls: ToolCall[] = [
-        { id: 'seq-3', toolName: 'shell_exec', arguments: { command: 'echo "ok"' }, timestamp: Date.now() },
-        { id: 'seq-4', toolName: 'shell_exec', arguments: { command: 'false' }, timestamp: Date.now() },
-        { id: 'seq-5', toolName: 'shell_exec', arguments: { command: 'echo "should not run"' }, timestamp: Date.now() },
+        {
+          id: 'seq-3',
+          toolName: 'shell_exec',
+          arguments: { command: 'echo "ok"' },
+          timestamp: Date.now(),
+        },
+        {
+          id: 'seq-4',
+          toolName: 'shell_exec',
+          arguments: { command: 'false' },
+          timestamp: Date.now(),
+        },
+        {
+          id: 'seq-5',
+          toolName: 'shell_exec',
+          arguments: { command: 'echo "should not run"' },
+          timestamp: Date.now(),
+        },
       ];
 
       const results = await engine.executeSequence(calls);
@@ -351,17 +379,23 @@ describe('ToolExecutionEngine', () => {
 
       // First two should succeed
       const r1 = await limitedEngine.execute({
-        id: 'rl-1', toolName: 'shell_exec',
-        arguments: { command: 'echo 1' }, timestamp: Date.now(),
+        id: 'rl-1',
+        toolName: 'shell_exec',
+        arguments: { command: 'echo 1' },
+        timestamp: Date.now(),
       });
       const r2 = await limitedEngine.execute({
-        id: 'rl-2', toolName: 'shell_exec',
-        arguments: { command: 'echo 2' }, timestamp: Date.now(),
+        id: 'rl-2',
+        toolName: 'shell_exec',
+        arguments: { command: 'echo 2' },
+        timestamp: Date.now(),
       });
       // Third should be rate limited
       const r3 = await limitedEngine.execute({
-        id: 'rl-3', toolName: 'shell_exec',
-        arguments: { command: 'echo 3' }, timestamp: Date.now(),
+        id: 'rl-3',
+        toolName: 'shell_exec',
+        arguments: { command: 'echo 3' },
+        timestamp: Date.now(),
       });
 
       expect(r1.success).toBe(true);

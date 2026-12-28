@@ -12,12 +12,7 @@
  * - Provides metrics and monitoring
  */
 
-import {
-  getLogger,
-  LLMService,
-  RAGMemoryStore,
-  PersonaCore,
-} from 'deep-tree-echo-core';
+import { getLogger, LLMService, RAGMemoryStore, PersonaCore } from 'deep-tree-echo-core';
 import { createCognitiveServices, type CognitiveServices } from './cognitive-services.js';
 import { emailConversation } from './conversation-id.js';
 import { EmailMessage } from './dovecot-interface/milter-server.js';
@@ -122,11 +117,7 @@ class MemoryStoreAdapter {
     return this.memoryStore.retrieveRecentMemories(count, chatId);
   }
 
-  async retrieveRelevantMemories(
-    query: string,
-    count: number,
-    chatId?: number
-  ): Promise<string[]> {
+  async retrieveRelevantMemories(query: string, count: number, chatId?: number): Promise<string[]> {
     return this.memoryStore.searchMemories(query, count, chatId).map((memory) => memory.text);
   }
 }

@@ -33,7 +33,9 @@ describe('llmConfigFromEnv', () => {
   it('yields a usable service for a local endpoint with no key', () => {
     const service = new LLMService();
     service.setConfig(
-      llmConfigFromEnv({ DEEP_TREE_ECHO_LLM_ENDPOINT: 'http://localhost:8081/v1/chat/completions' })!
+      llmConfigFromEnv({
+        DEEP_TREE_ECHO_LLM_ENDPOINT: 'http://localhost:8081/v1/chat/completions',
+      })!
     );
     expect(service.getActiveFunctions()).toHaveLength(1);
   });

@@ -5,16 +5,16 @@
  * continuity of character, narrative, and lore across sessions.
  */
 
-import { EventEmitter } from "events";
-import { getLogger } from "deep-tree-echo-core";
-import * as fs from "fs/promises";
-import * as path from "path";
-import type { AARState as _AARState } from "./types.js";
-import { AgentMembrane } from "./agent-membrane.js";
-import { ArenaMembrane } from "./arena-membrane.js";
-import { RelationInterface } from "./relation-interface.js";
+import { EventEmitter } from 'events';
+import { getLogger } from 'deep-tree-echo-core';
+import * as fs from 'fs/promises';
+import * as path from 'path';
+import type { AARState as _AARState } from './types.js';
+import { AgentMembrane } from './agent-membrane.js';
+import { ArenaMembrane } from './arena-membrane.js';
+import { RelationInterface } from './relation-interface.js';
 
-const log = getLogger("deep-tree-echo-orchestrator/AARPersistence");
+const log = getLogger('deep-tree-echo-orchestrator/AARPersistence');
 
 /**
  * Persistence configuration
@@ -33,7 +33,7 @@ export interface AARPersistenceConfig {
 }
 
 const DEFAULT_CONFIG: AARPersistenceConfig = {
-  storagePath: "./data/aar",
+  storagePath: './data/aar',
   autoSaveIntervalMs: 60000, // Save every minute
   maxBackups: 5,
   compress: false,
@@ -44,11 +44,11 @@ const DEFAULT_CONFIG: AARPersistenceConfig = {
  * File names for different state components
  */
 const STATE_FILES = {
-  agent: "agent-state.json",
-  arena: "arena-state.json",
-  relation: "relation-state.json",
-  meta: "meta.json",
-  backup: "backups",
+  agent: 'agent-state.json',
+  arena: 'arena-state.json',
+  relation: 'relation-state.json',
+  meta: 'meta.json',
+  backup: 'backups',
 };
 
 /**
@@ -106,9 +106,9 @@ export class AARPersistence extends EventEmitter {
       await fs.mkdir(backupPath, { recursive: true });
 
       this.initialized = true;
-      log.info("Persistence layer initialized");
+      log.info('Persistence layer initialized');
     } catch (error) {
-      log.error("Failed to initialize persistence:", error);
+      log.error('Failed to initialize persistence:', error);
       throw error;
     }
   }
@@ -123,7 +123,7 @@ export class AARPersistence extends EventEmitter {
       relation: RelationInterface;
       cycle: number;
       instanceName: string;
-    },
+    }
   ): void {
     if (this.config.autoSaveIntervalMs <= 0) return;
 
@@ -132,21 +132,13 @@ export class AARPersistence extends EventEmitter {
     this.autoSaveInterval = setInterval(async () => {
       try {
         const state = getState();
-        await this.save(
-          state.agent,
-          state.arena,
-          state.relation,
-          state.cycle,
-          state.instanceName,
-        );
+        await this.save(state.agent, state.arena, state.relation, state.cycle, state.instanceName);
       } catch (error) {
-        log.error("Auto-save failed:", error);
+        log.error('Auto-save failed:', error);
       }
     }, this.config.autoSaveIntervalMs);
 
-    log.info(
-      `Auto-save started (interval: ${this.config.autoSaveIntervalMs}ms)`,
-    );
+    log.info(`Auto-save started (interval: ${this.config.autoSaveIntervalMs}ms)`);
   }
 
   /**
@@ -156,7 +148,7 @@ export class AARPersistence extends EventEmitter {
     if (this.autoSaveInterval) {
       clearInterval(this.autoSaveInterval);
       this.autoSaveInterval = undefined;
-      log.info("Auto-save stopped");
+      log.info('Auto-save stopped');
     }
   }
 
@@ -168,14 +160,14 @@ export class AARPersistence extends EventEmitter {
     arena: ArenaMembrane,
     relation: RelationInterface,
     cycle: number,
-    instanceName: string,
+    instanceName: string
   ): Promise<void> {
     if (!this.initialized) {
       await this.initialize();
     }
 
     if (this.saveInProgress) {
-      log.warn("Save already in progress, skipping");
+      log.warn('Save already in progress, skipping');
       return;
     }
 
@@ -193,7 +185,7 @@ export class AARPersistence extends EventEmitter {
         arena: arena.serialize(),
         relation: relation.serialize(),
         meta: {
-          version: "2.1.0",
+          version: '2.1.0',
           lastSaved: Date.now(),
           cycle,
           instanceName,
@@ -213,10 +205,10 @@ export class AARPersistence extends EventEmitter {
         log.debug(`State saved in ${duration}ms (cycle ${cycle})`);
       }
 
-      this.emit("saved", { cycle, duration });
+      this.emit('saved', { cycle, duration });
     } catch (error) {
-      log.error("Failed to save state:", error);
-      this.emit("save-error", error);
+      log.error('Failed to save state:', error);
+      this.emit('save-error', error);
       throw error;
     } finally {
       this.saveInProgress = false;
@@ -242,7 +234,7 @@ export class AARPersistence extends EventEmitter {
       try {
         await fs.access(metaPath);
       } catch {
-        log.info("No saved state found, starting fresh");
+        log.info('No saved state found, starting fresh');
         return null;
       }
 
@@ -250,9 +242,7 @@ export class AARPersistence extends EventEmitter {
       const agentData = await this.readStateFile(STATE_FILES.agent);
       const arenaData = await this.readStateFile(STATE_FILES.arena);
       const relationData = await this.readStateFile(STATE_FILES.relation);
-      const meta = (await this.readStateFile(
-        STATE_FILES.meta,
-      )) as PersistenceMeta;
+      const meta = (await this.readStateFile(STATE_FILES.meta)) as PersistenceMeta;
 
       // Deserialize
       const agent = AgentMembrane.deserialize(agentData);
@@ -260,17 +250,15 @@ export class AARPersistence extends EventEmitter {
       const relation = RelationInterface.deserialize(relationData);
 
       log.info(
-        `State loaded (cycle ${meta.cycle}, saved ${new Date(
-          meta.lastSaved,
-        ).toISOString()})`,
+        `State loaded (cycle ${meta.cycle}, saved ${new Date(meta.lastSaved).toISOString()})`
       );
 
-      this.emit("loaded", { meta });
+      this.emit('loaded', { meta });
 
       return { agent, arena, relation, meta };
     } catch (error) {
-      log.error("Failed to load state:", error);
-      this.emit("load-error", error);
+      log.error('Failed to load state:', error);
+      this.emit('load-error', error);
 
       // Try to recover from backup
       return this.loadFromBackup();
@@ -292,15 +280,15 @@ export class AARPersistence extends EventEmitter {
 
       // Sort by timestamp (newest first)
       const sortedBackups = backups
-        .filter((b) => b.endsWith(".json"))
+        .filter((b) => b.endsWith('.json'))
         .sort((a, b) => {
-          const tsA = parseInt(a.split("-")[1] || "0");
-          const tsB = parseInt(b.split("-")[1] || "0");
+          const tsA = parseInt(a.split('-')[1] || '0');
+          const tsB = parseInt(b.split('-')[1] || '0');
           return tsB - tsA;
         });
 
       if (sortedBackups.length === 0) {
-        log.warn("No backups available");
+        log.warn('No backups available');
         return null;
       }
 
@@ -308,7 +296,7 @@ export class AARPersistence extends EventEmitter {
       for (const backup of sortedBackups) {
         try {
           const backupFilePath = path.join(backupPath, backup);
-          const data = await fs.readFile(backupFilePath, "utf-8");
+          const data = await fs.readFile(backupFilePath, 'utf-8');
           const state = JSON.parse(data) as SerializedAARState;
 
           const agent = AgentMembrane.deserialize(state.agent);
@@ -316,7 +304,7 @@ export class AARPersistence extends EventEmitter {
           const relation = RelationInterface.deserialize(state.relation);
 
           log.info(`Recovered from backup: ${backup}`);
-          this.emit("recovered", { backup });
+          this.emit('recovered', { backup });
 
           return { agent, arena, relation, meta: state.meta };
         } catch (_error) {
@@ -324,10 +312,10 @@ export class AARPersistence extends EventEmitter {
         }
       }
 
-      log.error("All backups corrupted");
+      log.error('All backups corrupted');
       return null;
     } catch (error) {
-      log.error("Failed to load from backup:", error);
+      log.error('Failed to load from backup:', error);
       return null;
     }
   }
@@ -341,7 +329,7 @@ export class AARPersistence extends EventEmitter {
 
     // Write to temp file first
     const content = JSON.stringify(data, null, 2);
-    await fs.writeFile(tempPath, content, "utf-8");
+    await fs.writeFile(tempPath, content, 'utf-8');
 
     // Atomic rename
     await fs.rename(tempPath, filePath);
@@ -352,7 +340,7 @@ export class AARPersistence extends EventEmitter {
    */
   private async readStateFile(filename: string): Promise<any> {
     const filePath = path.join(this.config.storagePath, filename);
-    const content = await fs.readFile(filePath, "utf-8");
+    const content = await fs.readFile(filePath, 'utf-8');
     return JSON.parse(content);
   }
 
@@ -391,18 +379,18 @@ export class AARPersistence extends EventEmitter {
             meta,
           },
           null,
-          2,
+          2
         ),
-        "utf-8",
+        'utf-8'
       );
 
       // Remove old backups
       const backups = await fs.readdir(backupPath);
       const sortedBackups = backups
-        .filter((b) => b.endsWith(".json"))
+        .filter((b) => b.endsWith('.json'))
         .sort((a, b) => {
-          const tsA = parseInt(a.split("-")[1] || "0");
-          const tsB = parseInt(b.split("-")[1] || "0");
+          const tsA = parseInt(a.split('-')[1] || '0');
+          const tsB = parseInt(b.split('-')[1] || '0');
           return tsB - tsA;
         });
 
@@ -415,7 +403,7 @@ export class AARPersistence extends EventEmitter {
         }
       }
     } catch (error) {
-      log.warn("Failed to rotate backups:", error);
+      log.warn('Failed to rotate backups:', error);
     }
   }
 
@@ -428,21 +416,21 @@ export class AARPersistence extends EventEmitter {
     relation: RelationInterface,
     cycle: number,
     instanceName: string,
-    exportPath: string,
+    exportPath: string
   ): Promise<void> {
     const state: SerializedAARState = {
       agent: agent.serialize(),
       arena: arena.serialize(),
       relation: relation.serialize(),
       meta: {
-        version: "2.1.0",
+        version: '2.1.0',
         lastSaved: Date.now(),
         cycle,
         instanceName,
       },
     };
 
-    await fs.writeFile(exportPath, JSON.stringify(state, null, 2), "utf-8");
+    await fs.writeFile(exportPath, JSON.stringify(state, null, 2), 'utf-8');
     log.info(`State exported to ${exportPath}`);
   }
 
@@ -455,7 +443,7 @@ export class AARPersistence extends EventEmitter {
     relation: RelationInterface;
     meta: PersistenceMeta;
   }> {
-    const content = await fs.readFile(importPath, "utf-8");
+    const content = await fs.readFile(importPath, 'utf-8');
     const state = JSON.parse(content) as SerializedAARState;
 
     const agent = AgentMembrane.deserialize(state.agent);
@@ -491,10 +479,10 @@ export class AARPersistence extends EventEmitter {
     try {
       await fs.rm(this.config.storagePath, { recursive: true, force: true });
       await this.initialize();
-      log.info("Persistence cleared");
-      this.emit("cleared");
+      log.info('Persistence cleared');
+      this.emit('cleared');
     } catch (error) {
-      log.error("Failed to clear persistence:", error);
+      log.error('Failed to clear persistence:', error);
       throw error;
     }
   }
@@ -503,8 +491,6 @@ export class AARPersistence extends EventEmitter {
 /**
  * Create a configured persistence manager
  */
-export function createAARPersistence(
-  config?: Partial<AARPersistenceConfig>,
-): AARPersistence {
+export function createAARPersistence(config?: Partial<AARPersistenceConfig>): AARPersistence {
   return new AARPersistence(config);
 }

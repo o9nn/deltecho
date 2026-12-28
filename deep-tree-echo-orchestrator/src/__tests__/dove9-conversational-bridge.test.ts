@@ -86,7 +86,7 @@ describe('Dove9ConversationalBridge', () => {
     });
 
     it('should include perception, cognition, memory, action, reflection', () => {
-      const names = COGNITIVE_MAILBOXES.map(m => m.name);
+      const names = COGNITIVE_MAILBOXES.map((m) => m.name);
       expect(names).toContain('INBOX.perception');
       expect(names).toContain('INBOX.cognition');
       expect(names).toContain('INBOX.memory');
@@ -423,7 +423,7 @@ describe('Dove9ConversationalBridge', () => {
 
       expect(bridge.getProcessCount()).toBe(3);
       const processes = bridge.getActiveProcesses();
-      const ids = new Set(processes.map(p => p.id));
+      const ids = new Set(processes.map((p) => p.id));
       expect(ids.size).toBe(3);
     });
 

@@ -2,8 +2,16 @@ import { getLogger } from 'deep-tree-echo-core';
 import { MilterServer, MilterConfig, EmailMessage } from './milter-server.js';
 import { LMTPServer, LMTPConfig } from './lmtp-server.js';
 import { EmailProcessor } from './email-processor.js';
-import { EmailSanitizer, type SanitizerConfig, type SanitizationResult } from './email-sanitizer.js';
-import { MailRateLimiter, type RateLimiterConfig, type RateLimitResult } from './mail-rate-limiter.js';
+import {
+  EmailSanitizer,
+  type SanitizerConfig,
+  type SanitizationResult,
+} from './email-sanitizer.js';
+import {
+  MailRateLimiter,
+  type RateLimiterConfig,
+  type RateLimitResult,
+} from './mail-rate-limiter.js';
 
 import type { CognitiveServices } from '../cognitive-services.js';
 
@@ -270,5 +278,13 @@ export class DovecotInterface {
 }
 
 export { EmailMessage, MilterConfig, LMTPConfig };
-export { EmailSanitizer, type SanitizerConfig, type SanitizationResult } from './email-sanitizer.js';
-export { MailRateLimiter, type RateLimiterConfig, type RateLimitResult } from './mail-rate-limiter.js';
+export {
+  EmailSanitizer,
+  type SanitizerConfig,
+  type SanitizationResult,
+} from './email-sanitizer.js';
+export {
+  MailRateLimiter,
+  type RateLimiterConfig,
+  type RateLimitResult,
+} from './mail-rate-limiter.js';

@@ -99,17 +99,28 @@ const A000081: number[] = [0, 1, 1, 2, 4, 9, 20, 48, 115, 286, 719];
 
 /** All 6 dyadic pairs of 4 threads */
 const DYADIC_PAIRS: Array<[number, number]> = [
-  [1, 2], [1, 3], [1, 4], [2, 3], [2, 4], [3, 4],
+  [1, 2],
+  [1, 3],
+  [1, 4],
+  [2, 3],
+  [2, 4],
+  [3, 4],
 ];
 
 /** MP1 triadic rotation: P[1,2,3] → P[1,2,4] → P[1,3,4] → P[2,3,4] */
 const MP1_TRIADS: Array<[number, number, number]> = [
-  [1, 2, 3], [1, 2, 4], [1, 3, 4], [2, 3, 4],
+  [1, 2, 3],
+  [1, 2, 4],
+  [1, 3, 4],
+  [2, 3, 4],
 ];
 
 /** MP2 triadic rotation: P[1,3,4] → P[2,3,4] → P[1,2,3] → P[1,2,4] */
 const MP2_TRIADS: Array<[number, number, number]> = [
-  [1, 3, 4], [2, 3, 4], [1, 2, 3], [1, 2, 4],
+  [1, 3, 4],
+  [2, 3, 4],
+  [1, 2, 3],
+  [1, 2, 4],
 ];
 
 const SYMMETRY_LABELS = ['diagonal', 'anti-diagonal', 'horizontal', 'vertical'];
@@ -204,7 +215,9 @@ export class System5TelemetryShell extends EventEmitter {
       this.collect();
     }, this.config.collectionIntervalMs);
 
-    log.info(`System5TelemetryShell started (collection every ${this.config.collectionIntervalMs}ms)`);
+    log.info(
+      `System5TelemetryShell started (collection every ${this.config.collectionIntervalMs}ms)`
+    );
     this.emit('started');
   }
 
@@ -429,7 +442,7 @@ export class System5TelemetryShell extends EventEmitter {
       systemLevel: this.currentSystemLevel,
       termCount,
       shellStructure: this.getShellStructure(),
-      activeTerms: this.shellEnergy.filter(e => e > 0).length,
+      activeTerms: this.shellEnergy.filter((e) => e > 0).length,
       shellEnergy: [...this.shellEnergy],
     };
   }
@@ -472,19 +485,25 @@ export class System5TelemetryShell extends EventEmitter {
   }
 
   private getDyadicEdgesForTriad(threads: number[]): DyadicPair[] {
-    return this.dyadicPairs.filter(d =>
-      threads.includes(d.threads[0]) && threads.includes(d.threads[1])
+    return this.dyadicPairs.filter(
+      (d) => threads.includes(d.threads[0]) && threads.includes(d.threads[1])
     );
   }
 
   private getShellStructure(): string {
     switch (this.currentSystemLevel) {
-      case 1: return '(.)';
-      case 2: return '(. .)';
-      case 3: return '((.) .)';
-      case 4: return '((.) (.) . .)';
-      case 5: return '(((.) .) (.) (.) . . . . .)';
-      default: return `sys(${this.currentSystemLevel})`;
+      case 1:
+        return '(.)';
+      case 2:
+        return '(. .)';
+      case 3:
+        return '((.) .)';
+      case 4:
+        return '((.) (.) . .)';
+      case 5:
+        return '(((.) .) (.) (.) . . . . .)';
+      default:
+        return `sys(${this.currentSystemLevel})`;
     }
   }
 }

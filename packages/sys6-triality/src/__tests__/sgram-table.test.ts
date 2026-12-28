@@ -111,12 +111,17 @@ describe('S-Gram Table — Complete Multi-Row k/d Families', () => {
 
     it('Sys6 (d=21): 3 orbits of size 6 + 1 orbit of size 2', () => {
       const orbits = allOrbits(21, 26);
-      const sizes = [...orbits.values()].map(o => o.length).sort();
+      const sizes = [...orbits.values()].map((o) => o.length).sort();
       expect(sizes).toEqual([2, 6, 6, 6]);
     });
 
     it('all orbits cover all residues 1..d-1', () => {
-      for (const [d, b] of [[7, 10], [13, 17], [21, 26], [31, 37]] as [number, number][]) {
+      for (const [d, b] of [
+        [7, 10],
+        [13, 17],
+        [21, 26],
+        [31, 37],
+      ] as [number, number][]) {
         const orbits = allOrbits(d, b);
         const allElements = new Set<number>();
         for (const orbit of orbits.values()) {
@@ -140,7 +145,10 @@ describe('S-Gram Table — Complete Multi-Row k/d Families', () => {
       // Find which system level this is
       let level = 0;
       for (let n = 3; n <= 12; n++) {
-        if ((n - 1) * (n - 2) + 1 === d) { level = n; break; }
+        if ((n - 1) * (n - 2) + 1 === d) {
+          level = n;
+          break;
+        }
       }
       const b = (level - 1) * (level - 1) + 1;
 
@@ -170,12 +178,20 @@ describe('S-Gram Table — Complete Multi-Row k/d Families', () => {
 
     it('Sys4: (1,8), (4,5), (2,7) all sum to 9', () => {
       const row = buildSGramRow(1, 7, 10);
-      expect(row.complementaryPairs).toEqual([[1, 8], [4, 5], [2, 7]]);
+      expect(row.complementaryPairs).toEqual([
+        [1, 8],
+        [4, 5],
+        [2, 7],
+      ]);
     });
 
     it('Sys6: 1/21 pairs (1,24), (6,19), (4,21) all sum to 25', () => {
       const row = buildSGramRow(1, 21, 26);
-      expect(row.complementaryPairs).toEqual([[1, 24], [6, 19], [4, 21]]);
+      expect(row.complementaryPairs).toEqual([
+        [1, 24],
+        [6, 19],
+        [4, 21],
+      ]);
     });
 
     it('short rows also have complementary pairs', () => {
@@ -347,7 +363,7 @@ describe('S-Gram Table — Complete Multi-Row k/d Families', () => {
   describe('short row self-similarity', () => {
     it('Sys6: 7/21 = 1/3 (reduces to Sys3 denominator)', () => {
       const table = buildSGramTable(6)!;
-      const shortRow = table.shortRows.find(r => r.numerator === 7);
+      const shortRow = table.shortRows.find((r) => r.numerator === 7);
       expect(shortRow).toBeDefined();
       expect(shortRow!.gcd).toBe(7);
       expect(shortRow!.reducedNumerator).toBe(1);

@@ -3,7 +3,16 @@
  * Tests the complete orchestration system including all subsystems
  */
 
-import { jest, describe, it, expect, beforeAll, afterAll, beforeEach, afterEach } from '@jest/globals';
+import {
+  jest,
+  describe,
+  it,
+  expect,
+  beforeAll,
+  afterAll,
+  beforeEach,
+  afterEach,
+} from '@jest/globals';
 
 // Mock dependencies for E2E testing
 jest.unstable_mockModule('net', () => ({

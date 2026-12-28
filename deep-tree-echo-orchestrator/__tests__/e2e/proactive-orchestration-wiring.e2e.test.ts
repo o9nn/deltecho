@@ -40,7 +40,9 @@ function createMockMemoryStore() {
   const memories: any[] = [];
   const reflections: any[] = [];
   return {
-    storeMemory: jest.fn<any>(async (memory: any) => { memories.push(memory); }),
+    storeMemory: jest.fn<any>(async (memory: any) => {
+      memories.push(memory);
+    }),
     storeReflection: jest.fn<any>(async (content: string, type: string, aspect?: string) => {
       reflections.push({ content, type, aspect });
     }),
@@ -89,19 +91,13 @@ describe('ProactiveOrchestrationWiring E2E', () => {
     });
     echoAgentLoop = createMockEchoAgentLoop();
 
-    wiring = new ProactiveOrchestrationWiring(
-      llmService,
-      memoryStore,
-      personaCore,
-      proactiveLoop,
-      {
-        enableLLMReflection: true,
-        enableMemoryPersistence: true,
-        enableSomaticFeedback: true,
-        enableAutognosisSelfMod: true,
-        selfModConfidenceThreshold: 0.6,
-      }
-    );
+    wiring = new ProactiveOrchestrationWiring(llmService, memoryStore, personaCore, proactiveLoop, {
+      enableLLMReflection: true,
+      enableMemoryPersistence: true,
+      enableSomaticFeedback: true,
+      enableAutognosisSelfMod: true,
+      selfModConfidenceThreshold: 0.6,
+    });
   });
 
   afterEach(async () => {
@@ -247,7 +243,7 @@ describe('ProactiveOrchestrationWiring E2E', () => {
       await handler(goal);
 
       const markers = wiring.getSomaticMarkers();
-      const negativeMarker = markers.find(m => m.trigger === 'negative_marker_test');
+      const negativeMarker = markers.find((m) => m.trigger === 'negative_marker_test');
       expect(negativeMarker).toBeDefined();
       expect(negativeMarker!.valence).toBeLessThan(0);
     });
@@ -270,7 +266,7 @@ describe('ProactiveOrchestrationWiring E2E', () => {
       await handler(goal);
 
       const markers = wiring.getSomaticMarkers();
-      const marker = markers.find(m => m.trigger === 'reinforce_test');
+      const marker = markers.find((m) => m.trigger === 'reinforce_test');
       expect(marker).toBeDefined();
       expect(marker!.reinforcements).toBe(3);
       expect(marker!.confidence).toBeGreaterThan(0.3); // Should increase with reinforcement
@@ -284,10 +280,10 @@ describe('ProactiveOrchestrationWiring E2E', () => {
       });
 
       // Wait for async processing
-      await new Promise(resolve => setTimeout(resolve, 10));
+      await new Promise((resolve) => setTimeout(resolve, 10));
 
       const markers = wiring.getSomaticMarkers();
-      const autonomyMarker = markers.find(m => m.trigger === 'autonomy_progress');
+      const autonomyMarker = markers.find((m) => m.trigger === 'autonomy_progress');
       expect(autonomyMarker).toBeDefined();
       expect(autonomyMarker!.valence).toBeGreaterThan(0);
     });
@@ -339,7 +335,7 @@ describe('ProactiveOrchestrationWiring E2E', () => {
       echoAgentLoop.emit('cognitive_integration', { tickCount: 100 });
 
       // Wait for async flush
-      await new Promise(resolve => setTimeout(resolve, 50));
+      await new Promise((resolve) => setTimeout(resolve, 50));
 
       expect(memoryStore.storeMemory).toHaveBeenCalled();
       expect(wiring.getEpisodicBufferSize()).toBeLessThan(bufferBefore);
@@ -351,7 +347,7 @@ describe('ProactiveOrchestrationWiring E2E', () => {
         autonomyScore: 0.72,
       });
 
-      await new Promise(resolve => setTimeout(resolve, 50));
+      await new Promise((resolve) => setTimeout(resolve, 50));
 
       expect(memoryStore.storeReflection).toHaveBeenCalledWith(
         expect.stringContaining('Self-image snapshot'),
@@ -373,7 +369,7 @@ describe('ProactiveOrchestrationWiring E2E', () => {
         proactiveLoop.emit('cycle_complete', {});
       }
 
-      await new Promise(resolve => setTimeout(resolve, 50));
+      await new Promise((resolve) => setTimeout(resolve, 50));
 
       // Self-mod history may or may not have entries depending on state
       // but the mechanism should not throw
@@ -443,7 +439,7 @@ describe('ProactiveOrchestrationWiring E2E', () => {
         allStimuli.push(...stimuli);
       }
 
-      const bufferStimulus = allStimuli.find(s => s.source === 'episodic_buffer');
+      const bufferStimulus = allStimuli.find((s) => s.source === 'episodic_buffer');
       expect(bufferStimulus).toBeDefined();
       expect(bufferStimulus!.data.pendingEpisodes).toBeGreaterThan(10);
     });

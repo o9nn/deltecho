@@ -188,7 +188,9 @@ export class LucyVMDeployment extends EventEmitter {
       if (existsSync(modelPath)) {
         modelSizeBytes = statSync(modelPath).size;
       }
-    } catch { /* ignore */ }
+    } catch {
+      /* ignore */
+    }
 
     return {
       state: this.currentState,
@@ -283,7 +285,9 @@ export class LucyVMDeployment extends EventEmitter {
       try {
         const { unlinkSync } = await import('fs');
         if (existsSync(modelPath)) unlinkSync(modelPath);
-      } catch { /* ignore */ }
+      } catch {
+        /* ignore */
+      }
       throw new Error(`Model download failed: ${err instanceof Error ? err.message : String(err)}`);
     }
   }
@@ -298,12 +302,18 @@ export class LucyVMDeployment extends EventEmitter {
     this.emit('server_starting', { modelPath });
 
     const args = [
-      '--model', modelPath,
-      '--host', this.config.host,
-      '--port', String(this.config.port),
-      '--ctx-size', String(this.config.contextLength),
-      '--n-gpu-layers', String(this.config.nGpuLayers),
-      '--parallel', String(this.config.nParallel),
+      '--model',
+      modelPath,
+      '--host',
+      this.config.host,
+      '--port',
+      String(this.config.port),
+      '--ctx-size',
+      String(this.config.contextLength),
+      '--n-gpu-layers',
+      String(this.config.nGpuLayers),
+      '--parallel',
+      String(this.config.nParallel),
       '--log-disable',
       ...this.config.extraArgs,
     ];
@@ -369,7 +379,7 @@ export class LucyVMDeployment extends EventEmitter {
         return;
       }
 
-      await new Promise(resolve => setTimeout(resolve, pollInterval));
+      await new Promise((resolve) => setTimeout(resolve, pollInterval));
     }
 
     // Timeout — kill the process
@@ -390,7 +400,7 @@ export class LucyVMDeployment extends EventEmitter {
     proc.kill('SIGTERM');
 
     // Wait up to 5 seconds for graceful exit
-    const exited = await new Promise<boolean>(resolve => {
+    const exited = await new Promise<boolean>((resolve) => {
       const timer = setTimeout(() => resolve(false), 5000);
       proc.on('exit', () => {
         clearTimeout(timer);
@@ -402,7 +412,9 @@ export class LucyVMDeployment extends EventEmitter {
     if (!exited) {
       try {
         proc.kill('SIGKILL');
-      } catch { /* process may already be dead */ }
+      } catch {
+        /* process may already be dead */
+      }
     }
   }
 
@@ -421,7 +433,7 @@ export class LucyVMDeployment extends EventEmitter {
       }).catch(() =>
         fetch(`${this.getServerUrl()}/v1/models`, {
           signal: controller.signal,
-        }),
+        })
       );
 
       clearTimeout(timeout);
@@ -446,7 +458,9 @@ export class LucyVMDeployment extends EventEmitter {
       }
 
       this.consecutiveFailures++;
-      log.warn(`Health check failed (${this.consecutiveFailures}/${this.config.maxHealthFailures})`);
+      log.warn(
+        `Health check failed (${this.consecutiveFailures}/${this.config.maxHealthFailures})`
+      );
 
       if (this.consecutiveFailures >= this.config.maxHealthFailures) {
         log.error('Max health failures reached — restarting server...');

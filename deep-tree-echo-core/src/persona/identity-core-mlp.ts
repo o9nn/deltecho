@@ -18,14 +18,18 @@
  * @packageDocumentation
  */
 
-import type { PersonalityVector, EmotionalState, CommunicationStyle } from './persona-orchestrator.js';
+import type {
+  PersonalityVector,
+  EmotionalState,
+  CommunicationStyle,
+} from './persona-orchestrator.js';
 
 // ─── Types ──────────────────────────────────────────────────────
 
 /** MLP layer weights and biases */
 export interface MLPLayer {
-  weights: number[][];  // [outputDim][inputDim]
-  biases: number[];     // [outputDim]
+  weights: number[][]; // [outputDim][inputDim]
+  biases: number[]; // [outputDim]
 }
 
 /** Complete MLP state for backup/restore */
@@ -40,17 +44,17 @@ export interface MLPState {
 
 /** MLP input vector (49D) */
 export interface MLPInput {
-  personality: number[];   // 5D
-  emotion: number[];       // 6D (valence, arousal, dominance, joy, sadness, anger)
-  frame: number[];         // 6D (context frame encoding)
-  context: number[];       // 32D (context hash)
+  personality: number[]; // 5D
+  emotion: number[]; // 6D (valence, arousal, dominance, joy, sadness, anger)
+  frame: number[]; // 6D (context frame encoding)
+  context: number[]; // 32D (context hash)
 }
 
 /** MLP output vector (30D) */
 export interface MLPOutput {
-  actionPreferences: number[];  // 16D
-  emotionalUpdate: number[];    // 6D
-  styleModulation: number[];    // 8D
+  actionPreferences: number[]; // 16D
+  emotionalUpdate: number[]; // 6D
+  styleModulation: number[]; // 8D
 }
 
 /** Configuration for the Identity Core MLP */
@@ -142,12 +146,7 @@ export class IdentityCoreMLP {
    */
   forward(input: MLPInput): MLPOutput {
     // Concatenate input vector
-    const x = [
-      ...input.personality,
-      ...input.emotion,
-      ...input.frame,
-      ...input.context,
-    ];
+    const x = [...input.personality, ...input.emotion, ...input.frame, ...input.context];
 
     // Validate input dimension
     if (x.length !== this.config.inputDim) {
@@ -220,8 +219,8 @@ export class IdentityCoreMLP {
    */
   exportWeights(): MLPState {
     return {
-      layers: this.layers.map(l => ({
-        weights: l.weights.map(row => [...row]),
+      layers: this.layers.map((l) => ({
+        weights: l.weights.map((row) => [...row]),
         biases: [...l.biases],
       })),
       inputDim: this.config.inputDim,
@@ -237,10 +236,12 @@ export class IdentityCoreMLP {
    */
   importWeights(state: MLPState): void {
     if (state.layers.length !== this.layers.length) {
-      throw new Error(`Layer count mismatch: expected ${this.layers.length}, got ${state.layers.length}`);
+      throw new Error(
+        `Layer count mismatch: expected ${this.layers.length}, got ${state.layers.length}`
+      );
     }
-    this.layers = state.layers.map(l => ({
-      weights: l.weights.map(row => [...row]),
+    this.layers = state.layers.map((l) => ({
+      weights: l.weights.map((row) => [...row]),
       biases: [...l.biases],
     }));
     this.seed = state.seed;

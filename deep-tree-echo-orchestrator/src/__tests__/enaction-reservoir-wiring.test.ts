@@ -1,8 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, jest } from '@jest/globals';
-import {
-  AutonomyLifecycleCoordinator,
-  AutonomyPhase,
-} from '../autonomy-lifecycle.js';
+import { AutonomyLifecycleCoordinator, AutonomyPhase } from '../autonomy-lifecycle.js';
 import { SelfModificationEngine } from '../self-modification.js';
 import { ReservoirFeedbackLoop } from '../reservoir-feedback-loop.js';
 
@@ -113,7 +110,7 @@ describe('ENACTION Phase with Reservoir Feedback Wiring', () => {
       const results = await coordinator.runCycle();
       expect(results.length).toBe(5); // All 5 phases
 
-      const phases = results.map(r => r.phase);
+      const phases = results.map((r) => r.phase);
       expect(phases).toContain('perception');
       expect(phases).toContain('modeling');
       expect(phases).toContain('reflection');

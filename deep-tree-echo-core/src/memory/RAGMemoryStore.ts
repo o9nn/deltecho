@@ -294,12 +294,14 @@ export class RAGMemoryStore {
    * Tokenize text into normalized words
    */
   private tokenize(text: string): string[] {
-    return text
-      .toLowerCase()
-      .split(/[^\p{L}\p{N}_]+/u)
-      .filter((word) => word.length > 2 && !this.isStopWord(word))
-      // So that a search for "banana" also finds "bananas"
-      .map((word) => word.replace(/([^s])s$/, '$1'));
+    return (
+      text
+        .toLowerCase()
+        .split(/[^\p{L}\p{N}_]+/u)
+        .filter((word) => word.length > 2 && !this.isStopWord(word))
+        // So that a search for "banana" also finds "bananas"
+        .map((word) => word.replace(/([^s])s$/, '$1'))
+    );
   }
 
   /**
