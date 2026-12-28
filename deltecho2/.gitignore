@@ -96,3 +96,6 @@ packages/target-tauri/src-tauri/gen/schemas
 
 # build outputs
 bundle_out/
+
+# Made by `pnpm pack:desktop`
+/pack/

@@ -59,7 +59,7 @@
     "dove9": "workspace:*",
     "mime-types": "catalog:",
     "sass": "catalog:",
-    "ws": "7.5.10"
+    "ws": "^7.5.14"
   },
   "devDependencies": {
     "@deltachat-desktop/runtime-interface": "link:../runtime",
@@ -78,8 +78,8 @@
     "chai": "^5.3.3",
     "chokidar": "^3.6.0",
     "debounce": "^1.2.1",
-    "electron": "^39.2.7",
-    "electron-builder": "^24.13.3",
+    "electron": "^41.10.4",
+    "electron-builder": "^26.15.0",
     "esbuild": "^0.25.12",
     "mocha": "^10.8.2",
     "rc": "^1.2.8",

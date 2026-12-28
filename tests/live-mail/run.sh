@@ -4,6 +4,7 @@
 #   run.sh                              Deep Tree Echo as a daemon
 #   run.sh desktop deltecho2            Deep Tree Echo inside a desktop app
 #   run.sh desktop deltecho2 electron   (also with delta-echo-desk)
+#   run.sh desktop deltecho2 packaged   (after pnpm pack:desktop, see there)
 #
 # Needs root, Dovecot 2.3 and aiosmtpd. On Debian or Ubuntu:
 #   apt-get install dovecot-imapd && pip install aiosmtpd

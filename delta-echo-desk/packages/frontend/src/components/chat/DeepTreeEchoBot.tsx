@@ -188,7 +188,7 @@ async function answer(
       }
       try {
         await sendFile(await runtime.captureWebPage(argument.trim()))
-        return `I've captured a screenshot of ${argument}.`
+        return ''
       } catch (error) {
         log.error('Error handling screenshot command:', error)
         return "I couldn't take a picture of that page. It has to be on the public internet."

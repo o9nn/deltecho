@@ -5,8 +5,8 @@
  * person would, and has someone write to it.
  *
  * Run it with
- *   tests/live-mail/run.sh desktop <deltecho2|delta-echo-desk> <browser|electron>
- * Electron needs a display, for example that of xvfb-run.
+ *   tests/live-mail/run.sh desktop <deltecho2|delta-echo-desk> <browser|electron|packaged>
+ * where `packaged` is what `pnpm pack:desktop <app> --linux --dir` makes. Electron needs a display, for example that of xvfb-run.
  */
 import { spawn } from 'node:child_process';
 import { copyFileSync, mkdirSync } from 'node:fs';
@@ -119,9 +119,14 @@ async function startPages() {
 
 async function openElectron() {
   const target = join(root, app, 'packages/target-electron');
+  const packaged = join(target, 'dist/linux-unpacked/deltachat-desktop');
   const electron = await _electron.launch({
-    executablePath: createRequire(join(target, 'package.json'))('electron'),
-    args: [target, '--no-sandbox'],
+    ...(edition === 'packaged'
+      ? { executablePath: packaged, args: ['--no-sandbox'] }
+      : {
+          executablePath: createRequire(join(target, 'package.json'))('electron'),
+          args: [target, '--no-sandbox'],
+        }),
     env: { ...process.env, HOME: dir, DC_TEST_DIR: dir, DC_TEST_PAGE_ADDRESS: PAGE_ADDRESS },
   });
   cleanups.push(() => electron.close());
@@ -131,7 +136,7 @@ async function openElectron() {
 await runTest(async () => {
   await createAccount(join(dir, 'accounts'));
   const modelUrl = await startModel();
-  const page = await (edition === 'electron' ? openElectron() : openBrowser());
+  const page = await (edition === 'browser' ? openBrowser() : openElectron());
 
   // Noise that does not come from the bot: the sign-in page itself, a lookup
   // that falls back to `en`, a feature the browser edition of Delta Chat lacks,
@@ -176,7 +181,7 @@ await runTest(async () => {
   const other = await bob('What is my cat called?');
   check(!other.text.includes('Turing'), 'Bob does not learn what Ada said');
 
-  if (edition === 'electron') {
+  if (edition !== 'browser') {
     const { page, inside, timesReached } = await startPages();
     const picture = await bob(`/screenshot ${page}`);
     check(picture.viewType === 'Image' && picture.dimensionsWidth > 0, 'Bob gets a picture');

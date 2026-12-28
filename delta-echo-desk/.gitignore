@@ -6,3 +6,6 @@ packages/target-browser/dist
 packages/target-electron/bundle_out
 packages/target-electron/html-dist
 packages/target-tauri/html-dist
+
+# Made by `pnpm pack:desktop`
+/pack/
