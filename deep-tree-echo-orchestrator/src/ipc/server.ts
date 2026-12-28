@@ -1,8 +1,8 @@
 import { getLogger } from 'deep-tree-echo-core';
 import * as net from 'net';
 import * as fs from 'fs';
-import * as path from 'path';
 import { EventEmitter } from 'events';
+import { prepareSocketPath } from '../utils/socket-path.js';
 import { StorageManager } from './storage-manager.js';
 
 const log = getLogger('deep-tree-echo-orchestrator/IPCServer');
@@ -63,12 +63,17 @@ export interface IPCServerConfig {
   socketPath?: string;
   tcpPort?: number;
   useTcp?: boolean;
+  /** Address to listen on in TCP mode. Clients are not authenticated. */
+  tcpHost?: string;
   maxConnections?: number;
+  /** Directory for the key-value store offered to clients (default: memory only) */
+  storagePath?: string;
 }
 
 const DEFAULT_CONFIG: IPCServerConfig = {
   socketPath: '/tmp/deep-tree-echo.sock',
   tcpPort: 9876,
+  tcpHost: '127.0.0.1',
   useTcp: false,
   maxConnections: 10,
 };
@@ -90,7 +95,7 @@ export class IPCServer extends EventEmitter {
   constructor(config: Partial<IPCServerConfig> = {}) {
     super();
     this.config = { ...DEFAULT_CONFIG, ...config };
-    this.storageManager = new StorageManager();
+    this.storageManager = new StorageManager(this.config.storagePath);
     this.setupDefaultHandlers();
   }
 
@@ -185,7 +190,7 @@ export class IPCServer extends EventEmitter {
         if (this.config.useTcp) {
           // TCP server
           this.server = net.createServer((socket) => this.handleConnection(socket));
-          this.server.listen(this.config.tcpPort, () => {
+          this.server.listen(this.config.tcpPort, this.config.tcpHost, () => {
             log.info(`IPC server listening on TCP port ${this.config.tcpPort}`);
             this.running = true;
             resolve();
@@ -194,16 +199,7 @@ export class IPCServer extends EventEmitter {
           // Unix socket server
           const socketPath = this.config.socketPath!;
 
-          // Remove existing socket file if it exists
-          if (fs.existsSync(socketPath)) {
-            fs.unlinkSync(socketPath);
-          }
-
-          // Ensure directory exists
-          const socketDir = path.dirname(socketPath);
-          if (!fs.existsSync(socketDir)) {
-            fs.mkdirSync(socketDir, { recursive: true });
-          }
+          prepareSocketPath(socketPath);
 
           this.server = net.createServer((socket) => this.handleConnection(socket));
           this.server.listen(socketPath, () => {

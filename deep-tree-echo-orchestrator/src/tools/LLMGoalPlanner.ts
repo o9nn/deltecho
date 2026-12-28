@@ -16,7 +16,8 @@
  * Supports OpenAI and Anthropic function-calling formats.
  */
 import { EventEmitter } from 'events';
-import { getLogger } from 'deep-tree-echo-core';
+import { unlimitedPace, type ThinkingPace } from '../thinking-pace.js';
+import { anthropicHeaders, anthropicMaxTokens, getLogger } from 'deep-tree-echo-core';
 import type { CognitivePercept, CognitiveGoal } from '../cognitive-tick-processor.js';
 import type { ToolExecutionEngine, ToolCall, ToolResult } from './ToolExecutionEngine.js';
 
@@ -103,6 +104,7 @@ Always explain your reasoning before making tool calls.`;
 export class LLMGoalPlanner extends EventEmitter {
   private config: LLMGoalPlannerConfig;
   private toolEngine: ToolExecutionEngine | null = null;
+  private mayThink: ThinkingPace = unlimitedPace;
   private planningCount: number = 0;
   private totalTokensUsed: number = 0;
 
@@ -131,9 +133,21 @@ export class LLMGoalPlanner extends EventEmitter {
   }
 
   /**
+   * Limit how often planning may call the model
+   */
+  setThinkingPace(pace: ThinkingPace): void {
+    this.mayThink = pace;
+  }
+
+  /**
    * Plan: Send cognitive state to LLM and get structured goals + tool calls
    */
   async plan(context: PlanningContext): Promise<PlanningResult> {
+    // A plan is a set of tool calls, so without tools there is nothing to ask
+    if (this.toolEngine?.getToolDefinitions().length === 0 || !this.mayThink()) {
+      return { goals: [], reasoning: '', executionResults: [], tokensUsed: 0 };
+    }
+
     this.planningCount++;
     const startTime = Date.now();
 
@@ -318,10 +332,9 @@ export class LLMGoalPlanner extends EventEmitter {
 
     const body: Record<string, unknown> = {
       model: this.config.model,
-      max_tokens: this.config.maxTokens,
+      max_tokens: anthropicMaxTokens(this.config.maxTokens),
       system: this.config.systemPrompt,
       messages: [{ role: 'user', content: userPrompt }],
-      temperature: this.config.temperature,
     };
 
     if (anthropicTools.length > 0) {
@@ -330,11 +343,7 @@ export class LLMGoalPlanner extends EventEmitter {
 
     const response = await fetch(this.config.apiEndpoint, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-api-key': this.config.apiKey,
-        'anthropic-version': '2023-06-01',
-      },
+      headers: anthropicHeaders(this.config.apiKey),
       body: JSON.stringify(body),
     });
 

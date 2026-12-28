@@ -91,5 +91,8 @@
       "lcov",
       "html"
     ]
-  }
+  },
+  "files": [
+    "dist"
+  ]
 }

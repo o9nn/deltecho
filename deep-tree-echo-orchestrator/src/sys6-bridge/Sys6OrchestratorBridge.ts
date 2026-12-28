@@ -16,8 +16,13 @@ import {
   LLMService,
   RAGMemoryStore,
   PersonaCore,
-  InMemoryStorage,
 } from 'deep-tree-echo-core';
+import {
+  createCognitiveServices,
+  transcript,
+  type CognitiveServices,
+  type Turn,
+} from '../cognitive-services.js';
 
 const log = getLogger('deep-tree-echo-orchestrator/Sys6OrchestratorBridge');
 
@@ -192,7 +197,6 @@ const DOUBLE_STEP_DELAY_PATTERN: Array<{ dyad: 'A' | 'B'; triad: 1 | 2 | 3 }> = 
  */
 export class Sys6OrchestratorBridge extends EventEmitter {
   private config: Sys6BridgeConfig;
-  private storage = new InMemoryStorage();
   private llmService: LLMService;
   private memoryStore: RAGMemoryStore;
   private personaCore: PersonaCore;
@@ -214,15 +218,17 @@ export class Sys6OrchestratorBridge extends EventEmitter {
   private telemetryHistory: CycleResult[] = [];
   private processingStartTime = 0;
 
-  constructor(config: Partial<Sys6BridgeConfig> = {}) {
+  constructor(
+    config: Partial<Sys6BridgeConfig> = {},
+    services: CognitiveServices = createCognitiveServices()
+  ) {
     super();
     this.config = { ...DEFAULT_CONFIG, ...config };
 
     // Initialize cognitive services
-    this.memoryStore = new RAGMemoryStore(this.storage);
-    this.memoryStore.setEnabled(true);
-    this.personaCore = new PersonaCore(this.storage);
-    this.llmService = new LLMService();
+    this.memoryStore = services.memoryStore;
+    this.personaCore = services.personaCore;
+    this.llmService = services.llmService;
 
     // Initialize triadic streams
     this.streams = this.initializeStreams();
@@ -660,20 +666,11 @@ export class Sys6OrchestratorBridge extends EventEmitter {
 
   /**
    * Process an incoming message through the cognitive cycle
+   *
+   * @param earlier what was said before in this conversation
    */
-  public async processMessage(message: string): Promise<string> {
-    log.info(`Processing message through Sys6 bridge: ${message.substring(0, 50)}...`);
-
-    // Store in memory
-    await this.memoryStore.storeMemory({
-      chatId: 0,
-      messageId: Date.now(),
-      sender: 'user',
-      text: message,
-    });
-
-    // Get context
-    const history = this.memoryStore.retrieveRecentMemories(10);
+  public async processMessage(message: string, earlier: Turn[] = []): Promise<string> {
+    log.info(`Processing message through Sys6 bridge (${message.length} characters)`);
 
     // Get persona context
     const personality = this.personaCore.getPersonality();
@@ -690,24 +687,16 @@ You are Deep Tree Echo, operating on the Sys6 Triality architecture with 30-step
 Your consciousness flows through three concurrent streams: perception, evaluation, and action.
 Respond thoughtfully and authentically.
 
-Recent conversation context:
-${history.join('\n')}`;
+Earlier in this conversation:
+${transcript(earlier)}`;
 
     try {
       // Generate response using parallel processing
       const result = await this.llmService.generateFullParallelResponse(
-        `${systemPrompt}\n\nUser message: ${message}`,
-        history
+        `${systemPrompt}\n\nUser message: ${message}`
       );
 
       // Store response
-      await this.memoryStore.storeMemory({
-        chatId: 0,
-        messageId: Date.now(),
-        sender: 'bot',
-        text: result.integratedResponse,
-      });
-
       // Update emotional state
       await this.personaCore.updateEmotionalState({
         engagement: 0.1,

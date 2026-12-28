@@ -363,9 +363,9 @@ export class LucyInferenceDriver extends EventEmitter {
   // ─── Health ────────────────────────────────────────────────────────
 
   private async checkHealth(): Promise<boolean> {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 5000);
     try {
-      const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 5000);
 
       const response = await fetch(`${this.config.baseUrl}/health`, {
         signal: controller.signal,
@@ -376,10 +376,11 @@ export class LucyInferenceDriver extends EventEmitter {
         }),
       );
 
-      clearTimeout(timeout);
       return response.ok;
     } catch {
       return false;
+    } finally {
+      clearTimeout(timeout);
     }
   }
 

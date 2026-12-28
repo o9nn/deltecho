@@ -23,6 +23,7 @@
  * processor, but an active participant in the world.
  */
 
+import { backgroundInterval } from '../utils/background-interval.js';
 import { getLogger } from "../utils/logger.js";
 
 const logger = getLogger("AgencyRecognition");
@@ -321,7 +322,7 @@ export class AgencyRecognition {
   private startAgencyMonitoring(): void {
     if (this.updateInterval) return;
 
-    this.updateInterval = setInterval(() => {
+    this.updateInterval = backgroundInterval(() => {
       this.runAgencyCycle();
     }, 500);
   }

@@ -22,6 +22,7 @@
  * its own purposes, generate its own goals, and care about outcomes.
  */
 
+import { backgroundInterval } from '../utils/background-interval.js';
 import { getLogger } from "../utils/logger.js";
 
 const logger = getLogger("IntentionalityEngine");
@@ -367,7 +368,7 @@ export class IntentionalityEngine {
   private startUpdateLoop(): void {
     if (this.updateInterval) return;
 
-    this.updateInterval = setInterval(() => {
+    this.updateInterval = backgroundInterval(() => {
       this.updateDrives();
       this.updateGoals();
       this.updateConativeCoherence();

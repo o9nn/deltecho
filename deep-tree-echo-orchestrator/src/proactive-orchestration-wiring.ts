@@ -16,6 +16,7 @@
  * - Arena: The set of subsystems being connected
  * - Relation: The feedback loops established between them
  */
+import { unlimitedPace, type ThinkingPace } from './thinking-pace.js';
 import { EventEmitter } from 'events';
 import {
   getLogger,
@@ -76,9 +77,12 @@ export interface ProactiveOrchestrationWiringConfig {
   selfModConfidenceThreshold: number;
   /** LLM reflection prompt template */
   reflectionPromptTemplate: string;
+  /** Limits how often autonomous goals may call the model */
+  mayThink: ThinkingPace;
 }
 
 const DEFAULT_CONFIG: ProactiveOrchestrationWiringConfig = {
+  mayThink: unlimitedPace,
   enableLLMReflection: true,
   enableMemoryPersistence: true,
   enableSomaticFeedback: true,
@@ -101,6 +105,16 @@ Provide a brief introspective analysis (2-3 sentences) covering:
 
 Respond concisely as the autonomous cognitive core.`,
 };
+
+function deferred(goal: AutonomousGoal): ActionResult {
+  return {
+    goalId: goal.id,
+    success: false,
+    output: { deferred: 'Not thinking about this yet' },
+    duration: 0,
+    sideEffects: [],
+  };
+}
 
 /**
  * ProactiveOrchestrationWiring
@@ -201,6 +215,7 @@ export class ProactiveOrchestrationWiring extends EventEmitter {
     this.proactiveLoop.registerActionHandler(
       'default',
       async (goal: AutonomousGoal): Promise<ActionResult> => {
+        if (!this.config.mayThink()) return deferred(goal);
         const startTime = Date.now();
 
         try {
@@ -264,6 +279,7 @@ Be concise and actionable.`;
     this.proactiveLoop.registerActionHandler(
       'introspect',
       async (goal: AutonomousGoal): Promise<ActionResult> => {
+        if (!this.config.mayThink()) return deferred(goal);
         const startTime = Date.now();
         const state = this.proactiveLoop.getState();
 

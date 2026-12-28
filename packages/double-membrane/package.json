@@ -70,5 +70,8 @@
     "type": "git",
     "url": "https://github.com/o9nn/deltecho.git",
     "directory": "packages/double-membrane"
-  }
+  },
+  "files": [
+    "dist"
+  ]
 }

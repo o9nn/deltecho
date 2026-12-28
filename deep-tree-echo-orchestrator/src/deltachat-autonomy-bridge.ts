@@ -13,6 +13,7 @@
  *                                        ↕
  *                              Echobeats (energy, coherence, telemetry)
  */
+import type { Turn } from './cognitive-services.js';
 import { EventEmitter } from 'events';
 import { getLogger } from 'deep-tree-echo-core';
 import type { AutonomyPipeline } from './autonomy-pipeline.js';
@@ -55,6 +56,8 @@ export interface IncomingMessage {
   text: string;
   timestamp: number;
   isGroup: boolean;
+  /** What was said before in this conversation */
+  earlier?: Turn[];
 }
 
 export interface BridgeResponse {
@@ -154,7 +157,11 @@ export class DeltaChatAutonomyBridge extends EventEmitter {
 
       if (this.config.enableAutonomousResponse) {
         // Build context from recent memory
-        const memoryResults = await this.pipeline.searchMemory(message.text, 5);
+        const memoryResults = await this.pipeline.searchMemory(
+          message.text,
+          5,
+          message.chatId
+        );
         const contextParts = memoryResults.map(m => m.text);
         const context = contextParts.length > 0
           ? `Recent context:\n${contextParts.join('\n')}`
@@ -162,7 +169,12 @@ export class DeltaChatAutonomyBridge extends EventEmitter {
 
         if (this.config.preferCoreSelf) {
           // Try CoreSelf first
-          const coreSelfResult = await this.pipeline.processWithCoreSelf(message.text, context);
+          const coreSelfResult = await this.pipeline.processWithCoreSelf(
+            message.text,
+            context,
+            String(message.chatId),
+            message.earlier
+          );
           if (coreSelfResult.source !== 'none') {
             responseText = coreSelfResult.content;
             source = coreSelfResult.source === 'core-self' ? 'core-self' : 'llm-service';
@@ -176,7 +188,12 @@ export class DeltaChatAutonomyBridge extends EventEmitter {
           }
         } else {
           // Use pipeline's LLM directly
-          const coreSelfResult = await this.pipeline.processWithCoreSelf(message.text);
+          const coreSelfResult = await this.pipeline.processWithCoreSelf(
+            message.text,
+            undefined,
+            String(message.chatId),
+            message.earlier
+          );
           responseText = coreSelfResult.content;
           source = 'pipeline';
           coherence = coreSelfResult.coherence;

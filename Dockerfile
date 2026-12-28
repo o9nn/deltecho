@@ -1,83 +1,38 @@
-# Deltecho Production Dockerfile
-# Multi-stage build for optimized production image
+# Deep Tree Echo orchestrator
+#
+#   docker build -t deltecho .
+#   docker run --env-file .env -v deltecho-state:/state -p 3000:3000 deltecho
 
-# Stage 1: Build
 FROM node:22-alpine AS builder
+RUN corepack enable
+WORKDIR /build
 
-WORKDIR /app
-
-# Install pnpm
-RUN corepack enable && corepack prepare pnpm@9.6.0 --activate
-
-# Copy package files
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.json ./
-COPY deep-tree-echo-core/package.json ./deep-tree-echo-core/
-COPY deep-tree-echo-orchestrator/package.json ./deep-tree-echo-orchestrator/
-COPY packages/shared/package.json ./packages/shared/
-COPY dove9/package.json ./dove9/
-COPY packages/eventa/package.json ./packages/eventa/
+COPY packages ./packages
+COPY deep-tree-echo-core ./deep-tree-echo-core
+COPY dove9 ./dove9
+COPY deep-tree-echo-orchestrator ./deep-tree-echo-orchestrator
 
-# Install dependencies
-RUN pnpm install --frozen-lockfile
+# The trailing dots include workspace packages that the orchestrator depends on.
+# Workspaces left out by .dockerignore are not part of the filter.
+RUN pnpm install --frozen-lockfile --filter deep-tree-echo-orchestrator...
+RUN pnpm --filter deep-tree-echo-orchestrator... build
+RUN pnpm --filter deep-tree-echo-orchestrator --prod deploy /app
 
-# Copy source code
-COPY deep-tree-echo-core/ ./deep-tree-echo-core/
-COPY deep-tree-echo-orchestrator/ ./deep-tree-echo-orchestrator/
-COPY packages/shared/ ./packages/shared/
-COPY dove9/ ./dove9/
-COPY packages/eventa/ ./packages/eventa/
-
-# Build packages in dependency order
-RUN pnpm --filter deep-tree-echo-core build && \
-    pnpm --filter @deltecho/shared build && \
-    pnpm --filter dove9 build && \
-    pnpm --filter @deltecho/eventa build && \
-    pnpm --filter deep-tree-echo-orchestrator build
-
-# Stage 2: Production
-FROM node:22-alpine AS production
-
+FROM node:22-alpine
+RUN addgroup -S deltecho && adduser -S -G deltecho deltecho \
+  && mkdir /state && chown deltecho:deltecho /state
 WORKDIR /app
+COPY --from=builder /app ./
 
-# Install pnpm
-RUN corepack enable && corepack prepare pnpm@9.6.0 --activate
-
-# Create non-root user
-RUN addgroup -g 1001 -S deltecho && \
-    adduser -S deltecho -u 1001
-
-# Copy built packages
-COPY --from=builder /app/package.json ./
-COPY --from=builder /app/pnpm-lock.yaml ./
-COPY --from=builder /app/pnpm-workspace.yaml ./
-COPY --from=builder /app/node_modules ./node_modules
-COPY --from=builder /app/deep-tree-echo-core/dist ./deep-tree-echo-core/dist
-COPY --from=builder /app/deep-tree-echo-core/package.json ./deep-tree-echo-core/
-COPY --from=builder /app/deep-tree-echo-orchestrator/dist ./deep-tree-echo-orchestrator/dist
-COPY --from=builder /app/deep-tree-echo-orchestrator/package.json ./deep-tree-echo-orchestrator/
-COPY --from=builder /app/packages/shared/dist ./packages/shared/dist
-COPY --from=builder /app/packages/shared/package.json ./packages/shared/
-COPY --from=builder /app/dove9/dist ./dove9/dist
-COPY --from=builder /app/dove9/package.json ./dove9/
-COPY --from=builder /app/packages/eventa/dist ./packages/eventa/dist
-COPY --from=builder /app/packages/eventa/package.json ./packages/eventa/
-
-# Set ownership
-RUN chown -R deltecho:deltecho /app
-
-# Switch to non-root user
 USER deltecho
+VOLUME /state
+ENV NODE_ENV=production \
+    DEEP_TREE_ECHO_STATE_DIR=/state \
+    DEEP_TREE_ECHO_MILTER_SOCKET=/state/run/milter.sock
 
-# Environment variables
-ENV NODE_ENV=production
-ENV LOG_LEVEL=info
+EXPOSE 3000
+HEALTHCHECK --interval=30s --timeout=10s --start-period=30s --retries=3 \
+  CMD wget -q -O /dev/null "http://127.0.0.1:${WEBHOOK_PORT:-3000}/health"
 
-# Expose ports
-EXPOSE 3000 9876
-
-# Health check
-HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
-    CMD wget --no-verbose --tries=1 --spider http://localhost:3000/health || exit 1
-
-# Start orchestrator
-CMD ["node", "deep-tree-echo-orchestrator/dist/index.js"]
+CMD ["node", "dist/bin/daemon.js"]

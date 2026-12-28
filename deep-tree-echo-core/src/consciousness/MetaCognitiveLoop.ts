@@ -19,6 +19,7 @@
  * processes information but also represents that it is processing information.
  */
 
+import { backgroundInterval } from '../utils/background-interval.js';
 import { getLogger } from "../utils/logger.js";
 
 const logger = getLogger("MetaCognitiveLoop");
@@ -193,7 +194,7 @@ export class MetaCognitiveLoop {
   private startMonitoringLoop(): void {
     if (this.monitoringInterval) return;
 
-    this.monitoringInterval = setInterval(() => {
+    this.monitoringInterval = backgroundInterval(() => {
       this.runMonitoringCycle();
     }, this.MONITORING_INTERVAL);
   }

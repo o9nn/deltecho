@@ -21,6 +21,7 @@
  * adjusting internal processes to preserve coherent functioning.
  */
 
+import { backgroundInterval } from '../utils/background-interval.js';
 import { getLogger } from "../utils/logger.js";
 
 const logger = getLogger("AutopoieticSelfMaintenance");
@@ -461,7 +462,7 @@ export class AutopoieticSelfMaintenance {
   private startMaintenanceLoop(): void {
     if (this.updateInterval) return;
 
-    this.updateInterval = setInterval(() => {
+    this.updateInterval = backgroundInterval(() => {
       this.runMaintenanceCycle();
     }, this.MAINTENANCE_CYCLE_INTERVAL);
   }

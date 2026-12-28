@@ -19,6 +19,8 @@
  * Architecture: This is the AAR Relation — the continuous interplay
  * between Agent (tools) and Arena (memory) through the cognitive cycle.
  */
+import type { Turn } from './cognitive-services.js';
+import { unlimitedPace, type ThinkingPace } from './thinking-pace.js';
 import { EventEmitter } from 'events';
 import {
   getLogger,
@@ -145,6 +147,7 @@ export class AutonomyPipeline extends EventEmitter {
   // External dependencies
   private llmService: LLMService | null = null;
   private proactiveLoop: ProactiveLoop | null = null;
+  private mayThink: ThinkingPace = unlimitedPace;
 
   // Core Self Engine (persistent local intelligence)
   private coreSelfEngine: CoreSelfEngine | null = null;
@@ -177,6 +180,13 @@ export class AutonomyPipeline extends EventEmitter {
    */
   setLLMService(llmService: LLMService): void {
     this.llmService = llmService;
+  }
+
+  /**
+   * Limit how often background work may call a language model
+   */
+  setThinkingPace(pace: ThinkingPace): void {
+    this.mayThink = pace;
   }
 
   /**
@@ -252,6 +262,8 @@ export class AutonomyPipeline extends EventEmitter {
           ...this.config.planner,
         } as LLMGoalPlannerConfig);
 
+        this.goalPlanner.setThinkingPace(this.mayThink);
+
         // Wire tool engine into planner for auto-execution
         if (this.toolEngine && this.config.enableExecution) {
           this.goalPlanner.setToolEngine(this.toolEngine);
@@ -273,7 +285,11 @@ export class AutonomyPipeline extends EventEmitter {
 
       // 7. Initialize Core Self Engine (persistent local intelligence)
       if (this.config.enableCoreSelf) {
-        this.coreSelfEngine = new CoreSelfEngine(this.config.coreSelf);
+        const { llmService } = this;
+        this.coreSelfEngine = new CoreSelfEngine({
+          ...(llmService && { apiInference: (messages) => llmService.chat(messages) }),
+          ...this.config.coreSelf,
+        });
         await this.coreSelfEngine.start();
         log.info(`✓ Core Self Engine initialized (Lucy: ${this.coreSelfEngine.getLucy().isHealthy() ? 'ONLINE' : 'OFFLINE'}, Stage: ${this.coreSelfEngine.getIdentity().getStage()})`);
       }
@@ -560,6 +576,7 @@ export class AutonomyPipeline extends EventEmitter {
 
     const unconsolidated = this.cognitiveProcessor.getEpisodicMemories({ consolidated: false });
     if (unconsolidated.length < 3) return; // Need enough to consolidate
+    if (!this.mayThink()) return;
 
     const batch = unconsolidated.slice(0, this.config.consolidationBatchSize);
     let summarized = 0;
@@ -721,9 +738,13 @@ Produce a concise consolidated memory (2-3 sentences) that preserves the essenti
   /**
    * Search vector memory semantically
    */
-  async searchMemory(query: string, limit = 5): Promise<Array<{ text: string; score: number }>> {
+  async searchMemory(
+    query: string,
+    limit = 5,
+    chatId?: number
+  ): Promise<Array<{ text: string; score: number }>> {
     if (this.vectorMemory) {
-      const results = await this.vectorMemory.searchMemoriesWithScores(query, limit);
+      const results = await this.vectorMemory.searchMemoriesWithScores(query, limit, chatId);
       return results.map(r => ({ text: r.memory.text, score: r.score }));
     }
     return [];
@@ -782,14 +803,24 @@ Produce a concise consolidated memory (2-3 sentences) that preserves the essenti
    * Process a message through the Core Self Engine (if available).
    * Falls back to LLMService if Core Self is not enabled.
    */
-  async processWithCoreSelf(message: string, context?: string): Promise<{
+  async processWithCoreSelf(
+    message: string,
+    context?: string,
+    conversationId?: string,
+    earlier?: Turn[]
+  ): Promise<{
     content: string;
     source: string;
     coherence: number;
     stage: string;
   }> {
     if (this.coreSelfEngine && this.coreSelfEngine.isRunning()) {
-      const response = await this.coreSelfEngine.processMessage(message, context);
+      const response = await this.coreSelfEngine.processMessage(
+        message,
+        context,
+        conversationId,
+        earlier
+      );
       return {
         content: response.content,
         source: response.source,

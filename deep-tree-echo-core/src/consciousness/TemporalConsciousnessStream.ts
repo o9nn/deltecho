@@ -18,6 +18,7 @@
  * - Temporal binding: How discrete moments become a unified stream
  */
 
+import { backgroundInterval } from '../utils/background-interval.js';
 import { getLogger } from "../utils/logger.js";
 
 const logger = getLogger("TemporalConsciousnessStream");
@@ -231,7 +232,7 @@ export class TemporalConsciousnessStream {
   private startTemporalLoop(): void {
     if (this.tickInterval) return;
 
-    this.tickInterval = setInterval(() => {
+    this.tickInterval = backgroundInterval(() => {
       this.processTick();
     }, 100); // 10 Hz internal clock
   }

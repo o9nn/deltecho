@@ -22,6 +22,7 @@
  * the binding problem - creating unified experiences from distributed processes.
  */
 
+import { backgroundInterval } from '../utils/background-interval.js';
 import { getLogger } from "../utils/logger.js";
 
 const logger = getLogger("PhenomenalBinding");
@@ -224,7 +225,7 @@ export class PhenomenalBinding {
 
     const period = 1000 / this.SYNC_FREQUENCY;
 
-    this.updateInterval = setInterval(() => {
+    this.updateInterval = backgroundInterval(() => {
       this.runBindingCycle();
     }, period);
   }

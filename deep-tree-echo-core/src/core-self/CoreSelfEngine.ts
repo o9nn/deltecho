@@ -177,14 +177,17 @@ export class CoreSelfEngine extends EventEmitter {
    *
    * @param conversationId whom this is a conversation with; history is only
    *        shared between messages that carry the same id
+   * @param earlier what was said before, for a conversation this engine has not
+   *        seen since it started
    */
   async processMessage(
     userMessage: string,
     context?: string,
-    conversationId = DEFAULT_CONVERSATION
+    conversationId = DEFAULT_CONVERSATION,
+    earlier: ChatMessage[] = []
   ): Promise<CoreSelfResponse> {
     const startTime = Date.now();
-    const history = this.conversations.get(conversationId) ?? [];
+    const history = this.conversations.get(conversationId) ?? [...earlier];
 
     // Step 1: Embed the input for the reservoir
     const inputEmbedding = this.textToEmbedding(userMessage);

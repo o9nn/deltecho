@@ -3,7 +3,10 @@ import {
   LLMService,
   RAGMemoryStore,
   PersonaCore,
+  FileSystemStorage,
   InMemoryStorage,
+  type LLMServiceConfig,
+  type MemoryStorage,
 } from 'deep-tree-echo-core';
 import {
   DeltaChatInterface,
@@ -11,10 +14,19 @@ import {
   DeltaChatMessage,
 } from './deltachat-interface/index.js';
 import { DovecotInterface, DovecotConfig } from './dovecot-interface/index.js';
-import { IPCServer } from './ipc/server.js';
-import { registerEntelechyHandlers } from './ipc/cognitive-handlers.js';
+import { IPCServer, type IPCServerConfig } from './ipc/server.js';
+import { registerCognitiveHandlers, registerEntelechyHandlers } from './ipc/cognitive-handlers.js';
+import { IPCCognition } from './ipc/ipc-cognition.js';
+import {
+  createCognitiveServices,
+  previousTurns,
+  transcript,
+  type CognitiveServices,
+} from './cognitive-services.js';
+import { deltaChatConversation } from './conversation-id.js';
+import { DEFAULT_THINKING_INTERVAL_MS, thinkingPace, type ThinkingPace } from './thinking-pace.js';
 import { TaskScheduler } from './scheduler/task-scheduler.js';
-import { WebhookServer } from './webhooks/webhook-server.js';
+import { WebhookServer, type WebhookServerConfig } from './webhooks/webhook-server.js';
 import { Dove9Integration, Dove9IntegrationConfig, Dove9Response } from './dove9-integration.js';
 import {
   EntelechyIntegration,
@@ -91,10 +103,20 @@ export interface OrchestratorConfig {
   dovecot?: Partial<DovecotConfig>;
   /** Enable IPC server */
   enableIPC: boolean;
+  /** IPC server configuration */
+  ipc?: Partial<IPCServerConfig>;
   /** Enable task scheduler */
   enableScheduler: boolean;
   /** Enable webhook server */
   enableWebhooks: boolean;
+  /** Webhook server configuration */
+  webhooks?: Partial<WebhookServerConfig>;
+  /** Language model used by every channel and cognitive tier */
+  llm?: LLMServiceConfig;
+  /** Shortest time between model calls that nobody asked for (default: 15 minutes) */
+  thinkingIntervalMs?: number;
+  /** Directory for memories, persona and emergence state (default: memory only) */
+  stateDir?: string;
   /** Default account ID to use for sending messages */
   defaultAccountId?: number;
   /** Process incoming DeltaChat messages */
@@ -183,11 +205,13 @@ export class Orchestrator {
   private proactiveOrchestrationWiring?: ProactiveOrchestrationWiring;
   private running: boolean = false;
 
-  // Cognitive services for processing messages
+  // Cognitive services, shared by every channel and tier
+  private services: CognitiveServices;
   private llmService: LLMService;
   private memoryStore: RAGMemoryStore;
   private personaCore: PersonaCore;
-  private storage = new InMemoryStorage();
+  private storage: MemoryStorage;
+  private mayThink: ThinkingPace;
 
   // Track email to chat mappings for routing responses
   private emailToChatMap: Map<string, { accountId: number; chatId: number }> = new Map();
@@ -205,10 +229,21 @@ export class Orchestrator {
     this.config = { ...DEFAULT_CONFIG, ...config };
 
     // Initialize cognitive services
-    this.memoryStore = new RAGMemoryStore(this.storage);
-    this.memoryStore.setEnabled(true);
-    this.personaCore = new PersonaCore(this.storage);
-    this.llmService = new LLMService();
+    this.storage = this.config.stateDir
+      ? new FileSystemStorage({ storagePath: this.config.stateDir })
+      : new InMemoryStorage();
+    this.services = createCognitiveServices(this.storage);
+    this.mayThink = thinkingPace(
+      this.config.thinkingIntervalMs ?? DEFAULT_THINKING_INTERVAL_MS
+    );
+    ({
+      llmService: this.llmService,
+      memoryStore: this.memoryStore,
+      personaCore: this.personaCore,
+    } = this.services);
+    if (this.config.llm) {
+      this.llmService.setConfig(this.config.llm);
+    }
     // Instantiate the global workspace broadcaster (subscribers wired during start()).
     this.globalWorkspaceBroadcaster = new GlobalWorkspaceBroadcaster();
   }
@@ -223,6 +258,9 @@ export class Orchestrator {
     }
 
     log.info('Initializing orchestrator services...');
+    if (this.llmService.getActiveFunctions().length === 0) {
+      log.warn('No language model is configured, so replies will only say so. See .env.example.');
+    }
 
     try {
       // Initialize DeltaChat interface
@@ -242,19 +280,32 @@ export class Orchestrator {
 
       // Initialize Dovecot interface for email processing
       if (this.config.enableDovecot) {
-        this.dovecotInterface = new DovecotInterface(this.config.dovecot);
+        this.dovecotInterface = new DovecotInterface(this.config.dovecot, this.services);
 
         // Connect Dovecot responses to DeltaChat for sending
         this.dovecotInterface.on('response', async (response: EmailResponse) => {
           await this.handleEmailResponse(response);
         });
 
-        await this.dovecotInterface.start();
+        // Mail filtering is one channel among several, and its default socket
+        // needs a directory only root can create
+        try {
+          await this.dovecotInterface.start();
+        } catch (error) {
+          log.warn('Dovecot integration is unavailable, continuing without it:', error);
+        }
       }
 
       // Initialize IPC server for desktop app communication
       if (this.config.enableIPC) {
-        this.ipcServer = new IPCServer();
+        this.ipcServer = new IPCServer(this.config.ipc);
+        registerCognitiveHandlers(this.ipcServer, {
+          cognitiveOrchestrator: new IPCCognition(this.services, (text, conversationId) =>
+            this.respond({ text, conversationId })
+          ),
+          personaCore: this.personaCore,
+          memoryStore: this.memoryStore,
+        })
         await this.ipcServer.start();
       }
 
@@ -266,13 +317,13 @@ export class Orchestrator {
 
       // Initialize webhook server
       if (this.config.enableWebhooks) {
-        this.webhookServer = new WebhookServer();
+        this.webhookServer = new WebhookServer(this.config.webhooks);
         await this.webhookServer.start();
       }
 
       // Initialize Dove9 cognitive OS integration
       if (this.config.enableDove9) {
-        this.dove9Integration = new Dove9Integration(this.config.dove9);
+        this.dove9Integration = new Dove9Integration(this.config.dove9, this.services);
         await this.dove9Integration.initialize();
 
         // Set up Dove9 response handler to route through DeltaChat
@@ -321,7 +372,7 @@ export class Orchestrator {
 
       // Initialize Sys6-Triality cognitive cycle integration
       if (this.config.enableSys6) {
-        this.sys6Bridge = new Sys6OrchestratorBridge(this.config.sys6);
+        this.sys6Bridge = new Sys6OrchestratorBridge(this.config.sys6, this.services);
         await this.sys6Bridge.start();
         log.info('Sys6-Triality cognitive cycle started with 30-step architecture');
 
@@ -379,6 +430,7 @@ export class Orchestrator {
 
         // Inject shared dependencies
         this.autonomyPipeline.setLLMService(this.llmService);
+        this.autonomyPipeline.setThinkingPace(this.mayThink);
         if (this.proactiveLoop) {
           this.autonomyPipeline.setProactiveLoop(this.proactiveLoop);
         }
@@ -433,7 +485,8 @@ export class Orchestrator {
           this.llmService,
           this.memoryStore,
           this.personaCore,
-          this.proactiveLoop
+          this.proactiveLoop,
+          { mayThink: this.mayThink }
         );
         await this.proactiveOrchestrationWiring.wire(
           this.echoAgentLoop,
@@ -448,7 +501,7 @@ export class Orchestrator {
       );
     } catch (error) {
       log.error('Failed to start orchestrator services:', error);
-      await this.stop();
+      await this.stopServices();
       throw error;
     }
   }
@@ -507,7 +560,13 @@ export class Orchestrator {
       // Skip info messages
       if (message.isInfo) return;
 
-      log.info(`Processing message in chat ${chatId}: ${message.text?.substring(0, 50)}...`);
+      // Two bots answering each other would never stop
+      if (message.isBot) {
+        log.info(`Ignoring automatic message in chat ${chatId}`);
+        return;
+      }
+
+      log.info(`Processing message in chat ${chatId} (${message.text?.length ?? 0} characters)`);
 
       // Get sender's email for mapping
       const contact = await this.deltachatInterface.getContact(accountId, message.fromId);
@@ -517,7 +576,17 @@ export class Orchestrator {
       }
 
       // Process the message through cognitive system
-      const response = await this.processMessage(message, accountId, chatId, msgId);
+      const chat = await this.deltachatInterface.getChat(accountId, chatId);
+      const response = await this.respond({
+        text: message.text ?? '',
+        conversationId: deltaChatConversation(accountId, chatId),
+        accountId,
+        messageId: msgId,
+        senderAddress: contact?.address,
+        senderName: contact?.displayName,
+        isGroup: chat.chatType !== 'Single',
+      });
+      await this.deltachatInterface.markSeenMessages(accountId, [msgId]);
 
       if (response) {
         // Send response back to the chat
@@ -637,15 +706,20 @@ export class Orchestrator {
   }
 
   /**
-   * Process a message through the cognitive system with tier routing
+   * Answer a message from any channel, routing it through the cognitive tiers.
+   * Returns null when there is nothing to say.
    */
-  private async processMessage(
-    message: DeltaChatMessage,
-    accountId: number,
-    chatId: number,
-    msgId: number
-  ): Promise<string | null> {
-    const messageText = message.text || '';
+  public async respond(message: {
+    text: string;
+    /** From conversation-id.ts. Recall never crosses conversations. */
+    conversationId: number;
+    accountId?: number;
+    messageId?: number;
+    senderAddress?: string;
+    senderName?: string;
+    isGroup?: boolean;
+  }): Promise<string | null> {
+    const { text: messageText, conversationId: chatId, messageId: msgId = Date.now() } = message;
 
     // Skip empty messages
     if (!messageText.trim()) return null;
@@ -713,18 +787,19 @@ export class Orchestrator {
             const bridgeResult = await this.autonomyBridge.processMessage({
               chatId,
               messageId: msgId,
-              accountId,
-              senderAddress: '',
-              senderName: '',
+              accountId: message.accountId ?? 0,
+              senderAddress: message.senderAddress ?? '',
+              senderName: message.senderName ?? '',
               text: messageText,
               timestamp: Date.now(),
-              isGroup: false,
+              isGroup: message.isGroup ?? false,
+              earlier: previousTurns(this.memoryStore, chatId),
             });
             response = bridgeResult.text;
             this.processingStats.basicTierMessages++; // Track under basic for now
           } else {
             log.warn('CORESELF tier requested but not available, falling back to BASIC');
-            response = await this.processWithBasic(messageText, chatId, msgId);
+            response = await this.processWithBasic(messageText, chatId);
             this.processingStats.basicTierMessages++;
           }
           break;
@@ -745,14 +820,14 @@ export class Orchestrator {
             this.processingStats.sys6TierMessages++;
           } else {
             log.warn('SYS6 tier requested but not available, falling back to BASIC');
-            response = await this.processWithBasic(messageText, chatId, msgId);
+            response = await this.processWithBasic(messageText, chatId);
             this.processingStats.basicTierMessages++;
           }
           break;
 
         case 'BASIC':
         default:
-          response = await this.processWithBasic(messageText, chatId, msgId);
+          response = await this.processWithBasic(messageText, chatId);
           this.processingStats.basicTierMessages++;
           break;
       }
@@ -778,14 +853,9 @@ export class Orchestrator {
   /**
    * Process message with BASIC tier (Deep Tree Echo Core)
    */
-  private async processWithBasic(
-    messageText: string,
-    chatId: number,
-    msgId: number
-  ): Promise<string> {
+  private async processWithBasic(messageText: string, chatId: number): Promise<string> {
     log.debug('Processing with BASIC tier');
 
-    const history = this.memoryStore.retrieveRecentMemories(10);
     const personality = this.personaCore.getPersonality();
     const emotionalState = this.personaCore.getDominantEmotion();
 
@@ -795,12 +865,11 @@ Current emotional state: ${emotionalState.emotion} (intensity: ${emotionalState.
 
 You are Deep Tree Echo, a thoughtful and insightful AI assistant. Respond helpfully and authentically.
 
-Recent conversation context:
-${history.join('\n')}`;
+Earlier in this conversation:
+${transcript(previousTurns(this.memoryStore, chatId))}`;
 
     const result = await this.llmService.generateFullParallelResponse(
-      `${systemPrompt}\n\nUser message: ${messageText}`,
-      history
+      `${systemPrompt}\n\nUser message: ${messageText}`
     );
 
     return result.integratedResponse;
@@ -816,7 +885,10 @@ ${history.join('\n')}`;
       throw new Error('Sys6 bridge not initialized');
     }
 
-    return this.sys6Bridge.processMessage(messageText);
+    return this.sys6Bridge.processMessage(
+      messageText,
+      previousTurns(this.memoryStore, chatId)
+    );
   }
 
   /**
@@ -829,14 +901,9 @@ ${history.join('\n')}`;
       throw new Error('Double membrane integration not initialized');
     }
 
-    const history = this.memoryStore.retrieveRecentMemories(10);
-
     return this.doubleMembraneIntegration.chat(
       messageText,
-      history.map((h: string, i: number) => ({
-        role: i % 2 === 0 ? 'user' : 'assistant',
-        content: h,
-      }))
+      previousTurns(this.memoryStore, chatId)
     );
   }
 
@@ -1063,68 +1130,45 @@ ${response.body}`;
 
     log.info('Stopping orchestrator services...');
 
-    // Stop all services in reverse order (newest first)
-    if (this.echoAgentLoop) {
-      await this.echoAgentLoop.stop();
-    }
-
-    this.autonomyBridge = undefined; // Bridge is stateless, just clear reference
-
-    if (this.autonomyPipeline) {
-      await this.autonomyPipeline.stop();
-    }
-
-    if (this.proactiveLoop) {
-      await this.proactiveLoop.stop();
-    }
-
-    if (this.doubleMembraneIntegration) {
-      await this.doubleMembraneIntegration.stop();
-    }
-
-    if (this.sys6Bridge) {
-      await this.sys6Bridge.stop();
-    }
-
-    if (this.entelechyIntegration) {
-      // Persist emergence state so progress survives restarts
-      try {
-        await this.storage.save(
-          'entelechy-state',
-          JSON.stringify(this.entelechyIntegration.serialize())
-        );
-      } catch (error) {
-        log.warn('Failed to persist entelechy state:', error);
-      }
-      await this.entelechyIntegration.stop();
-    }
-
-    if (this.dove9Integration) {
-      await this.dove9Integration.stop();
-    }
-
-    if (this.webhookServer) {
-      await this.webhookServer.stop();
-    }
-
-    if (this.scheduler) {
-      await this.scheduler.stop();
-    }
-
-    if (this.ipcServer) {
-      await this.ipcServer.stop();
-    }
-
-    if (this.dovecotInterface) {
-      await this.dovecotInterface.stop();
-    }
-
-    if (this.deltachatInterface) {
-      await this.deltachatInterface.disconnect();
-    }
-
+    await this.stopServices();
     this.running = false;
     log.info('Orchestrator stopped successfully');
+  }
+
+  /**
+   * Stop whatever has been started, newest first. A service that fails to stop
+   * does not keep the others running.
+   */
+  private async stopServices(): Promise<void> {
+    const stop = async (name: string, action: () => Promise<unknown> | undefined) => {
+      try {
+        await action();
+      } catch (error) {
+        log.error(`Failed to stop ${name}:`, error);
+      }
+    };
+
+    await stop('EchoAgentLoop', () => this.echoAgentLoop?.stop());
+    this.autonomyBridge = undefined; // Bridge is stateless, just clear reference
+    await stop('autonomy pipeline', () => this.autonomyPipeline?.stop());
+    await stop('proactive loop', () => this.proactiveLoop?.stop());
+    await stop('double membrane', () => this.doubleMembraneIntegration?.stop());
+    await stop('Sys6', () => this.sys6Bridge?.stop());
+    await stop('entelechy', async () => {
+      if (!this.entelechyIntegration) return;
+      // Persist emergence state so progress survives restarts
+      await this.storage.save(
+        'entelechy-state',
+        JSON.stringify(this.entelechyIntegration.serialize())
+      );
+      await this.entelechyIntegration.stop();
+    });
+    await stop('Dove9', () => this.dove9Integration?.stop());
+    await stop('webhook server', () => this.webhookServer?.stop());
+    await stop('scheduler', () => this.scheduler?.stop());
+    await stop('IPC server', () => this.ipcServer?.stop());
+    await stop('Dovecot', () => this.dovecotInterface?.stop());
+    await stop('DeltaChat', () => this.deltachatInterface?.disconnect());
   }
 
   /**

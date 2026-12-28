@@ -7,6 +7,15 @@ export {
 } from './LLMService.js';
 
 export {
+  DEFAULT_ANTHROPIC_MODEL,
+  ModelRefusalError,
+  anthropicHeaders,
+  anthropicMaxTokens,
+  anthropicText,
+  type AnthropicMessage,
+} from './providers/anthropic-wire.js';
+
+export {
   EnhancedLLMService,
   type LLMConfig,
   type LLMMessage,

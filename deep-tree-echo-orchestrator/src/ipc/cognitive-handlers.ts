@@ -6,26 +6,9 @@
  * Connects the IPC server to the CognitiveOrchestrator.
  */
 
-import { getLogger } from "deep-tree-echo-core";
-// CognitiveOrchestrator interface (local stub)
-interface CognitiveOrchestrator {
-  process(input: any): Promise<any>;
-  quickProcess?(input: any): Promise<any>;
-  getState(): any;
-  getEmotionalState?(): any;
-  updateEmotionalState?(update: any): void;
-  getHistory?(opts: any): any;
-  exportConversation?(opts: any): any;
-  importConversation?(opts: any): any;
-  getStatistics?(): any;
-  searchMemory?(query: any): any;
-  storeMemory?(data: any): any;
-  getContext?(query: any): any;
-  clearMemory?(chatId?: string): void;
-  getPersona?(): any;
-  updatePersona?(update: any): any;
-  getCognitiveState?(): any;
-}
+import { getLogger, type PersonaCore, type RAGMemoryStore } from "deep-tree-echo-core";
+import { ipcConversation } from "../conversation-id.js";
+import type { IPCCognition } from "./ipc-cognition.js";
 import type { IPCServer } from "./server.js";
 import {
   IPCMessageType,
@@ -57,34 +40,9 @@ const log = getLogger("deep-tree-echo-orchestrator/CognitiveHandlers");
  * Dependencies for cognitive handlers
  */
 export interface CognitiveHandlerDependencies {
-  cognitiveOrchestrator: CognitiveOrchestrator;
-  personaCore?: {
-    getPersonality: () => string;
-    getEmotionalState: () => Record<string, number>;
-    getCognitiveState: () => Record<string, number>;
-    getPreferences: () => Record<string, unknown>;
-    getDominantEmotion: () => { emotion: string; intensity: number };
-    updateEmotionalState: (stimuli: Record<string, number>) => Promise<void>;
-  };
-  memoryStore?: {
-    searchMemories: (
-      query: string,
-      limit?: number,
-    ) => Array<{
-      content: string;
-      score: number;
-      metadata?: Record<string, unknown>;
-    }>;
-    storeMemory: (memory: {
-      chatId: number;
-      text: string;
-      sender: string;
-      messageId?: number;
-    }) => Promise<void>;
-    retrieveRecentMemories: (limit: number) => string[];
-    getConversationContext: (chatId: number) => string[];
-    isEnabled: () => boolean;
-  };
+  cognitiveOrchestrator: IPCCognition;
+  personaCore?: PersonaCore;
+  memoryStore?: RAGMemoryStore;
   entelechyIntegration?: EntelechyHandlerDependency;
 }
 
@@ -274,7 +232,7 @@ export function registerCognitiveHandlers(
     async (
       payload: EmotionalStateUpdateRequest,
     ): Promise<EmotionalStateSnapshot> => {
-      cognitiveOrchestrator.updateEmotionalState(payload.emotions);
+      await cognitiveOrchestrator.updateEmotionalState(payload.emotions);
       const emotionalState = cognitiveOrchestrator.getEmotionalState();
       return toEmotionalStateSnapshot(emotionalState);
     },
@@ -309,7 +267,7 @@ export function registerCognitiveHandlers(
   ipcServer.registerHandler(
     'cognitive_clear_history',
     async (): Promise<any> => {
-      cognitiveOrchestrator.clearHistory();
+      await cognitiveOrchestrator.clearHistory();
       return { cleared: true };
     },
   );
@@ -367,7 +325,7 @@ export function registerCognitiveHandlers(
         }),
       );
 
-      cognitiveOrchestrator.importConversation({
+      await cognitiveOrchestrator.importConversation({
         messages: messagesToImport,
         chatId: payload.chatId,
       });
@@ -397,74 +355,50 @@ export function registerCognitiveHandlers(
   // ============================================================================
 
   if (memoryStore) {
-    /**
-     * Search memories
-     */
-    ipcServer.registerHandler(
-      'memory_search',
-      async (payload: any): Promise<any> => {
-        const results = memoryStore.searchMemories(
-          payload.query,
-          payload.limit || 10,
-        );
-        return {
-          results: results.map((r, idx) => ({
-            id: `mem_${idx}`,
-            content: r.content,
-            score: r.score,
-            timestamp: Date.now(),
-            metadata: r.metadata,
-          })),
-          totalFound: results.length,
-        };
-      },
-    );
+    // Clients name chats by their own ids. Leaving one out means all memories,
+    // which is acceptable because only local clients can connect.
+    const conversation = (chatId?: number) =>
+      chatId === undefined ? undefined : ipcConversation(chatId);
 
-    /**
-     * Store memory
-     */
-    ipcServer.registerHandler(
-      'memory_store',
-      async (payload: any): Promise<any> => {
-        await memoryStore.storeMemory({
-          chatId: payload.chatId || 0,
-          text: payload.content,
-          sender: "user",
-        });
-        return {
-          id: `mem_${Date.now()}`,
-          stored: true,
-        };
-      },
-    );
+    ipcServer.registerHandler('memory_search', async (payload: any): Promise<any> => {
+      const results = memoryStore
+        .searchMemories(payload.query, payload.limit || 10, conversation(payload.chatId))
+        .map(({ id, text, timestamp, sender }) => ({
+          id,
+          content: text,
+          timestamp,
+          metadata: { sender },
+        }));
+      return { results, totalFound: results.length };
+    });
 
-    /**
-     * Get memory context
-     */
-    ipcServer.registerHandler(
-      'memory_get_context',
-      async (payload: any): Promise<any> => {
-        const context = payload.chatId
-          ? memoryStore.getConversationContext(payload.chatId)
-          : memoryStore.retrieveRecentMemories(payload.limit || 10);
+    ipcServer.registerHandler('memory_store', async (payload: any): Promise<any> => {
+      if (!memoryStore.isEnabled()) return { stored: false };
+      await memoryStore.storeMemory({
+        chatId: ipcConversation(payload.chatId),
+        messageId: Date.now(),
+        text: payload.content,
+        sender: 'user',
+      });
+      return { stored: true };
+    });
 
-        return {
-          context,
-          relevantMemories: [],
-        };
-      },
-    );
+    ipcServer.registerHandler('memory_get_context', async (payload: any): Promise<any> => ({
+      context: memoryStore.retrieveRecentMemories(
+        payload.limit || 10,
+        conversation(payload.chatId)
+      ),
+      relevantMemories: [],
+    }));
 
-    /**
-     * Clear memories
-     */
-    ipcServer.registerHandler(
-      'memory_clear',
-      async (): Promise<any> => {
-        // Note: Full clear not implemented in current memory store
-        return { cleared: true };
-      },
-    );
+    ipcServer.registerHandler('memory_clear', async (payload: any): Promise<any> => {
+      if (payload?.chatId === undefined) {
+        await memoryStore.clearAllMemories();
+      } else {
+        await memoryStore.clearChatMemories(ipcConversation(payload.chatId));
+      }
+      return { cleared: true };
+    });
   }
 
   // ============================================================================

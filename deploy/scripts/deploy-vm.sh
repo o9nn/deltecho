@@ -37,14 +37,18 @@ echo "[1/7] Installing system dependencies..."
 sudo apt-get update -qq
 sudo apt-get install -y -qq \
   build-essential cmake git curl wget \
-  nodejs npm \
   python3 python3-pip \
   jq
 
-# Install pnpm
-if ! command -v pnpm &>/dev/null; then
-  npm install -g pnpm
+# Ubuntu's own Node.js is too old
+if ! node --version 2>/dev/null | grep -qE '^v(2[2-9]|[3-9][0-9])'; then
+  curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
+  sudo apt-get install -y -qq nodejs
 fi
+sudo corepack enable
+
+sudo mkdir -p "$DTE_HOME"
+sudo chown "$(whoami)" "$DTE_HOME"
 
 # ─── 2. Build llama.cpp ───────────────────────────────────────────
 echo "[2/7] Building llama.cpp..."
@@ -88,15 +92,16 @@ fi
 cd "$DTE_DIR"
 git pull origin main
 
-pnpm install
-pnpm build:shared
-pnpm --filter deep-tree-echo-core run build
-pnpm build:dove9
-pnpm build:orchestrator
+pnpm install --frozen-lockfile --filter deep-tree-echo-orchestrator...
+pnpm --filter deep-tree-echo-orchestrator... build
 
 # ─── 5. Create State Directories ──────────────────────────────────
 echo "[5/7] Creating state directories..."
-mkdir -p "${DTE_HOME}/state"/{identity,reservoir,memory,deltachat,logs}
+mkdir -p "${DTE_HOME}/state"
+if [ ! -f "${DTE_HOME}/orchestrator.env" ]; then
+  # Holds the mail password, so keep it private
+  install -m 600 .env.example "${DTE_HOME}/orchestrator.env"
+fi
 
 # ─── 6. Install Systemd Services ──────────────────────────────────
 echo "[6/7] Installing systemd services..."
@@ -151,13 +156,10 @@ RestartSec=10
 Environment=NODE_ENV=production
 Environment=LUCY_BASE_URL=http://127.0.0.1:8081
 Environment=LUCY_MODEL_NAME=lucy_128k-Q4_K_M
-Environment=IDENTITY_STATE_DIR=${DTE_HOME}/state/identity
-Environment=RESERVOIR_STATE_DIR=${DTE_HOME}/state/reservoir
-Environment=MEMORY_STATE_DIR=${DTE_HOME}/state/memory
-Environment=ENABLE_AUTONOMY_PIPELINE=true
-Environment=ENABLE_ECHOBEATS=true
-Environment=ENABLE_PROACTIVE_PERCEPTION=true
-Environment=LOG_LEVEL=info
+Environment=OLLAMA_BASE_URL=http://127.0.0.1:8081
+Environment=OLLAMA_MODEL=lucy_128k-Q4_K_M
+Environment=DEEP_TREE_ECHO_STATE_DIR=${DTE_HOME}/state
+EnvironmentFile=-${DTE_HOME}/orchestrator.env
 
 [Install]
 WantedBy=multi-user.target
@@ -178,6 +180,8 @@ echo "║  Orchestrator:   http://127.0.0.1:3000                  ║"
 echo "║  State Dir:      ${DTE_HOME}/state/                     ║"
 echo "║  Models Dir:     ${MODELS_DIR}/                         ║"
 echo "╠══════════════════════════════════════════════════════════╣"
+echo "║  Set DELTACHAT_EMAIL and DELTACHAT_PASSWORD in           ║"
+echo "║    ${DTE_HOME}/orchestrator.env                         ║"
 echo "║  Commands:                                              ║"
 echo "║    sudo systemctl start dte-lucy                        ║"
 echo "║    sudo systemctl start dte-orchestrator                ║"

@@ -121,7 +121,7 @@ const DEFAULT_PROVIDERS: ProviderConfig[] = [
   {
     provider: 'anthropic',
     baseUrl: 'https://api.anthropic.com/v1',
-    model: 'claude-3-opus-20240229',
+    model: 'claude-opus-5-6',
     maxTokens: 4096,
     temperature: 0.7,
     enabled: true,
@@ -132,7 +132,7 @@ const DEFAULT_PROVIDERS: ProviderConfig[] = [
   {
     provider: 'openrouter',
     baseUrl: 'https://openrouter.ai/api/v1',
-    model: 'anthropic/claude-3.5-sonnet',
+    model: 'openrouter/auto',
     maxTokens: 4096,
     temperature: 0.7,
     enabled: true,
@@ -162,6 +162,7 @@ export class APIGateway extends EventEmitter {
   private running: boolean = false;
   private healthCheckInterval?: ReturnType<typeof setInterval>;
   private rateLimitResetInterval?: ReturnType<typeof setInterval>;
+  private cacheCleanupInterval?: ReturnType<typeof setInterval>;
   private responseCache: Map<string, { response: APIResponse; timestamp: number }>;
   private readonly CACHE_TTL_MS = 300000; // 5 minutes
 
@@ -269,7 +270,7 @@ export class APIGateway extends EventEmitter {
     }, 60000); // Reset every minute
 
     // Start cache cleanup interval
-    setInterval(() => {
+    this.cacheCleanupInterval = setInterval(() => {
       this.cleanupCache();
     }, 60000);
 
@@ -293,6 +294,9 @@ export class APIGateway extends EventEmitter {
       clearInterval(this.rateLimitResetInterval);
       this.rateLimitResetInterval = undefined;
     }
+
+    clearInterval(this.cacheCleanupInterval);
+    this.cacheCleanupInterval = undefined;
 
     this.emit('gateway_stopped', { type: 'gateway_stopped' });
   }
@@ -603,7 +607,8 @@ export class APIGateway extends EventEmitter {
       },
       body: JSON.stringify({
         model: config.model,
-        max_tokens: request.maxTokens || config.maxTokens,
+        // Thinking counts towards max_tokens, so leave room for it
+        max_tokens: (request.maxTokens || config.maxTokens) + 8192,
         system: request.systemPrompt || 'You are a helpful AI assistant.',
         messages: [{ role: 'user', content: request.prompt }],
       }),
@@ -615,15 +620,22 @@ export class APIGateway extends EventEmitter {
     }
 
     const data = (await response.json()) as {
-      content: Array<{ text: string }>;
+      content: Array<{ type: string; text?: string }>;
+      stop_reason?: string;
       usage: { input_tokens: number; output_tokens: number };
     };
+    if (data.stop_reason === 'refusal') {
+      throw new Error('Anthropic model declined to answer');
+    }
 
     const tokensUsed = (data.usage?.input_tokens || 0) + (data.usage?.output_tokens || 0);
 
     return {
       id: request.id,
-      text: data.content[0]?.text || '',
+      text: data.content
+        .filter((block) => block.type === 'text')
+        .map((block) => block.text)
+        .join(''),
       provider: 'anthropic',
       model: config.model,
       tokensUsed,

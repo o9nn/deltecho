@@ -16,6 +16,12 @@ import { getLogger } from 'deep-tree-echo-core';
 
 const log = getLogger('deep-tree-echo-orchestrator/DoubleMembraneIntegration');
 
+interface MembraneProvider {
+  apiKey: string;
+  model?: string;
+  baseUrl?: string;
+}
+
 /**
  * Double Membrane Integration Configuration
  */
@@ -36,9 +42,9 @@ export interface DoubleMembraneIntegrationConfig {
   externalTimeoutMs?: number;
   /** LLM provider configurations */
   llmProviders?: {
-    openai?: { apiKey: string; model?: string };
-    anthropic?: { apiKey: string; model?: string };
-    openrouter?: { apiKey: string; model?: string };
+    openai?: MembraneProvider;
+    anthropic?: MembraneProvider;
+    openrouter?: MembraneProvider;
   };
   /** Enable verbose logging */
   verbose?: boolean;
@@ -173,7 +179,7 @@ export class DoubleMembraneIntegration extends EventEmitter {
       this.doubleMembrane = new membraneModule.DoubleMembrane({
         instanceName: this.config.instanceName,
         persistencePath: this.config.persistencePath,
-        preferNativeProcessing: this.config.preferNative,
+        preferNativeProcessing: this.prefersNative(),
         maxQueueSize: this.config.maxQueueSize,
         externalTimeoutMs: this.config.externalTimeoutMs,
         enableHybridProcessing: this.config.enableAPIAcceleration,
@@ -181,44 +187,11 @@ export class DoubleMembraneIntegration extends EventEmitter {
       });
 
       // Configure LLM providers if API keys provided
-      if (this.config.llmProviders) {
-        const providers: any[] = [];
-
-        if (this.config.llmProviders.openai?.apiKey) {
-          providers.push({
-            name: 'openai',
-            type: 'openai',
-            apiKey: this.config.llmProviders.openai.apiKey,
-            model: this.config.llmProviders.openai.model || 'gpt-4',
-            endpoint: 'https://api.openai.com/v1/chat/completions',
-          });
-        }
-
-        if (this.config.llmProviders.anthropic?.apiKey) {
-          providers.push({
-            name: 'anthropic',
-            type: 'anthropic',
-            apiKey: this.config.llmProviders.anthropic.apiKey,
-            model: this.config.llmProviders.anthropic.model || 'claude-3-opus-20240229',
-            endpoint: 'https://api.anthropic.com/v1/messages',
-          });
-        }
-
-        if (this.config.llmProviders.openrouter?.apiKey) {
-          providers.push({
-            name: 'openrouter',
-            type: 'openai',
-            apiKey: this.config.llmProviders.openrouter.apiKey,
-            model: this.config.llmProviders.openrouter.model || 'anthropic/claude-3.5-sonnet:beta',
-            endpoint: 'https://openrouter.ai/api/v1/chat/completions',
-          });
-        }
-
-        // Add providers to the double membrane
-        for (const provider of providers) {
-          await this.doubleMembrane.addProvider(provider);
-          log.info(`Configured LLM provider: ${provider.name} (${provider.model})`);
-        }
+      const gateway = this.doubleMembrane.getCoordinator().getOuterMembrane();
+      for (const [provider, config] of Object.entries(this.config.llmProviders ?? {})) {
+        if (!config?.apiKey) continue;
+        gateway.updateProviderConfig(provider, { enabled: true, ...config });
+        log.info(`Configured LLM provider: ${provider}`);
       }
 
       // Set up event forwarding
@@ -317,6 +290,14 @@ export class DoubleMembraneIntegration extends EventEmitter {
   }
 
   /**
+   * The native engine only knows set phrases, so ask a model when there is one
+   */
+  private prefersNative(): boolean {
+    const hasProvider = Object.values(this.config.llmProviders ?? {}).some((p) => p?.apiKey);
+    return this.config.preferNative && !hasProvider;
+  }
+
+  /**
    * Use chat interface for conversational processing
    */
   async chat(
@@ -327,8 +308,12 @@ export class DoubleMembraneIntegration extends EventEmitter {
       throw new Error('Double membrane integration not running');
     }
 
-    const response = await this.doubleMembrane.chat(message, conversationHistory);
-    return response;
+    return this.doubleMembrane.chat(message, {
+      context: (conversationHistory ?? [])
+        .map(({ role, content }) => `${role}: ${content}`)
+        .join('\n'),
+      preferNative: this.prefersNative(),
+    });
   }
 
   /**

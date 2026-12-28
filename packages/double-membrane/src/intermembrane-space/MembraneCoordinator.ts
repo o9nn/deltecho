@@ -410,7 +410,7 @@ export class MembraneCoordinator extends EventEmitter {
 
     const apiRequest: APIRequest = {
       id: request.id,
-      prompt: request.prompt,
+      prompt: withContext(request.prompt, request.context),
       systemPrompt: request.systemPrompt,
       allowFallback: true,
     };
@@ -466,7 +466,7 @@ export class MembraneCoordinator extends EventEmitter {
 
     const apiRequest: APIRequest = {
       id: `${request.id}_external`,
-      prompt: enhancedPrompt,
+      prompt: withContext(enhancedPrompt, request.context),
       systemPrompt: request.systemPrompt,
       allowFallback: true,
     };
@@ -544,3 +544,11 @@ export class MembraneCoordinator extends EventEmitter {
 }
 
 export default MembraneCoordinator;
+
+/**
+ * Put the context into the prompt itself. The gateway caches replies by prompt,
+ * so this also keeps one conversation's reply from being served to another.
+ */
+function withContext(prompt: string, context?: string): string {
+  return context ? `Earlier in this conversation:\n${context}\n\n${prompt}` : prompt;
+}

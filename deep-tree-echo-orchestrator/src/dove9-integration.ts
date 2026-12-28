@@ -17,8 +17,9 @@ import {
   LLMService,
   RAGMemoryStore,
   PersonaCore,
-  InMemoryStorage,
 } from 'deep-tree-echo-core';
+import { createCognitiveServices, type CognitiveServices } from './cognitive-services.js';
+import { emailConversation } from './conversation-id.js';
 import { EmailMessage } from './dovecot-interface/milter-server.js';
 import { EventEmitter } from 'events';
 
@@ -117,12 +118,16 @@ class MemoryStoreAdapter {
     });
   }
 
-  retrieveRecentMemories(count: number): string[] {
-    return this.memoryStore.retrieveRecentMemories(count);
+  retrieveRecentMemories(count: number, chatId?: number): string[] {
+    return this.memoryStore.retrieveRecentMemories(count, chatId);
   }
 
-  async retrieveRelevantMemories(query: string, count: number): Promise<string[]> {
-    return this.memoryStore.retrieveRecentMemories(count);
+  async retrieveRelevantMemories(
+    query: string,
+    count: number,
+    chatId?: number
+  ): Promise<string[]> {
+    return this.memoryStore.searchMemories(query, count, chatId).map((memory) => memory.text);
   }
 }
 
@@ -299,14 +304,17 @@ class Dove9SystemImpl extends EventEmitter {
     try {
       // Store in memory
       await this.memoryAdapter.storeMemory({
-        chatId: 0,
+        chatId: emailConversation(message.from),
         messageId: Date.now(),
         sender: 'user',
         text: `${message.subject}: ${message.body}`,
       });
 
       // Get context
-      const context = this.memoryAdapter.retrieveRecentMemories(10);
+      const context = this.memoryAdapter.retrieveRecentMemories(
+        10,
+        emailConversation(message.from)
+      );
 
       // Generate response using triadic cognition
       const result = await this.llmAdapter.generateParallelResponse(
@@ -374,7 +382,6 @@ class Dove9SystemImpl extends EventEmitter {
 export class Dove9Integration {
   private config: Dove9IntegrationConfig;
   private dove9: Dove9SystemImpl | null = null;
-  private storage = new InMemoryStorage();
   private llmService: LLMService;
   private memoryStore: RAGMemoryStore;
   private personaCore: PersonaCore;
@@ -384,14 +391,16 @@ export class Dove9Integration {
   private responseHandlers: ((response: Dove9Response) => void)[] = [];
   private metricsHandlers: ((metrics: KernelMetrics) => void)[] = [];
 
-  constructor(config: Partial<Dove9IntegrationConfig> = {}) {
+  constructor(
+    config: Partial<Dove9IntegrationConfig> = {},
+    services: CognitiveServices = createCognitiveServices()
+  ) {
     this.config = { ...DEFAULT_CONFIG, ...config };
 
     // Initialize cognitive services
-    this.memoryStore = new RAGMemoryStore(this.storage);
-    this.memoryStore.setEnabled(true);
-    this.personaCore = new PersonaCore(this.storage);
-    this.llmService = new LLMService();
+    this.memoryStore = services.memoryStore;
+    this.personaCore = services.personaCore;
+    this.llmService = services.llmService;
   }
 
   /**
