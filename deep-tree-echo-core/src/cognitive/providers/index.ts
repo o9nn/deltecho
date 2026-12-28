@@ -8,12 +8,12 @@
 // Export base types and utilities
 export {
   LLMProvider,
-  ChatMessage,
-  MessageRole,
-  CompletionConfig,
-  CompletionResponse,
-  StreamChunk,
-  ProviderHealth,
+  type ChatMessage,
+  type MessageRole,
+  type CompletionConfig,
+  type CompletionResponse,
+  type StreamChunk,
+  type ProviderHealth,
   registerProvider,
   createProvider,
   getRegisteredProviders,

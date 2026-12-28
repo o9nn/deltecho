@@ -31,29 +31,43 @@ The orchestrator acts as a central coordinator that:
 
 ## Usage
 
-### Running as a Daemon
+From the root of the repository:
 
 ```bash
-npm run build
-npm start
+pnpm install && pnpm build
+cp .env.example .env
+pnpm start:orchestrator
 ```
 
-### Development Mode
+Everything is configured with environment variables, which [.env.example](../.env.example) explains. The daemon reads `.env` from the folder it is started in. It needs
+
+- a language model: a key for OpenAI, Claude or OpenRouter, or a local server such as Ollama
+- a Delta Chat account: the address and password of a mailbox, or a chatmail setup code
+
+The daemon runs `deltachat-rpc-server` itself, so nothing else has to be installed. Accounts, memories and identity are kept in `~/.deep-tree-echo`.
+
+In Docker, `docker compose up --build` in the root of the repository does the same, with the state in a volume.
+
+### What it listens on
+
+| What                                     | Where                                         |
+| ---------------------------------------- | --------------------------------------------- |
+| Desktop apps                             | a socket, `IPC_SOCKET_PATH` or `IPC_TCP_PORT` |
+| Webhooks, `/health`                      | `WEBHOOK_PORT`, 3000 by default               |
+| Mail from Dovecot (milter), if available | `DEEP_TREE_ECHO_MILTER_SOCKET`                |
+
+### What it may do
+
+By default the bot only talks. `DEEP_TREE_ECHO_ENABLE_TOOLS=true` lets its planner run commands, use files and make requests. People who write to the bot influence its plans, so only turn this on where you would let them do that themselves.
+
+It also thinks when nobody wrote to it. `DEEP_TREE_ECHO_THINKING_INTERVAL_MS` limits how often that costs a call to the language model.
+
+## Tests
 
 ```bash
-npm run dev
+pnpm --filter deep-tree-echo-orchestrator test
+sudo pnpm test:live-mail    # the daemon on a real mail server, see tests/live-mail
 ```
-
-## Status
-
-This is Phase 2 of the Deep Tree Echo architecture implementation. The orchestrator provides:
-
-- ✅ Core structure and daemon entry point
-- ✅ Service coordination framework
-- ⏳ DeltaChat JSON-RPC integration (stub)
-- ⏳ IPC server implementation (stub)
-- ⏳ Task scheduler implementation (stub)
-- ⏳ Webhook server implementation (stub)
 
 ## License
 

@@ -1,312 +1,137 @@
 # LLM Service API Reference
 
-This document provides a comprehensive API reference for the Deltecho LLM services.
+How the packages of this repository talk to language models. The `examples/` directory has programs that use it.
 
-## Table of Contents
-
-1. [UnifiedLLMService](#unifiedllmservice)
-2. [LLMProviderRegistry](#llmproviderregistry)
-3. [OpenAIProvider](#openaiprovider)
-4. [AnthropicProvider](#anthropicprovider)
-5. [LLMIntegration](#llmintegration)
-6. [Types and Interfaces](#types-and-interfaces)
+- [UnifiedLLMService](#unifiedllmservice)
+- [Cognitive functions](#cognitive-functions)
+- [Models](#models)
+- [LLMIntegration](#llmintegration)
+- [Errors](#errors)
 
 ---
 
 ## UnifiedLLMService
 
-The main service class for cognitive AI processing with triadic architecture support.
-
-### Import
+Asks a language model in the voice of one cognitive function, or of several at once. Each function can have a provider and a model of its own; functions without one use that of `GENERAL`.
 
 ```typescript
-import { UnifiedLLMService, CognitiveFunction } from 'deep-tree-echo-core';
-```
+import { UnifiedLLMService, CognitiveFunctionType } from 'deep-tree-echo-core';
 
-### Constructor
+const service = new UnifiedLLMService();
+service.configure(CognitiveFunctionType.GENERAL, {
+  provider: 'anthropic',
+  apiKey: process.env.ANTHROPIC_API_KEY!,
+  model: 'claude-opus-5-6',
+});
 
-```typescript
-new UnifiedLLMService(config: UnifiedLLMServiceConfig)
-```
-
-**Parameters:**
-
-| Parameter                | Type                  | Description                                     |
-| ------------------------ | --------------------- | ----------------------------------------------- |
-| `config.defaultProvider` | `string`              | Default provider name ('openai' or 'anthropic') |
-| `config.registry`        | `LLMProviderRegistry` | Provider registry instance                      |
-
-### Methods
-
-#### initialize()
-
-Initialize the service and verify provider connectivity.
-
-```typescript
-async initialize(): Promise<void>
-```
-
-**Example:**
-
-```typescript
-const service = new UnifiedLLMService({ defaultProvider: 'openai', registry });
-await service.initialize();
-```
-
-#### process()
-
-Process input through a specific cognitive function.
-
-```typescript
-async process(
-  input: string,
-  cognitiveFunction: CognitiveFunction,
-  options?: ProcessOptions
-): Promise<LLMResponse>
-```
-
-**Parameters:**
-
-| Parameter             | Type                | Description                          |
-| --------------------- | ------------------- | ------------------------------------ |
-| `input`               | `string`            | The input text to process            |
-| `cognitiveFunction`   | `CognitiveFunction` | The cognitive function to use        |
-| `options.provider`    | `string`            | Optional: Override default provider  |
-| `options.temperature` | `number`            | Optional: Override temperature (0-1) |
-| `options.maxTokens`   | `number`            | Optional: Override max tokens        |
-
-**Returns:** `Promise<LLMResponse>`
-
-**Example:**
-
-```typescript
-const response = await service.process(
-  'Analyze the market trends',
-  CognitiveFunction.COGNITIVE_CORE
+const { content } = await service.generate(
+  CognitiveFunctionType.COGNITIVE_CORE,
+  'What are the pros and cons of remote work?'
 );
-console.log(response.content);
 ```
 
-#### processTriadic()
+There is nothing to initialize or shut down.
 
-Process input through all three cognitive cores in parallel.
-
-```typescript
-async processTriadic(input: string): Promise<TriadicResponse>
-```
-
-**Parameters:**
-
-| Parameter | Type     | Description               |
-| --------- | -------- | ------------------------- |
-| `input`   | `string` | The input text to process |
-
-**Returns:** `Promise<TriadicResponse>`
-
-**Example:**
+### configure()
 
 ```typescript
-const result = await service.processTriadic('Should we expand internationally?');
-console.log(result.cognitive); // Logical analysis
-console.log(result.affective); // Emotional considerations
-console.log(result.relevance); // Integration
-console.log(result.synthesis); // Unified response
-```
+configure(func: CognitiveFunctionType, config: CognitiveFunctionConfig): void
 
-#### processStream()
-
-Process input with streaming response.
-
-```typescript
-async processStream(
-  input: string,
-  cognitiveFunction: CognitiveFunction
-): AsyncGenerator<StreamChunk>
-```
-
-**Example:**
-
-```typescript
-const stream = await service.processStream(
-  'Explain quantum computing',
-  CognitiveFunction.COGNITIVE_CORE
-);
-
-for await (const chunk of stream) {
-  process.stdout.write(chunk.content);
+interface CognitiveFunctionConfig {
+  provider: string; // 'openai', 'openai-compatible', 'anthropic' or 'claude'
+  apiKey: string;
+  baseUrl?: string; // e.g. 'http://localhost:11434/v1'
+  model: string;
+  temperature?: number; // default 0.7; not sent to Claude, which accepts none
+  maxTokens?: number; // length of the answer, default 1000
+  systemPrompt?: string; // replaces the built-in one of this function
 }
 ```
 
-#### getProviderHealth()
+Throws when the provider is unknown.
 
-Check the health status of all configured providers.
-
-```typescript
-async getProviderHealth(): Promise<Record<string, ProviderHealth>>
-```
-
-**Returns:** Object with provider names as keys and health status as values.
-
-**Example:**
+### generate()
 
 ```typescript
-const health = await service.getProviderHealth();
-// { openai: { available: true, latency: 245 }, anthropic: { available: true, latency: 312 } }
+generate(
+  func: CognitiveFunctionType,
+  userMessage: string,
+  context?: ChatMessage[] // earlier messages: { role, content }
+): Promise<CompletionResponse>
+
+interface CompletionResponse {
+  content: string;
+  finishReason: 'stop' | 'length' | 'content_filter' | 'error';
+  usage: { promptTokens: number; completionTokens: number; totalTokens: number };
+  model: string;
+  provider: string;
+}
 ```
 
-#### shutdown()
+### generateStream()
 
-Gracefully shutdown the service.
+Like `generate()`, and calls `onChunk` with each piece of the answer as it arrives.
 
 ```typescript
-async shutdown(): Promise<void>
+generateStream(
+  func: CognitiveFunctionType,
+  userMessage: string,
+  onChunk: (chunk: { content: string; isComplete: boolean }) => void,
+  context?: ChatMessage[]
+): Promise<CompletionResponse>
 ```
+
+### generateParallel()
+
+Asks several functions at the same time, by default the three cores of the triadic architecture.
+
+```typescript
+generateParallel(
+  userMessage: string,
+  functions?: CognitiveFunctionType[],
+  context?: ChatMessage[]
+): Promise<ParallelCognitiveResult>
+```
+
+`responses` maps each function that answered to its response. Functions that are not configured, or that failed, are missing from it. `integratedResponse` is the answer of the Relevance Core when there is one.
+
+This method only asks functions that were configured themselves. If none of them was, `GENERAL` answers alone.
+
+### getHealthStatus()
+
+```typescript
+getHealthStatus(): Promise<
+  Map<CognitiveFunctionType, { provider: string; isHealthy: boolean; latencyMs: number }>
+>
+```
+
+### Others
+
+- `isConfigured(func)`: whether the function has a provider and a key
+- `getConfiguredFunctions()`: the functions for which that is true
+- `getAvailableProviders()`: the names that `configure()` accepts
+- `evaluateContent(text)`: how sensitive a text is
 
 ---
 
-## LLMProviderRegistry
+## Cognitive functions
 
-Registry for managing LLM providers.
-
-### Import
-
-```typescript
-import { LLMProviderRegistry } from 'deep-tree-echo-core';
-```
-
-### Methods
-
-#### getInstance()
-
-Get the singleton instance.
-
-```typescript
-static getInstance(): LLMProviderRegistry
-```
-
-#### register()
-
-Register a new provider.
-
-```typescript
-register(provider: LLMProvider): void
-```
-
-**Example:**
-
-```typescript
-const registry = LLMProviderRegistry.getInstance();
-registry.register(new OpenAIProvider({ apiKey: 'sk-...' }));
-```
-
-#### get()
-
-Get a registered provider by name.
-
-```typescript
-get(name: string): LLMProvider | undefined
-```
-
-#### list()
-
-List all registered provider names.
-
-```typescript
-list(): string[]
-```
+| `CognitiveFunctionType` | Purpose                       |
+| ----------------------- | ----------------------------- |
+| `COGNITIVE_CORE`        | Logical reasoning, planning   |
+| `AFFECTIVE_CORE`        | Emotional understanding       |
+| `RELEVANCE_CORE`        | Integration and salience      |
+| `SEMANTIC_MEMORY`       | Factual knowledge             |
+| `EPISODIC_MEMORY`       | Past experiences              |
+| `PROCEDURAL_MEMORY`     | How to do things              |
+| `CONTENT_EVALUATION`    | Sensitivity of content        |
+| `GENERAL`               | Everything else, the fallback |
 
 ---
 
-## OpenAIProvider
+## Models
 
-Provider implementation for OpenAI API.
-
-### Import
-
-```typescript
-import { OpenAIProvider } from 'deep-tree-echo-core';
-```
-
-### Constructor
-
-```typescript
-new OpenAIProvider(config: OpenAIProviderConfig)
-```
-
-**Parameters:**
-
-| Parameter     | Type     | Default                       | Description                |
-| ------------- | -------- | ----------------------------- | -------------------------- |
-| `apiKey`      | `string` | Required                      | OpenAI API key             |
-| `model`       | `string` | `'gpt-4-turbo-preview'`       | Model to use               |
-| `temperature` | `number` | `0.7`                         | Sampling temperature       |
-| `maxTokens`   | `number` | `2000`                        | Maximum tokens in response |
-| `baseUrl`     | `string` | `'https://api.openai.com/v1'` | API base URL               |
-
-**Example:**
-
-```typescript
-const provider = new OpenAIProvider({
-  apiKey: process.env.OPENAI_API_KEY,
-  model: 'gpt-4-turbo-preview',
-  temperature: 0.7,
-});
-```
-
-### Supported Models
-
-| Model                 | Description                      |
-| --------------------- | -------------------------------- |
-| `gpt-4-turbo-preview` | Latest GPT-4 Turbo (recommended) |
-| `gpt-4`               | GPT-4 base model                 |
-| `gpt-4-32k`           | GPT-4 with 32k context           |
-| `gpt-3.5-turbo`       | Fast and cost-effective          |
-| `gpt-3.5-turbo-16k`   | GPT-3.5 with 16k context         |
-
----
-
-## AnthropicProvider
-
-Provider implementation for Anthropic Claude API.
-
-### Import
-
-```typescript
-import { AnthropicProvider } from 'deep-tree-echo-core';
-```
-
-### Constructor
-
-```typescript
-new AnthropicProvider(config: AnthropicProviderConfig)
-```
-
-**Parameters:**
-
-| Parameter   | Type     | Default             | Description                                                        |
-| ----------- | -------- | ------------------- | ------------------------------------------------------------------ |
-| `apiKey`    | `string` | Required            | Anthropic API key                                                  |
-| `model`     | `string` | `'claude-opus-5-6'` | Model to use                                                       |
-| `maxTokens` | `number` | `2000`              | Length of the answer. Room for the model to think is added on top. |
-
-Current Claude models accept no sampling parameters, so `temperature` is not sent.
-
-**Example:**
-
-```typescript
-const provider = new AnthropicProvider({
-  apiKey: process.env.ANTHROPIC_API_KEY,
-  model: 'claude-opus-5-6',
-});
-```
-
-### Supported Models
-
-| Model               | Description            |
-| ------------------- | ---------------------- |
-| `claude-opus-5-6`   | Default                |
-| `claude-sonnet-5-6` | Half the price of Opus |
-| `claude-haiku-5-5`  | Fastest and cheapest   |
+Claude: `claude-opus-5-6` (the default elsewhere in this repository), `claude-sonnet-5-6` (half the price) and `claude-haiku-5-5` (fastest and cheapest). For OpenAI and compatible servers, any chat model.
 
 ---
 
@@ -376,115 +201,15 @@ async generateTriadic(prompt: string): Promise<TriadicResponse>
 
 ---
 
-## Types and Interfaces
+## Errors
 
-### CognitiveFunction
+The methods reject when the service answers with an error; the message contains the HTTP status.
 
-Enum for cognitive function types.
+| Status | Meaning                | What to do                  |
+| ------ | ---------------------- | --------------------------- |
+| 401    | The key is not valid   | Check the API key           |
+| 404    | No such model          | Check the name of the model |
+| 429    | Too many requests      | Wait and try again          |
+| 5xx    | Trouble at the service | Try again later             |
 
-```typescript
-enum CognitiveFunction {
-  COGNITIVE_CORE = 'cognitive_core',
-  AFFECTIVE_CORE = 'affective_core',
-  RELEVANCE_CORE = 'relevance_core',
-}
-```
-
-### LLMResponse
-
-Response from LLM provider.
-
-```typescript
-interface LLMResponse {
-  content: string;
-  provider: string;
-  model: string;
-  usage?: {
-    promptTokens: number;
-    completionTokens: number;
-    totalTokens: number;
-  };
-  finishReason?: string;
-}
-```
-
-### TriadicResponse
-
-Response from triadic processing.
-
-```typescript
-interface TriadicResponse {
-  cognitive: string;
-  affective: string;
-  relevance: string;
-  synthesis: string;
-  processingTimeMs: number;
-}
-```
-
-### StreamChunk
-
-Chunk from streaming response.
-
-```typescript
-interface StreamChunk {
-  content: string;
-  done: boolean;
-}
-```
-
-### ProviderHealth
-
-Provider health status.
-
-```typescript
-interface ProviderHealth {
-  available: boolean;
-  latency?: number;
-  error?: string;
-}
-```
-
----
-
-## Error Handling
-
-All async methods may throw errors. Wrap calls in try-catch:
-
-```typescript
-try {
-  const response = await service.process(input, CognitiveFunction.COGNITIVE_CORE);
-  console.log(response.content);
-} catch (error) {
-  if (error.message.includes('401')) {
-    console.error('Invalid API key');
-  } else if (error.message.includes('429')) {
-    console.error('Rate limited, please wait');
-  } else {
-    console.error('Error:', error.message);
-  }
-}
-```
-
-### Common Error Codes
-
-| Code      | Description   | Solution         |
-| --------- | ------------- | ---------------- |
-| 401       | Unauthorized  | Check API key    |
-| 429       | Rate limited  | Wait and retry   |
-| 500       | Server error  | Retry later      |
-| ENOTFOUND | Network error | Check connection |
-
----
-
-## Best Practices
-
-1. **Initialize once:** Create the service once and reuse it
-2. **Handle errors:** Always wrap API calls in try-catch
-3. **Use appropriate cores:** Match cognitive function to task type
-4. **Monitor usage:** Track token usage for cost management
-5. **Shutdown gracefully:** Call `shutdown()` when done
-
----
-
-_For more examples, see the `examples/` directory._
+When Claude declines to answer, they reject with a `ModelRefusalError`.

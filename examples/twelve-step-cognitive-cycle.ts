@@ -18,16 +18,10 @@
  * - Set OPENAI_API_KEY or ANTHROPIC_API_KEY environment variable
  *
  * Usage:
- * - npx ts-node examples/twelve-step-cognitive-cycle.ts
+ * - npx tsx examples/twelve-step-cognitive-cycle.ts
  */
 
-import {
-  UnifiedLLMService,
-  CognitiveFunction,
-  LLMProviderRegistry,
-  OpenAIProvider,
-  AnthropicProvider,
-} from '../deep-tree-echo-core/src/cognitive/providers/index.js';
+import { CognitiveFunction, createService, type UnifiedLLMService } from './service.js';
 
 // Step definitions for the 12-step cognitive cycle
 enum CycleStep {
@@ -155,12 +149,12 @@ class TwelveStepCognitiveEngine {
       const streamIcon = ['', '🔵', '🟢', '🟡'][stream];
 
       console.log(`\n${streamIcon} Step ${step}/12: ${stepName} [${mode}]`);
-      console.log(`   Stream: ${stream} | Function: ${CognitiveFunction[cogFunction]}`);
+      console.log(`   Stream: ${stream} | Function: ${cogFunction}`);
 
       const prompt = promptFn(this.currentContext);
 
       try {
-        const response = await this.llmService.process(prompt, cogFunction);
+        const response = await this.llmService.generate(cogFunction, prompt);
 
         const state: CycleState = {
           step: cycleStep,
@@ -215,46 +209,7 @@ async function main() {
   console.log('Triads: {1,5,9}, {2,6,10}, {3,7,11}, {4,8,12}');
   console.log('='.repeat(70));
 
-  // Check for API keys
-  const openaiKey = process.env.OPENAI_API_KEY;
-  const anthropicKey = process.env.ANTHROPIC_API_KEY;
-
-  if (!openaiKey && !anthropicKey) {
-    console.error('\n❌ Error: No API keys found!');
-    console.error('Please set OPENAI_API_KEY or ANTHROPIC_API_KEY environment variable.');
-    process.exit(1);
-  }
-
-  // Initialize providers
-  const registry = LLMProviderRegistry.getInstance();
-
-  if (openaiKey) {
-    registry.register(
-      new OpenAIProvider({
-        apiKey: openaiKey,
-        model: 'gpt-3.5-turbo', // Using faster model for 12 calls
-      })
-    );
-  }
-
-  if (anthropicKey) {
-    registry.register(
-      new AnthropicProvider({
-        apiKey: anthropicKey,
-        model: 'claude-haiku-5-5', // Using faster model for 12 calls
-      })
-    );
-  }
-
-  const defaultProvider = openaiKey ? 'openai' : 'anthropic';
-
-  // Initialize service
-  const llmService = new UnifiedLLMService({
-    defaultProvider,
-    registry,
-  });
-
-  await llmService.initialize();
+  const llmService = createService({ cheap: true });
 
   // Create the cognitive engine
   const engine = new TwelveStepCognitiveEngine(llmService);
@@ -312,9 +267,10 @@ How should the company respond?
     console.log(finalState.output);
   }
 
-  // Cleanup
-  await llmService.shutdown();
   console.log('\n✅ 12-Step Cognitive Cycle Example Complete!');
 }
 
-main().catch(console.error);
+main().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});

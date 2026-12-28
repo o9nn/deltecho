@@ -14,16 +14,10 @@
  * - Set OPENAI_API_KEY or ANTHROPIC_API_KEY environment variable
  *
  * Usage:
- * - npx ts-node examples/triadic-cognitive-loop.ts
+ * - npx tsx examples/triadic-cognitive-loop.ts
  */
 
-import {
-  UnifiedLLMService,
-  CognitiveFunction,
-  LLMProviderRegistry,
-  OpenAIProvider,
-  AnthropicProvider,
-} from '../deep-tree-echo-core/src/cognitive/providers/index.js';
+import { CognitiveFunction, createService, type UnifiedLLMService } from './service.js';
 
 interface TriadicResponse {
   cognitive: string;
@@ -41,12 +35,16 @@ async function processTriadic(
 
   console.log('\n🔄 Processing through triadic cognitive architecture...\n');
 
-  // Process all three cores in parallel (simulating 120° phase separation)
-  const [cognitiveResult, affectiveResult, relevanceResult] = await Promise.all([
-    llmService.process(prompt, CognitiveFunction.COGNITIVE_CORE),
-    llmService.process(prompt, CognitiveFunction.AFFECTIVE_CORE),
-    llmService.process(prompt, CognitiveFunction.RELEVANCE_CORE),
-  ]);
+  // All three cores work at the same time, each with its own view
+  const { responses } = await llmService.generateParallel(prompt);
+  const perspective = (core: CognitiveFunction) => {
+    const response = responses.get(core);
+    if (!response) throw new Error(`The ${core} did not answer`);
+    return response;
+  };
+  const cognitiveResult = perspective(CognitiveFunction.COGNITIVE_CORE);
+  const affectiveResult = perspective(CognitiveFunction.AFFECTIVE_CORE);
+  const relevanceResult = perspective(CognitiveFunction.RELEVANCE_CORE);
 
   // Synthesize the three perspectives
   const synthesisPrompt = `
@@ -65,9 +63,9 @@ ${relevanceResult.content}
 Provide a balanced synthesis that integrates all three perspectives into actionable insights.
 `;
 
-  const synthesisResult = await llmService.process(
-    synthesisPrompt,
-    CognitiveFunction.RELEVANCE_CORE
+  const synthesisResult = await llmService.generate(
+    CognitiveFunction.RELEVANCE_CORE,
+    synthesisPrompt
   );
 
   const processingTime = Date.now() - startTime;
@@ -85,46 +83,7 @@ async function main() {
   console.log('🧠 Deltecho Triadic Cognitive Loop Example\n');
   console.log('='.repeat(70) + '\n');
 
-  // Check for API keys
-  const openaiKey = process.env.OPENAI_API_KEY;
-  const anthropicKey = process.env.ANTHROPIC_API_KEY;
-
-  if (!openaiKey && !anthropicKey) {
-    console.error('❌ Error: No API keys found!');
-    console.error('Please set OPENAI_API_KEY or ANTHROPIC_API_KEY environment variable.');
-    process.exit(1);
-  }
-
-  // Initialize providers
-  const registry = LLMProviderRegistry.getInstance();
-
-  if (openaiKey) {
-    registry.register(
-      new OpenAIProvider({
-        apiKey: openaiKey,
-        model: 'gpt-4-turbo-preview',
-      })
-    );
-  }
-
-  if (anthropicKey) {
-    registry.register(
-      new AnthropicProvider({
-        apiKey: anthropicKey,
-        model: 'claude-opus-5-6',
-      })
-    );
-  }
-
-  const defaultProvider = openaiKey ? 'openai' : 'anthropic';
-
-  // Initialize service
-  const llmService = new UnifiedLLMService({
-    defaultProvider,
-    registry,
-  });
-
-  await llmService.initialize();
+  const llmService = createService();
   console.log('✅ Triadic Cognitive System initialized\n');
 
   // Example scenario: Strategic decision making
@@ -168,9 +127,10 @@ Should they pivot?
   console.log(`⏱️  Total Processing Time: ${result.processingTime}ms`);
   console.log('─'.repeat(70));
 
-  // Cleanup
-  await llmService.shutdown();
   console.log('\n✅ Triadic cognitive loop complete!');
 }
 
-main().catch(console.error);
+main().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});

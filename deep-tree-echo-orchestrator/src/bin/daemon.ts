@@ -12,6 +12,7 @@
  * Environment variables are documented in .env.example.
  */
 
+import '../load-env.js';
 import { configFromEnv } from '../config-from-env.js';
 import { Orchestrator } from '../orchestrator.js';
 import { getLogger } from 'deep-tree-echo-core';

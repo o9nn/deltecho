@@ -5,7 +5,7 @@
   "description": "Deltecho monorepo - Unified Deep Tree Echo cognitive ecosystem",
   "type": "module",
   "engines": {
-    "node": ">=20",
+    "node": ">=20.12",
     "pnpm": ">=9.6.0"
   },
   "scripts": {
@@ -39,8 +39,8 @@
     "test:e2e:playwright": "pnpm --filter @deltecho/e2e-tests run e2e:cognitive:real && pnpm --filter @deltachat-desktop/e2e-tests run e2e:cognitive:real",
     "test:membrane": "pnpm --filter @deltecho/membrane-transport test",
     "test:glyph": "pnpm --filter @deltecho/gesture-glyph test",
-    "dev:desktop": "pnpm --filter deltecho2 dev",
-    "dev:electron": "pnpm --filter deltecho2 dev:electron",
+    "dev:desktop": "pnpm --filter ./deltecho2 dev",
+    "dev:electron": "pnpm --filter ./deltecho2 dev:electron",
     "dev:nakama": "pnpm --filter dtecho-nakama-airi dev",
     "build:nakama": "pnpm --filter dtecho-nakama-airi build",
     "test:nakama": "pnpm --filter dtecho-nakama-airi test",

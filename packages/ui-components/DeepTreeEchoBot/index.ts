@@ -56,6 +56,12 @@ export {
 };
 
 export type { DeepTreeEchoBotOptions };
+export {
+  LLMIntegration,
+  llmIntegration,
+  type LLMProviderConfig,
+  type TriadicResponse,
+} from './LLMIntegration.js';
 
 // Export the main component as default
 export default DeepTreeEchoBot;

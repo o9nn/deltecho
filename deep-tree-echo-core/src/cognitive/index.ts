@@ -7,6 +7,12 @@ export {
 } from './LLMService.js';
 
 export {
+  UnifiedLLMService,
+  unifiedLLMService,
+  type CognitiveFunctionConfig,
+} from './UnifiedLLMService.js';
+
+export {
   DEFAULT_ANTHROPIC_MODEL,
   ModelRefusalError,
   anthropicHeaders,

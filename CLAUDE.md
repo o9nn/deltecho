@@ -64,7 +64,8 @@ System daemon that coordinates all Deep Tree Echo services:
 **Key Commands**:
 
 ```bash
-pnpm start:orchestrator  # Start the daemon
+pnpm start:orchestrator  # Start the daemon (settings: .env.example)
+pnpm test:live-mail      # Talk to it over a real mail server (needs root)
 ```
 
 ## Unified Packages (`packages/`)
@@ -135,6 +136,7 @@ pnpm build             # Build all packages
 pnpm check             # Type check all packages
 pnpm clean             # Clean all build outputs
 pnpm test              # Run all tests
+pnpm test:live-mail desktop deltecho2 electron # Talk to the bot in a built app
 pnpm dev:desktop       # Start deltecho2 in dev mode
 pnpm start:orchestrator # Start the orchestrator daemon
 ```
@@ -165,6 +167,7 @@ The **triadic cognitive loop** is inspired by hexapod tripod gait locomotion, pr
 
 ## Development Workflow
 
+0. Run `pnpm build` once: type checks and some tests read the compiled packages
 1. Changes to cognitive logic → modify `deep-tree-echo-core` or `packages/cognitive`
 2. Changes to AGI reasoning → modify `packages/reasoning`
 3. Changes to UI components → modify `packages/ui-components`
@@ -179,6 +182,13 @@ The **triadic cognitive loop** is inspired by hexapod tripod gait locomotion, pr
 - Prefer functional React components with hooks
 - Import from unified packages (`@deltecho/*`) when possible
 - Follow existing cognitive architecture patterns
+
+## Things That Have Gone Wrong Before
+
+- Requests to Claude go through `cognitive/providers/anthropic-wire.ts` in core: current models reject sampling parameters and start their replies with `thinking` blocks
+- A new AI provider in a desktop app has to be allowed in three places, see the comment in `packages/frontend/static/main.html`
+- A new desktop setting has to be in `getDefaultState()` (`packages/shared/state.ts`), or the browser edition does not store it
+- Memories and histories are kept per conversation. What one person says must not reach another
 
 ## Key Documentation
 
