@@ -1,7 +1,7 @@
 import { getLogger } from 'deep-tree-echo-core'
 import * as net from 'net'
 import * as fs from 'fs'
-import { EmailMessage, EmailAttachment } from './milter-server.js'
+import { EmailMessage } from './milter-server.js'
 
 const log = getLogger('deep-tree-echo-orchestrator/LMTPServer')
 
@@ -94,7 +94,7 @@ export class LMTPServer {
    */
   public async stop(): Promise<void> {
     return new Promise(resolve => {
-      this.connections.forEach((session, socket) => {
+      this.connections.forEach((_session, socket) => {
         socket.destroy()
       })
       this.connections.clear()

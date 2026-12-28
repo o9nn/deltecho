@@ -230,7 +230,7 @@ export class Orchestrator {
    */
   private async processMessage(
     message: DeltaChatMessage,
-    accountId: number,
+    _accountId: number,
     chatId: number,
     msgId: number
   ): Promise<string | null> {

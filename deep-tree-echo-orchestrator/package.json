@@ -27,7 +27,7 @@
     "deep-tree-echo-core": "file:../deep-tree-echo-core"
   },
   "devDependencies": {
-    "@types/node": "^20.11.0",
+    "@types/node": "^22.0.0",
     "typescript": "^5.4.5"
   }
 }

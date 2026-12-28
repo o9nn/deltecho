@@ -36,7 +36,7 @@ export class TaskScheduler {
   /**
    * Schedule a new task
    */
-  public scheduleTask(cronExpression: string, handler: () => Promise<void>): void {
+  public scheduleTask(cronExpression: string, _handler: () => Promise<void>): void {
     // TODO: Implement task scheduling
     log.info(`Scheduled task with expression: ${cronExpression}`)
   }
