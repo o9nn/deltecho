@@ -57,7 +57,7 @@ beforeEach(() => {
 
 /** Render the bot and return a function that delivers a message to it */
 function start() {
-  render(<DeepTreeEchoBot enabled={true} />)
+  render(<DeepTreeEchoBot />)
   const listener = (onDCEvent as jest.Mock).mock.calls[0][2]
   return (changes: object = {}, chat: object = {}, chatId = 1) => {
     ;(BackendRemote.rpc.getMessage as jest.Mock).mockResolvedValue({
@@ -145,11 +145,10 @@ describe('DeepTreeEchoBot', () => {
   })
 
   it('does not listen when disabled', () => {
-    render(<DeepTreeEchoBot enabled={false} />)
     ;(useSettingsStore as jest.Mock).mockReturnValue([
       { desktopSettings: { ...settings, deepTreeEchoBotEnabled: false } },
     ])
-    render(<DeepTreeEchoBot enabled={true} />)
+    render(<DeepTreeEchoBot />)
     expect(onDCEvent).not.toHaveBeenCalled()
   })
 })

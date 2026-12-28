@@ -91,7 +91,7 @@ export DEFAULT_PROVIDER="openai"  # or "anthropic"
 
 # Optional: Specify models
 export OPENAI_MODEL="gpt-4-turbo-preview"
-export ANTHROPIC_MODEL="claude-3-sonnet-20240229"
+export ANTHROPIC_MODEL="claude-opus-5-6"
 ```
 
 ### Persistent Configuration

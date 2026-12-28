@@ -1,6 +1,14 @@
 import { DesktopSettingsType } from './shared-types.js'
 
-export function getDefaultState(): DesktopSettingsType {
+/**
+ * Every setting, the optional ones included: the browser version only stores
+ * settings that are named here.
+ */
+type AllSettings = {
+  [Key in keyof Required<DesktopSettingsType>]: DesktopSettingsType[Key]
+}
+
+export function getDefaultState(): AllSettings {
   /**
    * Persisted state. Must be JSON.
    */
@@ -41,5 +49,16 @@ export function getDefaultState(): DesktopSettingsType {
     deepTreeEchoBotVisionEnabled: false,
     deepTreeEchoBotWebAutomationEnabled: false,
     deepTreeEchoBotEmbodimentEnabled: false,
+    deepTreeEchoBotApiKey: undefined,
+    deepTreeEchoBotApiEndpoint: undefined,
+    deepTreeEchoBotModel: undefined,
+    deepTreeEchoBotPersonality: undefined,
+    deepTreeEchoBotUseParallelProcessing: undefined,
+    deepTreeEchoBotPersonaState: undefined,
+    deepTreeEchoBotMemories: undefined,
+    deepTreeEchoBotReflections: undefined,
+    deepTreeEchoBotCognitiveKeys: undefined,
+    aiConnectors: undefined,
+    aiMemories: undefined,
   }
 }

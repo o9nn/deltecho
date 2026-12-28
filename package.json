@@ -9,7 +9,9 @@
     "pnpm": ">=9.6.0"
   },
   "scripts": {
-    "build": "pnpm -r build",
+    "build": "pnpm build:packages && pnpm build:desktop",
+    "build:packages": "pnpm -r --filter \"!./delta-echo-desk/packages/*\" --filter \"!./deltecho2/packages/{frontend,target-*}\" build",
+    "build:desktop": "pnpm -r --workspace-concurrency=1 --filter \"./{deltecho2,delta-echo-desk}/packages/target-*\" build",
     "build:all": "pnpm build:shared && pnpm build:core && pnpm build:dove9 && pnpm build:eventa && pnpm build:cognitive && pnpm build:reasoning && pnpm build:orchestrator && pnpm build:ui",
     "lint": "eslint . --ext .ts --max-warnings 0",
     "lint:fix": "eslint . --ext .ts --fix",

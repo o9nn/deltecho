@@ -2,6 +2,7 @@
  * Integration utilities for connecting cognitive subsystems
  */
 
+import { LLMService } from 'deep-tree-echo-core/dist/cognitive/LLMService.js';
 import type {
   UnifiedMessage,
   UnifiedCognitiveState,
@@ -47,7 +48,7 @@ export class CognitiveOrchestrator {
   private config: DeepTreeEchoBotConfig;
   private state: UnifiedCognitiveState | null = null;
   private eventListeners: Map<string, Array<(event: UnifiedCognitiveEvent) => void>> = new Map();
-  private conversationHistory: Array<{ role: string; content: string }> = [];
+  private conversationHistory: Array<{ role: UnifiedMessage['role']; content: string }> = [];
   private llmConfig: LLMProviderConfig | null = null;
 
   // Sys6 integration
@@ -452,34 +453,12 @@ export class CognitiveOrchestrator {
       throw new Error('LLM not configured');
     }
 
-    const systemPrompt = this.buildSystemPrompt();
-    const messages = [
-      { role: 'system', content: systemPrompt },
+    const service = new LLMService();
+    service.setConfig(this.llmConfig);
+    return service.chat([
+      { role: 'system', content: this.buildSystemPrompt() },
       ...this.conversationHistory.slice(-10), // Use recent history for context
-    ];
-
-    const response = await fetch(this.llmConfig.apiEndpoint, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${this.llmConfig.apiKey}`,
-      },
-      body: JSON.stringify({
-        model: this.llmConfig.model,
-        messages,
-        temperature: this.llmConfig.temperature,
-        max_tokens: this.llmConfig.maxTokens,
-      }),
-    });
-
-    if (!response.ok) {
-      throw new Error(`LLM API error: ${response.status} ${response.statusText}`);
-    }
-
-    const data = (await response.json()) as { choices: Array<{ message: { content: string } }> };
-    return (
-      data.choices[0]?.message?.content || 'I apologize, but I was unable to generate a response.'
-    );
+    ]);
   }
 
   /**

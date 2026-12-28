@@ -5,6 +5,7 @@ module.exports = {
   rootDir: '.',
   moduleNameMapper: {
     '^(\\.{1,2}/.*)\\.js$': '$1',
+    '^deep-tree-echo-core/dist/(.*)\\.js$': '<rootDir>/../../deep-tree-echo-core/src/$1.ts',
     '^@deltecho/cognitive$': '<rootDir>/../cognitive/index.ts',
     '^@deltecho/shared$': '<rootDir>/../shared/src/index.ts',
     '\\.(css|less|scss|sass)$': 'identity-obj-proxy',

@@ -20,10 +20,6 @@ const HISTORY_LENGTH = 20
 
 const DEFAULT_ENDPOINT = 'https://api.openai.com/v1/chat/completions'
 
-interface DeepTreeEchoBotProps {
-  enabled: boolean
-}
-
 interface AnswerOptions {
   personality: string
   /** Whether /vision may be used */
@@ -37,11 +33,11 @@ type SendMessage = ReturnType<typeof useMessage>['sendMessage']
 /**
  * Answers incoming messages. Has no interface of its own.
  */
-const DeepTreeEchoBot: React.FC<DeepTreeEchoBotProps> = ({ enabled }) => {
+const DeepTreeEchoBot: React.FC = () => {
   const accountId = selectedAccountId()
   const { sendMessage } = useMessage()
   const settings = useSettingsStore()[0]?.desktopSettings
-  const active = enabled && Boolean(settings?.deepTreeEchoBotEnabled)
+  const active = Boolean(settings?.deepTreeEchoBotEnabled)
 
   const apiKey = settings?.deepTreeEchoBotApiKey || ''
   const apiEndpoint = settings?.deepTreeEchoBotApiEndpoint || DEFAULT_ENDPOINT

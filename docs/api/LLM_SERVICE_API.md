@@ -283,29 +283,30 @@ new AnthropicProvider(config: AnthropicProviderConfig)
 
 **Parameters:**
 
-| Parameter     | Type     | Default                      | Description                |
-| ------------- | -------- | ---------------------------- | -------------------------- |
-| `apiKey`      | `string` | Required                     | Anthropic API key          |
-| `model`       | `string` | `'claude-3-sonnet-20240229'` | Model to use               |
-| `temperature` | `number` | `0.7`                        | Sampling temperature       |
-| `maxTokens`   | `number` | `2000`                       | Maximum tokens in response |
+| Parameter   | Type     | Default             | Description                                                        |
+| ----------- | -------- | ------------------- | ------------------------------------------------------------------ |
+| `apiKey`    | `string` | Required            | Anthropic API key                                                  |
+| `model`     | `string` | `'claude-opus-5-6'` | Model to use                                                       |
+| `maxTokens` | `number` | `2000`              | Length of the answer. Room for the model to think is added on top. |
+
+Current Claude models accept no sampling parameters, so `temperature` is not sent.
 
 **Example:**
 
 ```typescript
 const provider = new AnthropicProvider({
   apiKey: process.env.ANTHROPIC_API_KEY,
-  model: 'claude-3-opus-20240229',
+  model: 'claude-opus-5-6',
 });
 ```
 
 ### Supported Models
 
-| Model                      | Description                        |
-| -------------------------- | ---------------------------------- |
-| `claude-3-opus-20240229`   | Most capable Claude model          |
-| `claude-3-sonnet-20240229` | Balanced performance (recommended) |
-| `claude-3-haiku-20240307`  | Fastest Claude model               |
+| Model               | Description            |
+| ------------------- | ---------------------- |
+| `claude-opus-5-6`   | Default                |
+| `claude-sonnet-5-6` | Half the price of Opus |
+| `claude-haiku-5-5`  | Fastest and cheapest   |
 
 ---
 

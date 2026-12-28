@@ -241,7 +241,7 @@ async function main() {
     registry.register(
       new AnthropicProvider({
         apiKey: anthropicKey,
-        model: 'claude-3-haiku-20240307', // Using faster model for 12 calls
+        model: 'claude-haiku-5-5', // Using faster model for 12 calls
       })
     );
   }

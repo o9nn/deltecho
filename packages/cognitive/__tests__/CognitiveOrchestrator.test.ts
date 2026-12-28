@@ -3,13 +3,13 @@
  * Tests the unified cognitive interface
  */
 
+import { jest } from '@jest/globals';
 import { CognitiveOrchestrator, createCognitiveOrchestrator } from '../integration/index.js';
-import type { DeepTreeEchoBotConfig, UnifiedMessage, CognitiveEvent } from '../types/index.js';
+import type { DeepTreeEchoBotConfig, UnifiedMessage, UnifiedCognitiveEvent } from '../types/index.js';
 
 // Mock fetch for LLM API calls
-global.fetch = jest.fn();
-
-const mockFetch = global.fetch as jest.MockedFunction<typeof fetch>;
+const mockFetch = jest.fn<typeof fetch>();
+global.fetch = mockFetch;
 
 describe('CognitiveOrchestrator', () => {
   let orchestrator: CognitiveOrchestrator;
@@ -178,7 +178,7 @@ describe('CognitiveOrchestrator', () => {
       mockFetch.mockResolvedValueOnce({
         ok: false,
         status: 500,
-        statusText: 'Internal Server Error',
+        text: async () => 'Internal Server Error',
       } as Response);
 
       const orch = new CognitiveOrchestrator(configWithKey);
@@ -225,7 +225,7 @@ describe('CognitiveOrchestrator', () => {
     it('should emit message_received event', async () => {
       await orchestrator.initialize();
 
-      const events: CognitiveEvent[] = [];
+      const events: UnifiedCognitiveEvent[] = [];
       orchestrator.on('message_received', (event) => events.push(event));
 
       await orchestrator.processMessage({
@@ -242,7 +242,7 @@ describe('CognitiveOrchestrator', () => {
     it('should emit response_generated event', async () => {
       await orchestrator.initialize();
 
-      const events: CognitiveEvent[] = [];
+      const events: UnifiedCognitiveEvent[] = [];
       orchestrator.on('response_generated', (event) => events.push(event));
 
       await orchestrator.processMessage({

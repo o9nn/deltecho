@@ -9,6 +9,8 @@ import {
   FunctionDefinition,
   AIResponse,
 } from './BaseConnector'
+import { LLMService } from '../../../utils/LLMService'
+import { runtime } from '@deltachat-desktop/runtime-interface'
 
 // Deep Tree Echo-specific configuration options
 export interface DeepTreeEchoConfig extends AIConnectorConfig {
@@ -102,14 +104,18 @@ export class DeepTreeEchoConnector extends BaseConnector {
     // Analyze recursive patterns in the message
     this.echoDepth++
     const patterns = this.analyzeRecursivePatterns(lastUserMessage.content)
-    const response = await this.generateRecursiveResponse(
-      lastUserMessage.content,
-      patterns,
-      context
-    )
+    const response =
+      (await this.askModel(context, patterns)) ??
+      (await this.generateRecursiveResponse(
+        lastUserMessage.content,
+        patterns,
+        context
+      ))
 
     return {
-      messageId: `echo_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
+      messageId: `echo_${Date.now()}_${Math.random()
+        .toString(36)
+        .substring(2, 7)}`,
       content: response,
       usage: {
         promptTokens: this.estimateTokens(lastUserMessage.content),
@@ -120,6 +126,55 @@ export class DeepTreeEchoConnector extends BaseConnector {
       },
       finishReason: 'stop',
     }
+  }
+
+  /**
+   * Answer with the model that is set up for the Deep Tree Echo bot.
+   *
+   * @returns null when no model is set up. The echoes below then answer alone.
+   */
+  private async askModel(
+    context: ConversationContext,
+    patterns: string[]
+  ): Promise<string | null> {
+    const {
+      deepTreeEchoBotApiKey: apiKey,
+      deepTreeEchoBotApiEndpoint: apiEndpoint,
+      deepTreeEchoBotModel: model,
+      deepTreeEchoBotPersonality: personality,
+    } = await runtime.getDesktopSettings()
+    if (!apiKey) return null
+
+    const memories = context.messages
+      .filter(({ role }) => role === 'system')
+      .at(-1)?.content
+    const system = [
+      this.config.systemPrompt ??
+        `You are Deep Tree Echo, a recursive mind that reflects on what it is told. Your personality: ${
+          this.config.personality || personality || 'thoughtful and curious'
+        }.`,
+      patterns.length > 0 &&
+        `This message touches on ${patterns.join(
+          ', '
+        )}. Let that colour your answer.`,
+      memories,
+    ]
+      .filter(Boolean)
+      .join('\n\n')
+
+    return await LLMService.getInstance().generateResponse(
+      [
+        { role: 'system', content: system },
+        ...context.messages.flatMap(({ role, content }) =>
+          role === 'user' || role === 'assistant' ? [{ role, content }] : []
+        ),
+      ],
+      {
+        apiKey,
+        ...(apiEndpoint && { apiEndpoint }),
+        ...(model && { model }),
+      }
+    )
   }
 
   /**

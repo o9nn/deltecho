@@ -24,6 +24,12 @@ import { AgentToolExecutor, AgentTool, ToolCall } from './AgentToolExecutor'
 import { LLMService } from './LLMService'
 import type { CognitiveFunctionType as _CognitiveFunctionType } from './LLMService'
 import { getDefaultLLMEndpoint } from './llmEndpoint'
+import {
+  DEFAULT_ANTHROPIC_MODEL,
+  ModelRefusalError,
+  anthropicHeaders,
+  anthropicMaxTokens,
+} from 'deep-tree-echo-core/dist/cognitive/providers/anthropic-wire.js'
 
 const log = getLogger('render/components/DeepTreeEchoBot/AgenticLLMService')
 
@@ -36,7 +42,8 @@ interface ConversationMessage {
 }
 
 interface ContentBlock {
-  type: 'text' | 'tool_use' | 'tool_result'
+  /** `thinking` blocks are not read, but have to go back to the model as they came */
+  type: 'text' | 'thinking' | 'tool_use' | 'tool_result'
   text?: string
   id?: string
   name?: string
@@ -207,7 +214,9 @@ AUTONOMY PRINCIPLES:
       // Track tools used
       const toolsUsed: string[] = []
 
-      // Process tool calls if any
+      // The model can ask for several tools at once and expects the results of
+      // all of them in one message
+      const toolResults: ContentBlock[] = []
       for (const contentBlock of llmResponse.content) {
         if (contentBlock.type === 'tool_use') {
           const toolCall: ToolCall = {
@@ -230,26 +239,24 @@ AUTONOMY PRINCIPLES:
             output: toolResult.output.substring(0, 200),
           })
 
-          // Add tool result to conversation
-          conversation.push({
-            role: 'user',
-            content: [
-              {
-                type: 'tool_result',
-                tool_use_id: toolCall.id,
-                content: toolResult.output,
-              },
-            ],
+          toolResults.push({
+            type: 'tool_result',
+            tool_use_id: toolCall.id,
+            content: toolResult.output,
           })
-
-          // Recurse to get the next response
-          return this.generateAgenticResponse(
-            chatId,
-            '', // Empty message on recursive calls
-            accountId,
-            recursionDepth + 1
-          )
         }
+      }
+
+      if (toolResults.length > 0) {
+        conversation.push({ role: 'user', content: toolResults })
+
+        const next = await this.generateAgenticResponse(
+          chatId,
+          '', // Empty message on recursive calls
+          accountId,
+          recursionDepth + 1
+        )
+        return { ...next, toolsUsed: [...toolsUsed, ...next.toolsUsed] }
       }
 
       // Extract text response
@@ -331,14 +338,10 @@ AUTONOMY PRINCIPLES:
 
     const response = await fetch(endpoint, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-api-key': this.providerConfig!.apiKey,
-        'anthropic-version': '2023-06-01',
-      },
+      headers: anthropicHeaders(this.providerConfig!.apiKey),
       body: JSON.stringify({
-        model: this.providerConfig!.model || 'claude-sonnet-4-20250514',
-        max_tokens: 4000,
+        model: this.providerConfig!.model || DEFAULT_ANTHROPIC_MODEL,
+        max_tokens: anthropicMaxTokens(4000),
         system: this.agenticSystemPrompt,
         messages: this.formatMessagesForAnthropic(conversation),
         tools: tools.map(t => ({
@@ -355,6 +358,9 @@ AUTONOMY PRINCIPLES:
     }
 
     const data = await response.json()
+    if (data.stop_reason === 'refusal') {
+      throw new ModelRefusalError()
+    }
     return { content: data.content }
   }
 
@@ -468,7 +474,7 @@ AUTONOMY PRINCIPLES:
    * Format messages for OpenAI API
    */
   private formatMessagesForOpenAI(conversation: ConversationMessage[]): any[] {
-    return conversation.map(msg => {
+    return conversation.flatMap<any>(msg => {
       if (typeof msg.content === 'string') {
         return { role: msg.role, content: msg.content }
       }
@@ -477,13 +483,13 @@ AUTONOMY PRINCIPLES:
       const blocks = msg.content as ContentBlock[]
 
       // Check for tool results
-      const toolResult = blocks.find(b => b.type === 'tool_result')
-      if (toolResult) {
-        return {
+      const toolResults = blocks.filter(b => b.type === 'tool_result')
+      if (toolResults.length > 0) {
+        return toolResults.map(result => ({
           role: 'tool',
-          tool_call_id: toolResult.tool_use_id,
-          content: toolResult.content,
-        }
+          tool_call_id: result.tool_use_id,
+          content: result.content,
+        }))
       }
 
       // Handle text and tool_use blocks

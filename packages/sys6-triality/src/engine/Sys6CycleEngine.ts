@@ -714,7 +714,7 @@ export class Sys6CycleEngine extends Module {
     delayState: DoubleStepDelayState;
     phaseName: string;
     stageName: string;
-    primaryStream: 1 | 2 | 3 | 'integration';
+    primaryStream: 1 | 2 | 3;
     dyadicPair: [number, number];
     triadicPermutations: { mp1: [number, number, number]; mp2: [number, number, number] };
   } {

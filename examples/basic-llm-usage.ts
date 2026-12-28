@@ -56,7 +56,7 @@ async function main() {
     registry.register(
       new AnthropicProvider({
         apiKey: anthropicKey,
-        model: 'claude-3-sonnet-20240229',
+        model: 'claude-opus-5-6',
       })
     );
   }

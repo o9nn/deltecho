@@ -1,10 +1,13 @@
 #!/usr/bin/env bash
-# Runs conversation.mjs against a throwaway mail server on localhost.
+# Runs a test against a throwaway mail server on localhost.
+#
+#   run.sh                         Deep Tree Echo as a daemon
+#   run.sh desktop deltecho2       Deep Tree Echo inside a desktop app
+#   run.sh desktop delta-echo-desk
 #
 # Needs root, Dovecot 2.3 and aiosmtpd. On Debian or Ubuntu:
 #   apt-get install dovecot-imapd && pip install aiosmtpd
-# Build the orchestrator first:
-#   pnpm --filter deep-tree-echo-orchestrator... build
+# Run `pnpm build` first. The desktop test also needs Playwright's Chromium.
 set -euo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -61,4 +64,4 @@ for port in "$IMAP_PORT" "$SMTP_PORT"; do
   timeout 10 bash -c "until (: </dev/tcp/127.0.0.1/$port) 2>/dev/null; do sleep 0.1; done"
 done
 
-node "$here/conversation.mjs"
+node "$here/${1:-conversation}.mjs" "${@:2}"

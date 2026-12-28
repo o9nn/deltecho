@@ -59,7 +59,7 @@ export class ConnectorRegistry extends EventEmitter {
   private static instance: ConnectorRegistry
   private connectors: Map<string, BaseConnector> = new Map()
   private connectorConfigs: Map<string, AIConnectorConfig> = new Map()
-  private isInitialized: boolean = false
+  private initialization: Promise<void> | null = null
   private activeConnectors: Set<string> = new Set()
 
   // Private constructor for singleton pattern
@@ -89,9 +89,16 @@ export class ConnectorRegistry extends EventEmitter {
   /**
    * Initialize the registry by loading saved connectors from settings
    */
-  public async initialize(): Promise<void> {
-    if (this.isInitialized) return
+  public initialize(): Promise<void> {
+    this.initialization ??= this.loadSavedConnectors().catch(error => {
+      // Let the next caller try again
+      this.initialization = null
+      throw error
+    })
+    return this.initialization
+  }
 
+  private async loadSavedConnectors(): Promise<void> {
     try {
       // Initialize memory system first
       await MemorySystem.initialize()
@@ -105,10 +112,10 @@ export class ConnectorRegistry extends EventEmitter {
 
       // Create connectors from saved configurations
       for (const config of savedConnectors) {
-        await this.createConnector(config)
+        if (this.connectors.has(config.id)) continue
+        this.addConnector(config)
       }
 
-      this.isInitialized = true
       this.emit(ConnectorRegistryEvent.REGISTRY_READY, {
         connectorCount: this.connectors.size,
       })
@@ -128,11 +135,21 @@ export class ConnectorRegistry extends EventEmitter {
   public async createConnector(
     config: AIConnectorConfig
   ): Promise<BaseConnector> {
-    // Ensure the registry is initialized
-    if (!this.isInitialized) {
-      await this.initialize()
-    }
+    await this.initialize()
 
+    const connector = this.addConnector(config)
+    await this.saveConnectorConfigs()
+
+    this.emit(ConnectorRegistryEvent.CONNECTOR_ADDED, {
+      id: config.id,
+      type: config.type,
+      name: config.name,
+    })
+
+    return connector
+  }
+
+  private addConnector(config: AIConnectorConfig): BaseConnector {
     // Check if connector with this ID already exists
     if (this.connectors.has(config.id)) {
       throw new Error(`Connector with ID ${config.id} already exists`)
@@ -167,16 +184,6 @@ export class ConnectorRegistry extends EventEmitter {
 
     // Set up event listeners
     this.setupConnectorEventListeners(connector)
-
-    // Save the updated connector list to settings
-    await this.saveConnectorConfigs()
-
-    // Emit event
-    this.emit(ConnectorRegistryEvent.CONNECTOR_ADDED, {
-      id: config.id,
-      type: config.type,
-      name: config.name,
-    })
 
     return connector
   }
@@ -526,7 +533,7 @@ export class ConnectorRegistry extends EventEmitter {
     // Shut down memory system
     await MemorySystem.shutdown()
 
-    this.isInitialized = false
+    this.initialization = null
     this.connectors.clear()
     this.connectorConfigs.clear()
     this.activeConnectors.clear()

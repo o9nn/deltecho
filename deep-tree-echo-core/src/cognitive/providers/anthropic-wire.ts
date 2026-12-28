@@ -29,6 +29,9 @@ export function anthropicHeaders(apiKey: string): Record<string, string> {
     'Content-Type': 'application/json',
     'x-api-key': apiKey,
     'anthropic-version': '2023-06-01',
+    // The desktop apps call from a browser window, where the API answers
+    // cross-origin requests only when they opt in with this header.
+    ...('window' in globalThis && { 'anthropic-dangerous-direct-browser-access': 'true' }),
   };
 }
 

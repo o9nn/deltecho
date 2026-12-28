@@ -10,6 +10,9 @@
       * style-src 'unsafe-inline' is need for theming and for the virtual list,
       See https://github.com/deltachat/deltachat-desktop/issues/2105.
       * worker-src blob: is needed for mapbox afaik.
+      * connect-src names the AI providers that Deep Tree Echo and the AI companions
+      call, and this computer for models that run locally. Another provider has to
+      be added here and in target-tauri/src-tauri/tauri.conf.json5.
     -->
     <meta
       http-equiv="Content-Security-Policy"
@@ -21,7 +24,7 @@
                    child-src blob: ;
                    img-src 'self' data: blob: file: webxdc-icon: ;
                    media-src 'self' file: ;
-                   connect-src 'self'"
+                   connect-src 'self' https://api.anthropic.com https://api.openai.com http://localhost:* http://127.0.0.1:*"
     />
     <link rel="stylesheet" href="./fonts/fonts.css" />
     <link rel="stylesheet" href="./main.css" />
