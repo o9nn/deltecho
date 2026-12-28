@@ -79,9 +79,9 @@ jobs:
           pnpm --filter @deltecho/shared build
           pnpm --filter dove9 build
           pnpm --filter @deltecho/cognitive build
-          pnpm --filter @deltecho/reasoning build || echo "reasoning build skipped"
+          pnpm --filter @deltecho/reasoning build
           pnpm --filter deep-tree-echo-orchestrator build
-          pnpm --filter @deltecho/ui-components build || echo "ui-components build skipped"
+          pnpm --filter @deltecho/ui-components build
 
       - name: Update version in package.json files
         run: |

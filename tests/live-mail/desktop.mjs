@@ -1,10 +1,12 @@
 /**
  * Deep Tree Echo answers from inside a desktop app, over a real mail server.
  *
- * Starts the browser edition of an app as it was built, sets the bot up in its
- * settings the way a person would, and has someone write to it.
+ * Starts an app as it was built, sets the bot up in its settings the way a
+ * person would, and has someone write to it.
  *
- * Run it with tests/live-mail/run.sh desktop <deltecho2|delta-echo-desk>.
+ * Run it with
+ *   tests/live-mail/run.sh desktop <deltecho2|delta-echo-desk> <browser|electron>
+ * Electron needs a display, for example that of xvfb-run.
  */
 import { spawn } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
@@ -18,14 +20,14 @@ import {
   mailServer,
   root,
   runTest,
-  startDeltaChat,
+  startCore,
   startModel,
   startPerson,
   waitFor,
 } from './world.mjs';
 
-const app = process.argv[2] ?? 'deltecho2';
-const { chromium } = createRequire(join(root, app, 'packages/e2e-tests/package.json'))(
+const [app = 'deltecho2', edition = 'browser'] = process.argv.slice(2);
+const { chromium, _electron } = createRequire(join(root, app, 'packages/e2e-tests/package.json'))(
   '@playwright/test'
 );
 const WEB_PORT = '3198';
@@ -33,7 +35,7 @@ const WEB_PASSWORD = 'test';
 
 /** The app has no sign-in for a mail server without encryption, so do it here */
 async function createAccount(accounts) {
-  const dc = await startDeltaChat(accounts, { muteStdErr: true });
+  const dc = await startCore(accounts);
   const account = await dc.rpc.addAccount();
   await dc.rpc.batchSetConfig(account, {
     addr: bot,
@@ -72,16 +74,34 @@ async function startServer(accounts) {
   });
 }
 
-await runTest(async () => {
-  const accounts = join(dir, 'accounts');
+async function openBrowser() {
   mkdirSync(join(dir, 'data'));
-  await createAccount(accounts);
-  await startServer(accounts);
-  const modelUrl = await startModel();
-
+  await startServer(join(dir, 'accounts'));
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
   cleanups.push(() => browser.close());
   const page = await browser.newPage();
+  await page.goto(`http://localhost:${WEB_PORT}/`);
+  await page.locator('input[type=password]').fill(WEB_PASSWORD);
+  await page.keyboard.press('Enter');
+  return page;
+}
+
+async function openElectron() {
+  const target = join(root, app, 'packages/target-electron');
+  const electron = await _electron.launch({
+    executablePath: createRequire(join(target, 'package.json'))('electron'),
+    args: [target, '--no-sandbox'],
+    env: { ...process.env, HOME: dir, DC_TEST_DIR: dir },
+  });
+  cleanups.push(() => electron.close());
+  return electron.firstWindow();
+}
+
+await runTest(async () => {
+  await createAccount(join(dir, 'accounts'));
+  const modelUrl = await startModel();
+  const page = await (edition === 'electron' ? openElectron() : openBrowser());
+
   // Noise that does not come from the bot: the sign-in page itself, a lookup
   // that falls back to `en`, a feature the browser edition of Delta Chat lacks,
   // and React's advice about Delta Chat's composer in development builds
@@ -99,9 +119,6 @@ await runTest(async () => {
     if (process.env.SCREENSHOT) await page.screenshot({ path: process.env.SCREENSHOT });
   });
 
-  await page.goto(`http://localhost:${WEB_PORT}/`);
-  await page.locator('input[type=password]').fill(WEB_PASSWORD);
-  await page.keyboard.press('Enter');
   await page.getByTestId('open-settings-button').click();
   await page.getByTestId('open-bot-settings').click();
   await page.getByLabel('Enable Deep Tree Echo Bot').click();

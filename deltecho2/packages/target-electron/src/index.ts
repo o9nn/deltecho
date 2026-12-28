@@ -10,14 +10,24 @@ import { initialisePowerMonitor } from './resume_from_sleep.js'
 
 import type { EventEmitter } from 'events'
 
-// Hardening: prohibit all DNS queries, except for  OpenStreetMap
-// (used by /static/xdcs/maps.xdc)
+// Hardening: prohibit all DNS queries, except for
+// - OpenStreetMap (used by /static/xdcs/maps.xdc)
+// - the language models that Deep Tree Echo may use, see `connect-src` in
+//   frontend/static/main.html. Webxdc apps have a policy of their own and
+//   cannot connect to these.
 // The `~NOTFOUND` string is here:
 // https://chromium.googlesource.com/chromium/src/+/6459548ee396bbe1104978b01e19fcb1bb68d0e5/net/dns/mapped_host_resolver.cc#46
 // Chromium docs that touch on `--host-resolver-rules` and DNS:
 // https://www.chromium.org/developers/design-documents/network-stack/socks-proxy/
 // https://www.chromium.org/developers/design-documents/dns-prefetching/
-const hostRules = 'MAP * ~NOTFOUND, EXCLUDE *.openstreetmap.org'
+const hostRules = [
+  'MAP * ~NOTFOUND',
+  'EXCLUDE *.openstreetmap.org',
+  'EXCLUDE api.anthropic.com',
+  'EXCLUDE api.openai.com',
+  'EXCLUDE localhost',
+  'EXCLUDE 127.0.0.1',
+].join(', ')
 rawApp.commandLine.appendSwitch('host-resolver-rules', hostRules)
 rawApp.commandLine.appendSwitch('host-rules', hostRules)
 

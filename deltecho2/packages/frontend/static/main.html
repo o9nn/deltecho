@@ -12,7 +12,8 @@
       * worker-src blob: is needed for mapbox afaik.
       * connect-src names the AI providers that Deep Tree Echo and the AI companions
       call, and this computer for models that run locally. Another provider has to
-      be added here and in target-tauri/src-tauri/tauri.conf.json5.
+      be added here, in target-tauri/src-tauri/tauri.conf.json5 and in the host rules of
+      target-electron/src/index.ts.
     -->
     <meta
       http-equiv="Content-Security-Policy"

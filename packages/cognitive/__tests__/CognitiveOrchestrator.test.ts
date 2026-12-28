@@ -4,8 +4,16 @@
  */
 
 import { jest } from '@jest/globals';
-import { CognitiveOrchestrator, createCognitiveOrchestrator } from '../integration/index.js';
-import type { DeepTreeEchoBotConfig, UnifiedMessage, UnifiedCognitiveEvent } from '../types/index.js';
+import {
+  CognitiveOrchestrator,
+  Sys6ProcessingMode,
+  createCognitiveOrchestrator,
+} from '../integration/index.js';
+import type {
+  DeepTreeEchoBotConfig,
+  UnifiedMessage,
+  UnifiedCognitiveEvent,
+} from '../types/index.js';
 
 // Mock fetch for LLM API calls
 const mockFetch = jest.fn<typeof fetch>();
@@ -218,6 +226,45 @@ describe('CognitiveOrchestrator', () => {
       });
 
       expect(mockFetch).toHaveBeenCalled();
+    });
+  });
+
+  describe('Sys6 cycle', () => {
+    const ask = async (mode: Sys6ProcessingMode, content: string) => {
+      const orch = new CognitiveOrchestrator(defaultConfig, { sys6Mode: mode });
+      await orch.initialize();
+      const response = await orch.processMessage({
+        id: 'msg-sys6',
+        content,
+        role: 'user',
+        timestamp: Date.now(),
+      });
+      return { orch, response };
+    };
+
+    it('runs one cycle of 30 steps for a message', async () => {
+      const { orch, response } = await ask(Sys6ProcessingMode.SINGLE_CYCLE, 'Hello');
+
+      expect(orch.getSys6Telemetry()).toMatchObject({
+        engineLoaded: true,
+        totalCycles: 1,
+        lastCycleSteps: 30,
+      });
+      expect(response.metadata?.sys6Telemetry).toMatchObject({ cycleNumber: 1, steps: 30 });
+      const { attentionWeight, salienceScore } = orch.getState()!.cognitiveContext!;
+      expect(attentionWeight).toBeGreaterThan(0);
+      expect(salienceScore).toBeGreaterThan(0);
+    });
+
+    it('runs more cycles for a message with more in it', async () => {
+      const { orch } = await ask(Sys6ProcessingMode.ADAPTIVE, 'What? Why? Who? When? Where? How?');
+      expect(orch.getSys6Telemetry().totalCycles).toBeGreaterThan(1);
+    });
+
+    it('lets go of the engine when turned off', async () => {
+      const { orch } = await ask(Sys6ProcessingMode.SINGLE_CYCLE, 'Hello');
+      orch.setSys6Mode(Sys6ProcessingMode.DISABLED);
+      expect(orch.getSys6Telemetry().engineLoaded).toBe(false);
     });
   });
 

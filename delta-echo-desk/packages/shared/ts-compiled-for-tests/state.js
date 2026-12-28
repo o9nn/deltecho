@@ -42,7 +42,11 @@ export function getDefaultState() {
     useSystemUIFont: false,
     contentProtectionEnabled: false,
     isMentionsEnabled: true,
-    autostart: true
+    autostart: true,
+    deepTreeEchoBotModel: void 0,
+    deepTreeEchoBotUseParallelProcessing: void 0,
+    aiConnectors: void 0,
+    aiMemories: void 0
   };
 }
 //# sourceMappingURL=state.js.map

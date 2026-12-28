@@ -1,5 +1,6 @@
 """An SMTP server that accepts any login and delivers everything locally."""
 
+import contextlib
 import mailbox
 import os
 import pwd
@@ -19,7 +20,9 @@ class Deliver:
             mailbox.Maildir(box, create=True).add(envelope.original_content)
             for folder, _, files in os.walk(box):
                 for path in [folder, *(os.path.join(folder, name) for name in files)]:
-                    os.chown(path, user.pw_uid, user.pw_gid)
+                    # Dovecot's lock files come and go
+                    with contextlib.suppress(FileNotFoundError):
+                        os.chown(path, user.pw_uid, user.pw_gid)
         return "250 OK"
 
 

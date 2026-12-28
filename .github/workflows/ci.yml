@@ -47,8 +47,12 @@ jobs:
         run: pnpm run lint || echo "::warning::Linting issues detected - see logs for details"
         continue-on-error: true
 
+      # The type check and some of the tests read the compiled packages
+      - name: Build all packages
+        run: pnpm run build
+
       - name: Type check
-        run: pnpm run check || echo "::warning::Type checking not fully configured"
+        run: pnpm run check
 
       - name: Run tests - deep-tree-echo-core
         run: pnpm --filter deep-tree-echo-core test -- --coverage
@@ -60,51 +64,55 @@ jobs:
         run: pnpm --filter dove9 test -- --coverage
 
       - name: Run tests - @deltecho/cognitive
-        run: pnpm --filter @deltecho/cognitive test -- --coverage || echo "::warning::cognitive tests pending"
+        run: pnpm --filter @deltecho/cognitive test -- --coverage
 
       - name: Run tests - @deltecho/reasoning
-        run: pnpm --filter @deltecho/reasoning test -- --coverage || echo "::warning::reasoning tests pending"
+        run: pnpm --filter @deltecho/reasoning test -- --coverage
 
       - name: Run tests - @deltecho/eventa
         run: pnpm --filter @deltecho/eventa test -- --coverage
 
-      - name: Build deep-tree-echo-core for downstream tests
-        run: pnpm --filter deep-tree-echo-core build
-
       - name: Run tests - deep-tree-echo-orchestrator
-        run: pnpm --filter deep-tree-echo-orchestrator test -- --coverage --forceExit
+        run: pnpm --filter deep-tree-echo-orchestrator test -- --coverage
 
       - name: Run tests - @deltecho/sys6-triality
-        run: pnpm --filter @deltecho/sys6-triality test -- --coverage || echo "::warning::sys6-triality tests pending"
+        run: pnpm --filter @deltecho/sys6-triality test -- --coverage
 
       - name: Run tests - @deltecho/double-membrane
-        run: pnpm --filter @deltecho/double-membrane test -- --coverage || echo "::warning::double-membrane tests pending"
+        run: pnpm --filter @deltecho/double-membrane test -- --coverage
+
+      - name: Run tests - other packages
+        run: >-
+          pnpm --no-bail
+          --filter @deltecho/ui-components
+          --filter @deltecho/membrane-transport
+          --filter @deltecho/gesture-glyph
+          --filter dtecho-nakama-airi
+          --filter "./{deltecho2,delta-echo-desk}/packages/frontend"
+          test
 
       - name: Run tests - tree-polytope-kernel
-        run: npx jest --config jest.config.js --no-coverage --forceExit --testPathPattern="deep-tree-echo-core/src/__tests__/tree-polytope-kernel"
+        run: npx jest --config jest.config.js --no-coverage --testPathPattern="deep-tree-echo-core/src/__tests__/tree-polytope-kernel"
 
       - name: Verify orchestrator cognitive tests
         run: |
           echo "Verifying cognitive-tick-processor, autonomy-lifecycle, and mail-security tests..."
-          pnpm --filter deep-tree-echo-orchestrator test -- --forceExit --no-coverage --testPathPattern="(cognitive-tick-processor|autonomy-lifecycle|mail-security)"
+          pnpm --filter deep-tree-echo-orchestrator test -- --no-coverage --testPathPattern="(cognitive-tick-processor|autonomy-lifecycle|mail-security)"
 
       - name: Verify Dove9 conversational bridge tests
         run: |
           echo "Verifying dove9-conversational-bridge, orchestrator-echoagentloop, and agent-coordinator-toolengine tests..."
-          pnpm --filter deep-tree-echo-orchestrator test -- --forceExit --no-coverage --testPathPattern="(dove9-conversational-bridge|orchestrator-echoagentloop-integration|agent-coordinator-toolengine)"
+          pnpm --filter deep-tree-echo-orchestrator test -- --no-coverage --testPathPattern="(dove9-conversational-bridge|orchestrator-echoagentloop-integration|agent-coordinator-toolengine)"
 
       - name: Verify Level 5 True Autonomy tests
         run: |
           echo "Verifying Lucy VM, Reservoir Feedback, ENACTION wiring, and Continuous Training tests..."
-          pnpm --filter deep-tree-echo-orchestrator test -- --forceExit --no-coverage --testPathPattern="(lucy-vm-deployment|reservoir-feedback-loop|enaction-reservoir-wiring|continuous-training-pipeline)"
+          pnpm --filter deep-tree-echo-orchestrator test -- --no-coverage --testPathPattern="(lucy-vm-deployment|reservoir-feedback-loop|enaction-reservoir-wiring|continuous-training-pipeline)"
 
       - name: Verify Level 6 Symbiotic Autonomy tests
         run: |
           echo "Verifying Lucy HF Deploy, Production Wiring, Echoself Introspection, and System 5 Telemetry tests..."
-          pnpm --filter deep-tree-echo-orchestrator test -- --forceExit --no-coverage --testPathPattern="(lucy-hf-deploy|production-wiring|echoself-introspection|system5-telemetry-shell)"
-
-      - name: Build all packages
-        run: pnpm run build
+          pnpm --filter deep-tree-echo-orchestrator test -- --no-coverage --testPathPattern="(lucy-hf-deploy|production-wiring|echoself-introspection|system5-telemetry-shell)"
 
       - name: Upload coverage
         if: matrix.node-version == '22.x'
@@ -252,11 +260,11 @@ jobs:
           echo "Building @deltecho/cognitive..."
           pnpm --filter @deltecho/cognitive build
           echo "Building @deltecho/reasoning..."
-          pnpm --filter @deltecho/reasoning build || echo "::warning::reasoning build skipped"
+          pnpm --filter @deltecho/reasoning build
           echo "Building deep-tree-echo-orchestrator..."
           pnpm --filter deep-tree-echo-orchestrator build
           echo "Building @deltecho/ui-components..."
-          pnpm --filter @deltecho/ui-components build || echo "::warning::ui-components build requires additional setup"
+          pnpm --filter @deltecho/ui-components build
 
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
@@ -327,13 +335,13 @@ jobs:
         run: pnpm run build
 
       - name: Build Electron app (deltecho2)
-        run: pnpm run build:electron || echo "::warning::Electron build not fully configured"
+        run: pnpm run build:electron
         working-directory: deltecho2
         env:
           ELECTRON_BUILDER_ALLOW_UNRESOLVED_DEPENDENCIES: true
 
       - name: Build Electron app (delta-echo-desk)
-        run: pnpm run build:electron || echo "::warning::Electron build not fully configured"
+        run: pnpm run build:electron
         working-directory: delta-echo-desk
         env:
           ELECTRON_BUILDER_ALLOW_UNRESOLVED_DEPENDENCIES: true
@@ -343,8 +351,10 @@ jobs:
         with:
           name: desktop-${{ matrix.platform }}-${{ matrix.arch }}
           path: |
-            deltecho2/dist
-            delta-echo-desk/dist
+            deltecho2/packages/target-electron/bundle_out
+            deltecho2/packages/target-electron/html-dist
+            delta-echo-desk/packages/target-electron/bundle_out
+            delta-echo-desk/packages/target-electron/html-dist
           retention-days: 7
 
   # ============================================
@@ -376,6 +386,63 @@ jobs:
 
       - name: Run Jest E2E suite
         run: pnpm run test:e2e
+
+  # ============================================
+  # Conversations over a real mail server (hard gate, runs on PRs AND push)
+  # ============================================
+  # Deep Tree Echo receives and answers messages, as a daemon and inside each
+  # desktop app. Only the language model is a stand-in. See tests/live-mail/.
+  live-mail:
+    name: Live conversations
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v5
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install the mail server
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y dovecot-imapd xvfb
+          sudo systemctl disable --now dovecot || true
+          sudo python3 -m pip install --break-system-packages aiosmtpd
+
+      - name: Install Playwright Chromium
+        run: pnpm exec playwright install --with-deps chromium
+        working-directory: deltecho2/packages/e2e-tests
+
+      - name: Build
+        run: pnpm run build
+
+      - name: The daemon
+        run: sudo env "PATH=$PATH" tests/live-mail/run.sh
+
+      - name: The desktop apps in a browser
+        run: |
+          for app in deltecho2 delta-echo-desk; do
+            sudo env "PATH=$PATH" PLAYWRIGHT_BROWSERS_PATH="$HOME/.cache/ms-playwright" \
+              tests/live-mail/run.sh desktop "$app" browser
+          done
+
+      - name: The desktop apps in Electron
+        run: |
+          for app in deltecho2 delta-echo-desk; do
+            sudo env "PATH=$PATH" xvfb-run -a tests/live-mail/run.sh desktop "$app" electron
+          done
 
   # ============================================
   # Cognitive Integration E2E (hard gate, runs on PRs AND push)
@@ -597,9 +664,6 @@ jobs:
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
-
-      - name: Generate API documentation
-        run: pnpm run docs || echo "::warning::Documentation generation not configured"
 
       - name: Upload documentation
         uses: actions/upload-artifact@v4

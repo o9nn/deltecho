@@ -123,7 +123,7 @@ export default function BotSettings({
           'Leave empty for the usual one'
         )}
         <p className='setting-description'>
-          Works with OpenAI and compatible services, with Claude (
+          Works with OpenAI, with Claude (
           <code>https://api.anthropic.com/v1/messages</code>), and with servers
           on this computer such as Ollama (
           <code>http://localhost:11434/v1/chat/completions</code>), which need a

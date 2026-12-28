@@ -51,19 +51,21 @@ pnpm add @deltecho/sys6-triality
 ```typescript
 import { Sys6CycleEngine, randn } from '@deltecho/sys6-triality';
 
-// Create engine with 256-dimensional state
-const engine = new Sys6CycleEngine({ dim: 256 });
+// Create engine with 32-dimensional state
+const engine = new Sys6CycleEngine({ dim: 32 });
 
 // Create input state
-const input = randn([1, 256]);
+const input = randn([1, 32]);
 
 // Run one complete 30-step cycle
 const result = engine.forward(input, 1);
 
 console.log('Steps completed:', result.steps.length); // 30
-console.log('Final state shape:', result.finalState.shape); // [1, 256]
+console.log('Final state shape:', result.finalState.shape); // [1, 32]
 console.log('Processing time:', result.processingTimeMs, 'ms');
 ```
+
+The number of weights grows with the cube of `dim`, because of the bilinear entanglement layers: 4 million at 32, 30 million at 64, 1.7 billion (7 GB) at 256.
 
 ### With LLM Integration
 
@@ -72,7 +74,7 @@ import { Sys6LLMIntegration, MockLLMProvider } from '@deltecho/sys6-triality';
 
 // Create integration with mock provider (replace with real provider)
 const integration = new Sys6LLMIntegration({
-  dim: 256,
+  dim: 32,
   provider: new MockLLMProvider(),
 });
 

@@ -10,7 +10,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
-export const { startDeltaChat } = await import(
+const { startDeltaChat } = await import(
   createRequire(join(root, 'package.json')).resolve('@deltachat/stdio-rpc-server')
 );
 
@@ -67,8 +67,19 @@ export async function startModel() {
   return `http://127.0.0.1:${server.address().port}/v1/chat/completions`;
 }
 
+export async function startCore(accounts) {
+  const dc = await startDeltaChat(accounts, { muteStdErr: true });
+  const { close } = dc;
+  dc.close = () => {
+    // It may still ask for the next event after its process is gone
+    dc.transport.input.on('error', () => {});
+    close();
+  };
+  return dc;
+}
+
 export async function startPerson(name) {
-  const dc = await startDeltaChat(join(dir, name), { muteStdErr: true });
+  const dc = await startCore(join(dir, name));
   cleanups.push(() => dc.close());
   const account = await dc.rpc.addAccount();
   await dc.rpc.batchSetConfig(account, {

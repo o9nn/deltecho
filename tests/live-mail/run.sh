@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Runs a test against a throwaway mail server on localhost.
 #
-#   run.sh                         Deep Tree Echo as a daemon
-#   run.sh desktop deltecho2       Deep Tree Echo inside a desktop app
-#   run.sh desktop delta-echo-desk
+#   run.sh                              Deep Tree Echo as a daemon
+#   run.sh desktop deltecho2            Deep Tree Echo inside a desktop app
+#   run.sh desktop deltecho2 electron   (also with delta-echo-desk)
 #
 # Needs root, Dovecot 2.3 and aiosmtpd. On Debian or Ubuntu:
 #   apt-get install dovecot-imapd && pip install aiosmtpd

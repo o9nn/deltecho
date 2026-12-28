@@ -37,7 +37,18 @@ export function getDefaultState() {
     deepTreeEchoBotMemoryEnabled: false,
     deepTreeEchoBotVisionEnabled: false,
     deepTreeEchoBotWebAutomationEnabled: false,
-    deepTreeEchoBotEmbodimentEnabled: false
+    deepTreeEchoBotEmbodimentEnabled: false,
+    deepTreeEchoBotApiKey: void 0,
+    deepTreeEchoBotApiEndpoint: void 0,
+    deepTreeEchoBotModel: void 0,
+    deepTreeEchoBotPersonality: void 0,
+    deepTreeEchoBotUseParallelProcessing: void 0,
+    deepTreeEchoBotPersonaState: void 0,
+    deepTreeEchoBotMemories: void 0,
+    deepTreeEchoBotReflections: void 0,
+    deepTreeEchoBotCognitiveKeys: void 0,
+    aiConnectors: void 0,
+    aiMemories: void 0
   };
 }
 //# sourceMappingURL=state.js.map
