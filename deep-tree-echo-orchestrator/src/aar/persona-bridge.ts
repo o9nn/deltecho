@@ -164,7 +164,7 @@ export class AARPersonaBridge {
 
     // Start sync cycle
     this.syncInterval = setInterval(() => {
-      this.syncCycle();
+      this.syncCycle().catch((error: unknown) => log.error('Persona sync failed:', error));
     }, this.config.syncIntervalMs);
 
     this.running = true;

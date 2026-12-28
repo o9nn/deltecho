@@ -20,7 +20,7 @@ export class DeltachatBotInterface {
     this.bot = getBotInstance();
 
     // Initialize bot account and event handlers
-    this.initialize();
+    void this.initialize();
   }
 
   /**

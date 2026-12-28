@@ -229,7 +229,9 @@ export class NicheConstruction extends EventEmitter {
     this.activeInference.on(
       'beliefs_updated',
       (data: { beliefs: Map<string, BeliefState>; freeEnergy: FreeEnergyResult }) => {
-        this.evaluateNicheConstruction(data.beliefs, data.freeEnergy);
+        this.evaluateNicheConstruction(data.beliefs, data.freeEnergy).catch((error: unknown) =>
+          log.error('Niche construction failed:', error)
+        );
       }
     );
 
@@ -249,7 +251,9 @@ export class NicheConstruction extends EventEmitter {
     if (this.maintenanceTimer) return;
 
     this.maintenanceTimer = setInterval(() => {
-      this.performMaintenance();
+      this.performMaintenance().catch((error: unknown) =>
+        log.error('Niche maintenance failed:', error)
+      );
     }, this.config.maintenanceInterval);
 
     log.info('Niche construction started');

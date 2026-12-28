@@ -174,14 +174,14 @@ describe('TaskScheduler', () => {
       scheduler.on('started', () => {
         done();
       });
-      scheduler.start();
+      void scheduler.start();
     });
 
     it('should emit stopped event', (done) => {
       scheduler.on('stopped', () => {
         done();
       });
-      scheduler.start().then(() => scheduler.stop());
+      void scheduler.start().then(() => scheduler.stop());
     });
 
     it('should emit task_scheduled event', (done) => {

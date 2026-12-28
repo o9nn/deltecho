@@ -287,7 +287,7 @@ describe('ContinuousTrainingPipeline', () => {
 
       // Should have triggered auto-flush
       expect(events.length).toBeGreaterThanOrEqual(1);
-      smallPipeline.stop();
+      void smallPipeline.stop();
     });
   });
 });

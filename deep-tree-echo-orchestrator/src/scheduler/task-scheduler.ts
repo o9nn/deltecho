@@ -161,7 +161,9 @@ export class TaskScheduler extends EventEmitter {
 
     // Start the check loop
     this.checkTimer = setInterval(() => {
-      this.checkAndRunTasks();
+      Promise.resolve(this.checkAndRunTasks()).catch((error: unknown) =>
+        log.error('Checking tasks failed:', error)
+      );
     }, this.config.checkInterval);
 
     this.running = true;
@@ -180,7 +182,9 @@ export class TaskScheduler extends EventEmitter {
       if (this.runningTasks.size >= this.config.maxConcurrentTasks!) continue;
 
       if (task.nextRun && task.nextRun <= now) {
-        this.executeTask(taskId);
+        this.executeTask(taskId).catch((error: unknown) =>
+          log.error('Running a task failed:', error)
+        );
       }
     }
   }
@@ -407,7 +411,9 @@ export class TaskScheduler extends EventEmitter {
         }
       };
       this.on('task_completed', handler);
-      this.executeTask(taskId);
+      this.executeTask(taskId).catch((error: unknown) =>
+        log.error('Running a task failed:', error)
+      );
     });
   }
 

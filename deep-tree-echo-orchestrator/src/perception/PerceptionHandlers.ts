@@ -243,7 +243,7 @@ export class PerceptionHandlers extends EventEmitter {
     };
 
     // Initial scan
-    scan();
+    void scan();
     // Periodic scan
     const interval = setInterval(scan, this.config.systemMonitorInterval);
     this.intervals.push(interval);
@@ -321,7 +321,7 @@ export class PerceptionHandlers extends EventEmitter {
     };
 
     // Initial scan
-    scan();
+    void scan();
     // Periodic scan
     const interval = setInterval(scan, this.config.gitScanInterval);
     this.intervals.push(interval);

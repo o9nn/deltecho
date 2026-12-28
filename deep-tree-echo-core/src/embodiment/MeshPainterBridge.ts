@@ -732,7 +732,7 @@ export class MeshPainterBridge {
     this.currentExpression = preset.name;
 
     // F.3 — Compute endocrine-driven extra params (merge with expression extras)
-    let finalExtra = { ...adjustedExtra };
+    const finalExtra = { ...adjustedExtra };
     if (endocrineState) {
       const endocrineExtra = this.computeExtraParams(endocrineState);
       // Blend: expression preset takes priority, endocrine fills gaps

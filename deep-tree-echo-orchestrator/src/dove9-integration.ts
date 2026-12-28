@@ -242,7 +242,9 @@ class Dove9SystemImpl extends EventEmitter {
     // Start triadic cycle
     if (this.config.enableParallelCognition) {
       this.cycleInterval = setInterval(() => {
-        this.runTriadicCycle();
+        this.runTriadicCycle().catch((error: unknown) =>
+          log.error('A triadic cycle failed:', error)
+        );
       }, this.config.stepDuration);
     }
 

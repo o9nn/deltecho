@@ -119,7 +119,7 @@ describe('ProactiveOrchestrationWiring E2E', () => {
     it('should emit wiring_complete with loop names', async () => {
       const wiringData = await new Promise<any>((resolve) => {
         wiring.on('wiring_complete', (data) => resolve(data));
-        wiring.wire(echoAgentLoop as any);
+        void wiring.wire(echoAgentLoop as any);
       });
 
       expect(wiringData.loops).toContain('LLM-driven action handlers');

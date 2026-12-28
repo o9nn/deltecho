@@ -199,7 +199,7 @@ export class WebhookServer extends EventEmitter {
     return new Promise((resolve, reject) => {
       try {
         this.server = http.createServer((req, res) => {
-          this.handleRequest(req, res);
+          void this.handleRequest(req, res);
         });
 
         this.server.listen(this.config.port, this.config.host, () => {
@@ -229,7 +229,17 @@ export class WebhookServer extends EventEmitter {
 
     // Set CORS headers
     if (this.config.enableCors) {
-      res.setHeader('Access-Control-Allow-Origin', this.config.corsOrigins?.join(',') || '*');
+      // The header can name a single origin only
+      const allowed = this.config.corsOrigins ?? ['*'];
+      const { origin } = req.headers;
+      if (allowed.includes('*')) {
+        res.setHeader('Access-Control-Allow-Origin', '*');
+      } else {
+        res.setHeader('Vary', 'Origin');
+        if (origin && allowed.includes(origin)) {
+          res.setHeader('Access-Control-Allow-Origin', origin);
+        }
+      }
       res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
       res.setHeader(
         'Access-Control-Allow-Headers',
@@ -280,12 +290,13 @@ export class WebhookServer extends EventEmitter {
       }
 
       // Parse body
-      const body = await this.parseBody(req);
+      const rawBody = await this.readBody(req);
+      const body = this.parseBody(rawBody);
 
       // Verify signature if secret is configured
       if (endpoint.secret) {
         const signature = req.headers['x-webhook-signature'] as string;
-        if (!this.verifySignature(body, signature, endpoint.secret)) {
+        if (!this.verifySignature(rawBody, signature, endpoint.secret)) {
           this.sendResponse(res, 401, { error: 'Invalid signature' });
           return;
         }
@@ -329,37 +340,34 @@ export class WebhookServer extends EventEmitter {
   }
 
   /**
-   * Parse request body
+   * Read the body as it was sent, which is what a signature is made of
    */
-  private parseBody(req: http.IncomingMessage): Promise<any> {
+  private readBody(req: http.IncomingMessage): Promise<Buffer> {
     return new Promise((resolve, reject) => {
-      let body = '';
+      const chunks: Buffer[] = [];
       let size = 0;
 
-      req.on('data', (chunk) => {
+      req.on('data', (chunk: Buffer) => {
         size += chunk.length;
         if (size > this.config.maxBodySize!) {
           reject(new Error('Request body too large'));
           return;
         }
-        body += chunk;
+        chunks.push(chunk);
       });
-
-      req.on('end', () => {
-        if (!body) {
-          resolve({});
-          return;
-        }
-
-        try {
-          resolve(JSON.parse(body));
-        } catch {
-          resolve(body);
-        }
-      });
-
+      req.on('end', () => resolve(Buffer.concat(chunks)));
       req.on('error', reject);
     });
+  }
+
+  private parseBody(raw: Buffer): any {
+    const text = raw.toString();
+    if (!text) return {};
+    try {
+      return JSON.parse(text);
+    } catch {
+      return text;
+    }
   }
 
   /**
@@ -380,16 +388,15 @@ export class WebhookServer extends EventEmitter {
   /**
    * Verify webhook signature
    */
-  private verifySignature(body: any, signature: string, secret: string): boolean {
+  private verifySignature(body: Buffer, signature: string, secret: string): boolean {
     if (!signature) return false;
 
-    const payload = typeof body === 'string' ? body : JSON.stringify(body);
-    const expectedSignature = crypto.createHmac('sha256', secret).update(payload).digest('hex');
+    const digest = crypto.createHmac('sha256', secret).update(body).digest('hex');
+    const expected = Buffer.from(`sha256=${digest}`);
+    const given = Buffer.from(signature);
 
-    return crypto.timingSafeEqual(
-      Buffer.from(signature),
-      Buffer.from(`sha256=${expectedSignature}`)
-    );
+    // timingSafeEqual throws when the lengths differ
+    return given.length === expected.length && crypto.timingSafeEqual(given, expected);
   }
 
   /**

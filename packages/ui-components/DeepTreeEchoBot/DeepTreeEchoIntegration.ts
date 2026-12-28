@@ -53,7 +53,7 @@ export async function initDeepTreeEchoBot(accountId: number): Promise<void> {
     registerMessageHandlers(accountId);
 
     // Do an initial self-reflection on startup
-    performStartupReflection();
+    void performStartupReflection();
   } catch (error) {
     log.error('Failed to initialize Deep Tree Echo Bot:', error);
   }
@@ -88,7 +88,7 @@ function registerMessageHandlers(accountId: number): void {
 
   // Listen for new messages
   onDCEvent(`IncomingMsg_${accountId}`, (event: { chatId: number; msgId: number }) => {
-    handleNewMessage(accountId, event.chatId, event.msgId);
+    void handleNewMessage(accountId, event.chatId, event.msgId);
   });
 
   log.info('Registered message handlers');

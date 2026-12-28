@@ -75,19 +75,19 @@ class Daemon {
     // Handle SIGINT (Ctrl+C)
     process.on('SIGINT', () => {
       log.info('Received SIGINT signal');
-      this.shutdown();
+      void this.shutdown();
     });
 
     // Handle SIGTERM
     process.on('SIGTERM', () => {
       log.info('Received SIGTERM signal');
-      this.shutdown();
+      void this.shutdown();
     });
 
     // Handle uncaught exceptions
     process.on('uncaughtException', (error) => {
       log.error('Uncaught exception:', error);
-      this.shutdown(1);
+      void this.shutdown(1);
     });
 
     // Handle unhandled promise rejections
@@ -126,4 +126,4 @@ async function main(): Promise<void> {
   }
 }
 
-main();
+void main();

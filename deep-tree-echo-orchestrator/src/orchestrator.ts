@@ -332,8 +332,10 @@ export class Orchestrator {
         await this.dove9Integration.initialize();
 
         // Set up Dove9 response handler to route through DeltaChat
-        this.dove9Integration.onResponse(async (response: Dove9Response) => {
-          await this.handleDove9Response(response);
+        this.dove9Integration.onResponse((response: Dove9Response) => {
+          this.handleDove9Response(response).catch((error: unknown) =>
+            log.error('Failed to send a reply:', error)
+          );
         });
 
         await this.dove9Integration.start();
@@ -383,10 +385,12 @@ export class Orchestrator {
 
         // Wire Global Workspace Broadcaster: at every sync_event (when ≥2 Sys6
         // channels align) fan out a joint snapshot to all subscribers.
-        this.sys6Bridge.on('sync_event', async (syncEvent: SynchronizationEvent) => {
-          await this.globalWorkspaceBroadcaster.onSynchronizationEvent(syncEvent, () =>
-            this.buildGlobalWorkspaceState(syncEvent)
-          );
+        this.sys6Bridge.on('sync_event', (syncEvent: SynchronizationEvent) => {
+          Promise.resolve(
+            this.globalWorkspaceBroadcaster.onSynchronizationEvent(syncEvent, () =>
+              this.buildGlobalWorkspaceState(syncEvent)
+            )
+          ).catch((error: unknown) => log.error('Global workspace broadcast failed:', error));
         });
         log.info('Global Workspace broadcaster wired to Sys6 sync_event stream');
       }
@@ -519,9 +523,11 @@ export class Orchestrator {
     // Handle incoming messages
     this.deltachatInterface.on(
       'incoming_message',
-      async (event: { accountId: number; chatId: number; msgId: number }) => {
+      (event: { accountId: number; chatId: number; msgId: number }) => {
         if (this.config.processIncomingMessages) {
-          await this.handleIncomingMessage(event.accountId, event.chatId, event.msgId);
+          this.handleIncomingMessage(event.accountId, event.chatId, event.msgId).catch(
+            (error: unknown) => log.error('Failed to handle an incoming message:', error)
+          );
         }
       }
     );
@@ -926,7 +932,7 @@ Available commands:
 
 You can also just chat with me normally and I'll respond!`;
 
-      case '/status':
+      case '/status': {
         const emotionalState = this.personaCore.getDominantEmotion();
         const dove9State = this.dove9Integration?.getCognitiveState();
         const sys6State = this.sys6Bridge?.getState();
@@ -973,6 +979,7 @@ ${
 - Hybrid requests: ${membraneStatus.stats.hybridRequests}`
     : ''
 }`;
+      }
 
       case '/version':
         return `**Deep Tree Echo Orchestrator v2.0.0**

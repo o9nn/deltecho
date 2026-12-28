@@ -180,7 +180,7 @@ class LLMClient {
       throw new Error(`OpenAI API error: ${response.status} - ${error}`);
     }
 
-    const data = await response.json();
+    const data: any = await response.json();
     return {
       content: data.choices?.[0]?.message?.content || '',
       provider: 'openai',
@@ -221,7 +221,7 @@ class LLMClient {
       throw new Error(`Anthropic API error: ${response.status} - ${error}`);
     }
 
-    const data = await response.json();
+    const data: any = await response.json();
     return {
       content: data.content
         .filter((block: { type: string }) => block.type === 'text')

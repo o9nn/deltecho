@@ -44,8 +44,7 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Lint code
-        run: pnpm run lint || echo "::warning::Linting issues detected - see logs for details"
-        continue-on-error: true
+        run: pnpm run lint
 
       # The type check and some of the tests read the compiled packages
       - name: Build all packages

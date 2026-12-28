@@ -62,7 +62,7 @@ export class SelfReflection {
       const preferences = this.personaCore.getPreferences();
 
       // Get recent conversation memories to reflect on interactions
-      const recentMemories = await this.memoryStore.retrieveRecentMemories(10);
+      const recentMemories = this.memoryStore.retrieveRecentMemories(10);
 
       // Prepare reflection prompt
       const reflectionPrompt = this.buildReflectionPrompt(

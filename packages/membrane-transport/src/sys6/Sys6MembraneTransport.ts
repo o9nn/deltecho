@@ -138,10 +138,10 @@ export class Sys6MembraneTransport extends EventEmitter {
     // Process packets based on stage
     switch (this.cycleState.stage) {
       case Sys6Stage.OBJECTIVE_FANOUT:
-        this.processObjectiveFanout();
+        void this.processObjectiveFanout();
         break;
       case Sys6Stage.TRANSJECTIVE_BATCH:
-        this.processTransjectiveBatch();
+        void this.processTransjectiveBatch();
         break;
       case Sys6Stage.SUBJECTIVE_FOLD:
         this.processSubjectiveFold();

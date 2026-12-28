@@ -358,7 +358,9 @@ export class Sys6OrchestratorBridge extends EventEmitter {
     this.processingStartTime = Date.now();
 
     // Start the 30-step cycle
-    this.cycleInterval = setInterval(() => this.executeStep(), this.config.stepDurationMs);
+    this.cycleInterval = setInterval(() => {
+      this.executeStep().catch((error: unknown) => log.error('A Sys6 step failed:', error));
+    }, this.config.stepDurationMs);
 
     this.emit('started', { timestamp: Date.now() });
     log.info('Sys6 Orchestrator Bridge started');

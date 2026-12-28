@@ -244,8 +244,10 @@ export class IPCServer extends EventEmitter {
 
     let buffer = '';
 
+    // Keeps a character together that arrives in two pieces
+    socket.setEncoding('utf8');
     socket.on('data', async (data) => {
-      buffer += data.toString();
+      buffer += data;
 
       // Process complete messages (newline-delimited JSON)
       const lines = buffer.split('\n');

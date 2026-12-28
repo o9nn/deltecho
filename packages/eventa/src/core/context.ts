@@ -47,7 +47,9 @@ export class EventContext {
     this.transport = adapter;
 
     const sub = adapter.onMessage((message) => {
-      this.handleWireMessage(message);
+      this.handleWireMessage(message).catch((error: unknown) =>
+        console.error('[eventa] Error handling a message:', error)
+      );
     });
 
     return {
@@ -74,11 +76,10 @@ export class EventContext {
     const listeners = this.listeners.get(event.id);
     if (listeners) {
       for (const listener of listeners) {
-        try {
-          listener(envelope as EventEnvelope<unknown>);
-        } catch (error) {
-          console.error(`[eventa] Error in listener for ${event.id}:`, error);
-        }
+        // The promise also catches the failures of asynchronous listeners
+        new Promise<void>((resolve) => resolve(listener(envelope as EventEnvelope<unknown>))).catch(
+          (error: unknown) => console.error(`[eventa] Error in listener for ${event.id}:`, error)
+        );
       }
     }
 
@@ -127,7 +128,7 @@ export class EventContext {
   ): Subscription {
     const sub = this.on(event, (envelope) => {
       sub.unsubscribe();
-      listener(envelope);
+      return listener(envelope);
     });
     return sub;
   }

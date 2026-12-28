@@ -48,7 +48,7 @@ export abstract class AIPlatformConnector extends EventEmitter {
   addMemory(entry: AIMemoryEntry): void {
     this.memories.set(entry.id, entry);
     this.emit('memoryAdded', entry);
-    this.persistToAtomSpace(entry);
+    void this.persistToAtomSpace(entry);
   }
 
   searchMemories(query: string): AIMemoryEntry[] {

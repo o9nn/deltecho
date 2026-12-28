@@ -161,7 +161,7 @@ export class MembraneCoordinator extends EventEmitter {
 
     // Start queue processing
     this.processingInterval = setInterval(() => {
-      this.processQueue();
+      void this.processQueue();
     }, 100); // Process queue every 100ms
 
     this.emit('coordinator_started', { type: 'coordinator_started' });

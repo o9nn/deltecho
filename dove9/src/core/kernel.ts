@@ -26,6 +26,7 @@ import {
   DEFAULT_DOVE9_CONFIG,
   ExecutionRecord,
   CognitiveMode,
+  CognitiveTerm,
   MailMessage,
   MailboxMapping,
   DEFAULT_MAILBOX_MAPPING,
@@ -209,7 +210,7 @@ export class Dove9Kernel extends EventEmitter {
     ) {
       const processId = this.processQueue.shift();
       if (processId) {
-        this.activateProcess(processId);
+        void this.activateProcess(processId);
       }
     }
 
@@ -251,7 +252,7 @@ export class Dove9Kernel extends EventEmitter {
       timestamp: new Date(),
       step: this.engine.getState().currentStep,
       stream: process.currentStream,
-      term: this.engine.getState().streams.get(process.currentStream)?.currentTerm!,
+      term: this.engine.getState().streams.get(process.currentStream)?.currentTerm as CognitiveTerm,
       mode:
         this.engine.getState().streams.get(process.currentStream)?.mode || CognitiveMode.EXPRESSIVE,
       duration: Date.now() - startTime,

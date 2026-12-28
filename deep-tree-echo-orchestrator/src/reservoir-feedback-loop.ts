@@ -150,7 +150,9 @@ export class ReservoirFeedbackLoop extends EventEmitter {
     // Start persistence timer
     if (this.config.enablePersistence && this.config.persistPath) {
       this.persistTimer = setInterval(() => {
-        this.persistState();
+        this.persistState().catch((error: unknown) =>
+          log.error('Saving the reservoir failed:', error)
+        );
       }, this.config.persistIntervalMs);
     }
 

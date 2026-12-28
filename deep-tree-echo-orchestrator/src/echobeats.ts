@@ -290,7 +290,9 @@ export class Echobeats extends EventEmitter {
     log.info(`  Nested shells: ${this.config.enableNestedShells ? 'ON' : 'OFF'}`);
     log.info('═══════════════════════════════════════════════');
 
-    this.timer = setInterval(() => this.tick(), this.config.cycleInterval);
+    this.timer = setInterval(() => {
+      this.tick().catch((error: unknown) => log.error('An EchoBeats tick failed:', error));
+    }, this.config.cycleInterval);
     this.emit('started');
   }
 

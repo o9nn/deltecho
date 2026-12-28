@@ -442,7 +442,9 @@ export class RelevanceGeniusIntegration extends EventEmitter {
    */
   private handleScientificInsight(insight: ScientificInsight): void {
     // Feed insight back to relevance workspace
-    this.workspace.processInput(insight);
+    this.workspace
+      .processInput(insight)
+      .catch((error: unknown) => log.error('Processing an insight failed:', error));
   }
 
   // ============================================================
