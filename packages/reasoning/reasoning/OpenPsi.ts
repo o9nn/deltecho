@@ -1,11 +1,14 @@
 /**
  * OpenPsi - Motivational and Emotional System
  *
- * OpenPsi provides goal-directed behavior and emotional modeling for AGI.
- * It manages goals, drives, and emotions as kernel-level cognitive states.
+ * Demands are what the system needs. Each drifts away from its goal over time,
+ * and the further it is, the more urgent. Psi rules say what can be done in
+ * which situation, and which demand that serves. Every step picks the rule that
+ * matters most right now. Emotion colours that choice, and is in turn coloured
+ * by whether the action helped.
  */
 
-import { Atom, AtomSpace } from '../atomspace/AtomSpace.js';
+import { AtomSpace } from '../atomspace/AtomSpace.js';
 import { getLogger } from '../utils/logger.js';
 
 const logger = getLogger('OpenPsi');
@@ -18,66 +21,245 @@ export interface Goal {
   atomId?: string;
 }
 
-export interface Drive {
+export interface Demand {
+  id: string;
   name: string;
-  value: number;
-  min: number;
-  max: number;
-  decayRate: number;
+  /** Level at which the demand is satisfied, from 0 to 1 */
+  goalValue: number;
+  /** Present level, from 0 to 1 */
+  currentValue: number;
+  /** How pressing the demand is, from 0 to 1. Kept up to date by OpenPsi. */
+  urgency: number;
+  /** How much the present level falls with every step */
+  decayRate?: number;
 }
 
+/** A point in the space of pleasure, arousal and dominance */
 export interface Emotion {
-  name: string;
-  valence: number; // positive/negative [-1, 1]
-  arousal: number; // intensity [0, 1]
-  duration: number; // how long emotion persists
+  /** From -1 (bad) to 1 (good) */
+  valence: number;
+  /** From 0 (calm) to 1 (excited) */
+  arousal: number;
+  /** From 0 (overwhelmed) to 1 (in control) */
+  dominance: number;
 }
+
+export interface PsiRule {
+  id: string;
+  /** Whether the rule applies in the present situation */
+  context: () => boolean;
+  action: () => unknown;
+  /** Id of the demand that the action serves */
+  goal: string;
+  /** How well the action works, from 0 to 1 */
+  weight: number;
+  /** Let emotion change the weight */
+  emotionalModulation?: boolean;
+}
+
+export interface PsiEvent {
+  type: 'reward' | 'punishment';
+  /** From 0 to 1 */
+  magnitude: number;
+}
+
+const DEFAULT_DEMANDS: ReadonlyArray<Omit<Demand, 'urgency'>> = [
+  { id: 'certainty', name: 'Certainty', goalValue: 0.8, currentValue: 0.5, decayRate: 0.01 },
+  { id: 'competence', name: 'Competence', goalValue: 0.8, currentValue: 0.5, decayRate: 0.01 },
+  { id: 'affiliation', name: 'Affiliation', goalValue: 0.8, currentValue: 0.5, decayRate: 0.01 },
+  { id: 'energy', name: 'Energy', goalValue: 1, currentValue: 1, decayRate: 0.02 },
+];
+
+const NEUTRAL: Readonly<Emotion> = { valence: 0, arousal: 0.3, dominance: 0.5 };
+
+/** Share of an emotion that wears off with every step */
+const EMOTION_DECAY = 0.05;
+
+/** A demand that is not known still makes its rules worth something */
+const UNKNOWN_URGENCY = 0.5;
 
 /**
  * OpenPsi - Motivational system at the kernel level
  */
 export class OpenPsi {
   private atomSpace: AtomSpace;
-  private goals: Map<string, Goal>;
-  private drives: Map<string, Drive>;
-  private emotions: Map<string, Emotion>;
-  private nextGoalId: number;
+  private goals: Map<string, Goal> = new Map();
+  private demands: Map<string, Demand> = new Map();
+  private rules: Map<string, PsiRule> = new Map();
+  private emotion: Emotion = { ...NEUTRAL };
+  private nextGoalId = 1;
 
   constructor(atomSpace: AtomSpace) {
     this.atomSpace = atomSpace;
-    this.goals = new Map();
-    this.drives = new Map();
-    this.emotions = new Map();
-    this.nextGoalId = 1;
+    for (const demand of DEFAULT_DEMANDS) {
+      this.addDemand({ ...demand, urgency: 0 });
+    }
+  }
 
-    this.initializeDrives();
+  // ─── Demands ────────────────────────────────────────────────
+
+  /**
+   * Add a demand, or replace the one with the same id
+   */
+  addDemand(demand: Demand): void {
+    this.demands.set(demand.id, { ...demand });
+    this.demands.get(demand.id)!.urgency = this.calculateUrgency(demand.id);
+  }
+
+  updateDemand(id: string, changes: Partial<Omit<Demand, 'id'>>): boolean {
+    const demand = this.demands.get(id);
+    if (!demand) return false;
+    Object.assign(demand, changes);
+    demand.currentValue = clamp(demand.currentValue, 0, 1);
+    demand.urgency = this.calculateUrgency(id);
+    return true;
+  }
+
+  getDemand(id: string): Demand | undefined {
+    const demand = this.demands.get(id);
+    return demand && { ...demand };
+  }
+
+  getDemands(): Demand[] {
+    return [...this.demands.values()].map((demand) => ({ ...demand }));
   }
 
   /**
-   * Initialize basic drives
+   * How far a demand is from being satisfied, as a share of its goal
    */
-  private initializeDrives(): void {
-    // Core cognitive drives
-    this.addDrive('certainty', 0.5, 0, 1, 0.01);
-    this.addDrive('competence', 0.5, 0, 1, 0.01);
-    this.addDrive('affiliation', 0.5, 0, 1, 0.01);
-    this.addDrive('energy', 1.0, 0, 1, 0.02);
-
-    logger.debug('Initialized drives');
+  calculateUrgency(id: string): number {
+    const demand = this.demands.get(id);
+    if (!demand || demand.goalValue <= 0) return 0;
+    return clamp((demand.goalValue - demand.currentValue) / demand.goalValue, 0, 1);
   }
 
   /**
-   * Add a drive
+   * Demands with the most urgent first
    */
-  addDrive(name: string, initialValue: number, min: number, max: number, decayRate: number): void {
-    this.drives.set(name, {
-      name,
-      value: initialValue,
-      min,
-      max,
-      decayRate,
+  getPrioritizedDemands(): Demand[] {
+    return this.getDemands().sort((a, b) => b.urgency - a.urgency);
+  }
+
+  // ─── Rules ──────────────────────────────────────────────────
+
+  addRule(rule: PsiRule): void {
+    this.rules.set(rule.id, rule);
+  }
+
+  removeRule(id: string): boolean {
+    return this.rules.delete(id);
+  }
+
+  getRules(): PsiRule[] {
+    return [...this.rules.values()];
+  }
+
+  /**
+   * A rule's weight as the present emotion sees it: excitement and confidence
+   * favour acting, and calm or a sense of being overwhelmed favour waiting
+   */
+  getEffectiveWeight(rule: PsiRule): number {
+    if (!rule.emotionalModulation) return rule.weight;
+    const { arousal, dominance } = this.emotion;
+    return (
+      rule.weight * (1 + (arousal - NEUTRAL.arousal) / 2 + (dominance - NEUTRAL.dominance) / 2)
+    );
+  }
+
+  /**
+   * Choose the applicable rule that does most for the most urgent demand
+   */
+  selectAction(): PsiRule | null {
+    const merit = (rule: PsiRule) =>
+      this.getEffectiveWeight(rule) *
+      (this.demands.has(rule.goal) ? this.calculateUrgency(rule.goal) : UNKNOWN_URGENCY);
+
+    return this.getRules()
+      .filter((rule) => rule.context())
+      .reduce<PsiRule | null>(
+        (best, rule) => (best && merit(best) >= merit(rule) ? best : rule),
+        null
+      );
+  }
+
+  // ─── Emotion ────────────────────────────────────────────────
+
+  setEmotionalState(emotion: Emotion): void {
+    this.emotion = {
+      valence: clamp(emotion.valence, -1, 1),
+      arousal: clamp(emotion.arousal, 0, 1),
+      dominance: clamp(emotion.dominance, 0, 1),
+    };
+  }
+
+  getEmotionalState(): Emotion {
+    return { ...this.emotion };
+  }
+
+  /**
+   * React to something good or bad. Either is exciting, and only good things
+   * feel like being in control.
+   */
+  processEvent({ type, magnitude }: PsiEvent): void {
+    const direction = type === 'reward' ? 1 : -1;
+    const { valence, arousal, dominance } = this.emotion;
+    this.setEmotionalState({
+      valence: valence + direction * magnitude,
+      arousal: arousal + magnitude / 2,
+      dominance: dominance + (direction * magnitude) / 2,
     });
   }
+
+  // ─── Cycle ──────────────────────────────────────────────────
+
+  /**
+   * Let time pass, then act on whatever matters most
+   *
+   * @returns the rule that was followed and what its action returned, or null if
+   *          no rule applied
+   */
+  step(): { rule: PsiRule; result: unknown } | null {
+    for (const [id, demand] of this.demands) {
+      if (demand.decayRate) {
+        this.updateDemand(id, { currentValue: demand.currentValue - demand.decayRate });
+      }
+    }
+    this.settleEmotion();
+
+    const rule = this.selectAction();
+    if (!rule) return null;
+
+    const before = this.calculateUrgency(rule.goal);
+    let result: unknown;
+    try {
+      result = rule.action();
+    } catch (error) {
+      logger.warn(`Action of rule ${rule.id} failed:`, error);
+      this.processEvent({ type: 'punishment', magnitude: 0.2 });
+      throw error;
+    }
+
+    const relief = before - this.calculateUrgency(rule.goal);
+    if (relief !== 0) {
+      this.processEvent({
+        type: relief > 0 ? 'reward' : 'punishment',
+        magnitude: Math.abs(relief) / 2,
+      });
+    }
+    return { rule, result };
+  }
+
+  private settleEmotion(): void {
+    const settle = (value: number, rest: number) => value + (rest - value) * EMOTION_DECAY;
+    const { valence, arousal, dominance } = this.emotion;
+    this.emotion = {
+      valence: settle(valence, NEUTRAL.valence),
+      arousal: settle(arousal, NEUTRAL.arousal),
+      dominance: settle(dominance, NEUTRAL.dominance),
+    };
+  }
+
+  // ─── Goals ──────────────────────────────────────────────────
 
   /**
    * Create a new goal
@@ -152,123 +334,17 @@ export class OpenPsi {
   }
 
   /**
-   * Update drives
-   */
-  updateDrives(): void {
-    for (const drive of this.drives.values()) {
-      // Decay drive value
-      drive.value = Math.max(drive.min, drive.value - drive.decayRate);
-
-      // Generate goals based on low drives
-      if (drive.value < 0.3) {
-        this.createGoal(`Satisfy ${drive.name}`, 1 - drive.value);
-      }
-    }
-  }
-
-  /**
-   * Satisfy a drive
-   */
-  satisfyDrive(driveName: string, amount: number): boolean {
-    const drive = this.drives.get(driveName);
-    if (!drive) return false;
-
-    drive.value = Math.min(drive.max, drive.value + amount);
-    logger.debug(`Satisfied drive ${driveName}: ${drive.value}`);
-
-    return true;
-  }
-
-  /**
-   * Add emotion
-   */
-  addEmotion(name: string, valence: number, arousal: number, duration: number): void {
-    this.emotions.set(name, {
-      name,
-      valence: Math.max(-1, Math.min(1, valence)),
-      arousal: Math.max(0, Math.min(1, arousal)),
-      duration,
-    });
-
-    logger.debug(`Emotion: ${name} (valence: ${valence}, arousal: ${arousal})`);
-  }
-
-  /**
-   * Update emotions (decay over time)
-   */
-  updateEmotions(): void {
-    for (const [name, emotion] of this.emotions.entries()) {
-      emotion.duration -= 1;
-
-      if (emotion.duration <= 0) {
-        this.emotions.delete(name);
-      } else {
-        // Decay arousal
-        emotion.arousal *= 0.95;
-      }
-    }
-  }
-
-  /**
-   * Get dominant emotion
-   */
-  getDominantEmotion(): Emotion | null {
-    if (this.emotions.size === 0) return null;
-
-    let dominant: Emotion | null = null;
-    let maxArousal = -Infinity;
-
-    for (const emotion of this.emotions.values()) {
-      if (emotion.arousal > maxArousal) {
-        maxArousal = emotion.arousal;
-        dominant = emotion;
-      }
-    }
-
-    return dominant;
-  }
-
-  /**
-   * Execute action based on current state
-   */
-  executeAction(): void {
-    // Select goal
-    const goal = this.selectGoal();
-
-    if (goal) {
-      // Simulate working towards goal
-      goal.satisfaction += 0.1;
-
-      // Generate emotion based on progress
-      if (goal.satisfaction > 0.8) {
-        this.addEmotion('joy', 0.8, 0.7, 10);
-      }
-
-      // Satisfy related drives
-      this.satisfyDrive('competence', 0.1);
-    }
-
-    // Update drives
-    this.updateDrives();
-
-    // Update emotions
-    this.updateEmotions();
-  }
-
-  /**
    * Get system state
    */
-  getState(): {
-    goals: Goal[];
-    drives: Drive[];
-    emotions: Emotion[];
-    dominantEmotion: Emotion | null;
-  } {
+  getState(): { goals: Goal[]; demands: Demand[]; emotion: Emotion } {
     return {
-      goals: Array.from(this.goals.values()),
-      drives: Array.from(this.drives.values()),
-      emotions: Array.from(this.emotions.values()),
-      dominantEmotion: this.getDominantEmotion(),
+      goals: [...this.goals.values()],
+      demands: this.getDemands(),
+      emotion: this.getEmotionalState(),
     };
   }
+}
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, value));
 }

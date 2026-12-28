@@ -1,279 +1,104 @@
 import React from 'react'
-import { render, screen, fireEvent } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
+
 import BotSettings from '../BotSettings'
-import { RAGMemoryStore } from '../../chat/DeepTreeEchoBot'
+import SettingsStoreInstance from '../../../stores/settings'
+import { RAGMemoryStore } from '../../chat/RAGMemoryStore'
 
-// Mock the RAGMemoryStore
-jest.mock('../../chat/DeepTreeEchoBot', () => {
-  return {
-    RAGMemoryStore: {
-      getInstance: jest.fn().mockReturnValue({
-        clearMemory: jest.fn(),
-      }),
-    },
-  }
-})
-
-// Mock confirm and alert for memory clearing
-window.confirm = jest.fn()
-window.alert = jest.fn()
-
-// Mock translation function
-jest.mock('../../../hooks/useTranslationFunction', () => ({
+jest.mock('../../../stores/settings', () => ({
   __esModule: true,
-  default: () => jest.fn(str => str),
+  default: { effect: { setDesktopSetting: jest.fn() } },
 }))
 
-describe('BotSettings', () => {
-  const mockSettingsStore = {
-    // Required properties from SettingsStoreState
-    accountId: 1,
-    selfContact: {
-      address: 'test@example.com',
-      displayName: 'Test User',
-      color: '#5555FF',
-      authName: 'Test User',
-      status: 'Available',
-      id: 1,
-      name: 'Test User',
-      profileImage: '',
-      nameAndAddr: 'Test User (test@example.com)',
-      isBlocked: false,
-      isVerified: true,
-      verifier: '',
-      wasSeenRecently: true,
-      lastSeen: new Date().getTime(),
-      isBot: false,
-      isArchiveLink: false,
-      e2eeAvail: true,
-      isProfileVerified: false,
-      verifierId: 0,
-    },
-    settings: {
-      sentbox_watch: '1',
-      mvbox_move: '1',
-      e2ee_enabled: '1',
-      addr: 'test@example.com',
-      displayname: 'Test User',
-      selfstatus: '',
-      mdns_enabled: '1',
-      show_emails: '0',
-      bcc_self: '0',
-      delete_device_after: '0',
-      delete_server_after: '0',
-      webrtc_instance: '',
-      download_limit: '0',
-      only_fetch_mvbox: '0',
-      media_quality: '0',
-      is_chatmail: '0' as const,
-      webxdc_realtime_enabled: '1',
-    },
-    rc: {
-      'log-debug': false,
-      'log-to-console': false,
-      'machine-readable-stacktrace': false,
-      theme: undefined,
-      'theme-watch': false,
-      devmode: false,
-      'translation-watch': false,
-      minimized: false,
-      version: false,
-      v: false,
-      help: false,
-      h: false,
-      'allow-unsafe-core-replacement': false,
-    },
-    desktopSettings: {
-      // Required base settings from DesktopSettingsType
-      bounds: {},
-      HTMLEmailWindowBounds: undefined,
-      lastChats: {},
-      lastSaveDialogLocation: undefined,
-      enterKeySends: false,
-      notifications: true,
-      showNotificationContent: true,
-      locale: null,
-      lastAccount: undefined,
-      enableAVCalls: false,
-      enableBroadcastLists: false,
-      enableChatAuditLog: false,
-      enableOnDemandLocationStreaming: false,
-      zoomFactor: 1,
-      activeTheme: 'system',
-      minimizeToTray: true,
-      syncAllAccounts: true,
-      experimentalEnableMarkdownInMessages: false,
-      enableWebxdcDevTools: false,
-      HTMLEmailAskForRemoteLoadingConfirmation: true,
-      HTMLEmailAlwaysLoadRemoteContent: false,
-      enableRelatedChats: false,
-      galleryImageKeepAspectRatio: false,
-      useSystemUIFont: false,
-      contentProtectionEnabled: false,
-      isMentionsEnabled: true,
-      autostart: true,
+const save = SettingsStoreInstance.effect.setDesktopSetting as jest.Mock
 
-      // Deep Tree Echo Bot settings
-      deepTreeEchoBotEnabled: true,
-      deepTreeEchoBotMemoryEnabled: false,
-      deepTreeEchoBotPersonality: 'Test personality',
-      deepTreeEchoBotApiKey: 'test-api-key',
-      deepTreeEchoBotApiEndpoint: 'https://api.example.com',
-      deepTreeEchoBotVisionEnabled: false,
-      deepTreeEchoBotWebAutomationEnabled: false,
-      deepTreeEchoBotEmbodimentEnabled: false,
-      deepTreeEchoBotPersonaState: '',
-      deepTreeEchoBotMemories: '',
-      deepTreeEchoBotReflections: '',
-      deepTreeEchoBotCognitiveKeys: '',
-    },
-    setDesktopSetting: jest.fn(),
+function show(changes: object = {}, props: object = {}) {
+  const desktopSettings = {
+    deepTreeEchoBotEnabled: true,
+    deepTreeEchoBotPersonality: 'Test personality',
+    deepTreeEchoBotApiKey: 'test-api-key',
+    deepTreeEchoBotApiEndpoint: 'https://api.example.com',
+    ...changes,
   }
+  render(<BotSettings settingsStore={{ desktopSettings } as any} {...props} />)
+}
 
+describe('BotSettings', () => {
   beforeEach(() => {
     jest.clearAllMocks()
+    window.confirm = jest.fn().mockReturnValue(true)
+    window.alert = jest.fn()
   })
 
-  it('renders correctly with initial settings', () => {
-    render(<BotSettings settingsStore={mockSettingsStore} />)
-
-    // Check if main elements are rendered
-    expect(screen.getByText('Deep Tree Echo Bot Settings')).toBeInTheDocument()
-    expect(screen.getByText('Enable Deep Tree Echo Bot')).toBeInTheDocument()
-    expect(screen.getByText('Enable Learning')).toBeInTheDocument()
-    expect(screen.getByText('API Configuration')).toBeInTheDocument()
-    expect(screen.getByText('Bot Personality')).toBeInTheDocument()
-    expect(screen.getByText('Memory Management')).toBeInTheDocument()
-
-    // Check if form elements reflect initial values
+  it('shows the current settings', () => {
+    show()
+    const input = (label: string) =>
+      screen.getByLabelText<HTMLInputElement>(label)
+    expect(input('Enable Deep Tree Echo Bot').checked).toBe(true)
     expect(screen.getByLabelText('API Key:')).toHaveValue('test-api-key')
+    expect(input('API Key:').type).toBe('password')
     expect(screen.getByLabelText('API Endpoint:')).toHaveValue(
       'https://api.example.com'
     )
-    expect(
-      screen.getByPlaceholderText(
-        "Define the bot's personality and behavior..."
-      )
-    ).toHaveValue('Test personality')
-  })
-
-  it('updates settings when form values change', () => {
-    render(<BotSettings settingsStore={mockSettingsStore} />)
-
-    // Change bot enabled toggle
-    const enableSwitch = screen.getByRole('checkbox', {
-      name: 'Enable Deep Tree Echo Bot',
-    })
-    fireEvent.click(enableSwitch)
-    expect(mockSettingsStore.setDesktopSetting).toHaveBeenCalledWith(
-      'deepTreeEchoBotEnabled',
-      true
-    )
-
-    // Change learning toggle
-    const learningSwitch = screen.getByRole('checkbox', {
-      name: 'Enable Learning',
-    })
-    fireEvent.click(learningSwitch)
-    expect(mockSettingsStore.setDesktopSetting).toHaveBeenCalledWith(
-      'deepTreeEchoBotMemoryEnabled',
-      true
-    )
-
-    // Change API key
-    const apiKeyInput = screen.getByLabelText('API Key:')
-    fireEvent.change(apiKeyInput, { target: { value: 'new-api-key' } })
-    expect(mockSettingsStore.setDesktopSetting).toHaveBeenCalledWith(
-      'deepTreeEchoBotApiKey',
-      'new-api-key'
-    )
-
-    // Change API endpoint
-    const apiEndpointInput = screen.getByLabelText('API Endpoint:')
-    fireEvent.change(apiEndpointInput, {
-      target: { value: 'https://new-endpoint.com' },
-    })
-    expect(mockSettingsStore.setDesktopSetting).toHaveBeenCalledWith(
-      'deepTreeEchoBotApiEndpoint',
-      'https://new-endpoint.com'
-    )
-
-    // Change personality
-    const personalityTextarea = screen.getByPlaceholderText(
-      "Define the bot's personality and behavior..."
-    )
-    fireEvent.change(personalityTextarea, {
-      target: { value: 'New personality description' },
-    })
-    expect(mockSettingsStore.setDesktopSetting).toHaveBeenCalledWith(
-      'deepTreeEchoBotPersonality',
-      'New personality description'
+    expect(screen.getByLabelText('Bot Personality')).toHaveValue(
+      'Test personality'
     )
   })
 
-  it('clears memory when clear button is clicked and confirmed', () => {
-    ;(window.confirm as jest.Mock).mockReturnValue(true)
-
-    render(<BotSettings settingsStore={mockSettingsStore} />)
-
-    const clearButton = screen.getByRole('button', { name: 'Clear Memory' })
-    fireEvent.click(clearButton)
-
-    expect(window.confirm).toHaveBeenCalledWith(
-      "Are you sure you want to clear all of Deep Tree Echo's memory? This action cannot be undone."
-    )
-
-    const { clearMemory } = RAGMemoryStore.getInstance()
-    expect(clearMemory).toHaveBeenCalled()
-    expect(window.alert).toHaveBeenCalledWith('Memory has been cleared.')
+  it.each([
+    ['API Key:', 'deepTreeEchoBotApiKey'],
+    ['API Endpoint:', 'deepTreeEchoBotApiEndpoint'],
+    ['Model:', 'deepTreeEchoBotModel'],
+    ['Bot Personality', 'deepTreeEchoBotPersonality'],
+  ])('saves %s through the store that the bot reads', (label, key) => {
+    show()
+    fireEvent.change(screen.getByLabelText(label), { target: { value: 'new' } })
+    expect(save).toHaveBeenCalledWith(key, 'new')
   })
 
-  it('does not clear memory if confirmation is cancelled', () => {
-    ;(window.confirm as jest.Mock).mockReturnValue(false)
-
-    render(<BotSettings settingsStore={mockSettingsStore} />)
-
-    const clearButton = screen.getByRole('button', { name: 'Clear Memory' })
-    fireEvent.click(clearButton)
-
-    expect(window.confirm).toHaveBeenCalled()
-
-    const { clearMemory } = RAGMemoryStore.getInstance()
-    expect(clearMemory).not.toHaveBeenCalled()
-    expect(window.alert).not.toHaveBeenCalled()
+  it('switches the bot on and off', () => {
+    show({ deepTreeEchoBotEnabled: false })
+    fireEvent.click(screen.getByLabelText('Enable Deep Tree Echo Bot'))
+    expect(save).toHaveBeenCalledWith('deepTreeEchoBotEnabled', true)
   })
 
-  it('disables inputs when bot is disabled', () => {
-    render(
-      <BotSettings
-        settingsStore={{
-          ...mockSettingsStore,
-          desktopSettings: {
-            ...mockSettingsStore.desktopSettings,
-            deepTreeEchoBotEnabled: false,
-          },
-        }}
-      />
-    )
+  it('only offers the main switch and clearing memory while the bot is off', () => {
+    show({ deepTreeEchoBotEnabled: false })
+    const usable = [
+      ...screen.getAllByRole('checkbox'),
+      ...screen.getAllByRole('textbox'),
+      ...screen.getAllByRole('button'),
+    ].filter(element => !(element as HTMLInputElement).disabled)
+    expect(usable).toEqual([
+      screen.getByLabelText('Enable Deep Tree Echo Bot'),
+      screen.getByRole('button', { name: 'Clear Memory' }),
+    ])
+  })
 
-    // Learning switch should be disabled
-    const learningSwitch = screen.getByRole('checkbox', {
-      name: 'Enable Learning',
+  it('clears memory once confirmed', () => {
+    const memory = RAGMemoryStore.getInstance()
+    memory.addEntry({
+      chatId: 1,
+      messageId: 1,
+      text: 'secret',
+      timestamp: 0,
+      sender: '',
+      isOutgoing: false,
     })
-    expect(learningSwitch).toBeDisabled()
+    show()
+    ;(window.confirm as jest.Mock).mockReturnValueOnce(false)
+    fireEvent.click(screen.getByText('Clear Memory'))
+    expect(memory.getAllMemory()).toHaveLength(1)
+    fireEvent.click(screen.getByText('Clear Memory'))
+    expect(memory.getAllMemory()).toEqual([])
+  })
 
-    // API inputs should be disabled
-    expect(screen.getByLabelText('API Key:')).toBeDisabled()
-    expect(screen.getByLabelText('API Endpoint:')).toBeDisabled()
-
-    // Personality textarea should be disabled
-    expect(
-      screen.getByPlaceholderText(
-        "Define the bot's personality and behavior..."
-      )
-    ).toBeDisabled()
-
-    // Clear memory button should be disabled
-    expect(screen.getByRole('button', { name: 'Clear Memory' })).toBeDisabled()
+  it('leads to the advanced settings where there are any', () => {
+    show()
+    expect(screen.queryByText('Advanced Settings')).toBeNull()
+    const onNavigateToAdvanced = jest.fn()
+    show({}, { onNavigateToAdvanced })
+    fireEvent.click(screen.getByText('Advanced Settings'))
+    expect(onNavigateToAdvanced).toHaveBeenCalled()
   })
 })

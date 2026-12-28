@@ -86,7 +86,7 @@ describe('PatternMatcher', () => {
 
       const bindings = patternMatcher.matchWithVariables(pattern);
 
-      expect(bindings.length).toBeGreaterThanOrEqual(0);
+      expect(bindings).toEqual([{ X: cat }]);
     });
 
     it('should support variable constraints', () => {
@@ -205,7 +205,10 @@ describe('PatternMatcher', () => {
       const transitivePatterns = patternMatcher.findTransitive('ImplicationLink', a.id, 3);
 
       // Should find path a -> b -> c
-      expect(transitivePatterns.length).toBeGreaterThanOrEqual(0);
+      expect(transitivePatterns).toEqual([
+        [a.id, b.id],
+        [a.id, b.id, c.id],
+      ]);
     });
   });
 
@@ -237,6 +240,33 @@ describe('PatternMatcher', () => {
       const results = patternMatcher.findPattern(pattern);
 
       expect(results).toEqual([]);
+    });
+  });
+
+  describe('joined queries', () => {
+    it('gives a variable the same meaning in every pattern', () => {
+      const [cat, rock, animal, soft] = ['cat', 'rock', 'animal', 'soft'].map((name) =>
+        atomSpace.addNode('ConceptNode', name)
+      );
+      atomSpace.addLink('InheritanceLink', [cat.id, animal.id]);
+      atomSpace.addLink('InheritanceLink', [rock.id, animal.id], { strength: 0 });
+      atomSpace.addLink('InheritanceLink', [cat.id, soft.id]);
+
+      const is = (what: string): Pattern => ({
+        type: 'InheritanceLink',
+        minStrength: 0.5,
+        outgoing: [
+          { type: 'ConceptNode', name: 'X', variable: true },
+          { type: 'ConceptNode', name: what },
+        ],
+      });
+      const results = patternMatcher.query([is('animal'), is('soft')]);
+      expect(results.map((result) => result.bindings.get('X')?.name)).toEqual(['cat']);
+    });
+
+    it('does not match a node against a pattern with members', () => {
+      atomSpace.addNode('ConceptNode', 'lonely');
+      expect(patternMatcher.findPattern({ type: 'ConceptNode', outgoing: [] })).toEqual([]);
     });
   });
 });

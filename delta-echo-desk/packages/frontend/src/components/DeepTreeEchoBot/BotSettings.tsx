@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react'
 import { getLogger } from '../../../../shared/logger'
 import { runtime } from '@deltachat-desktop/runtime-interface'
 import { CognitiveFunctionType, LLMService } from './LLMService'
+import { RAGMemoryStore } from './RAGMemoryStore'
 import { DesktopSettingsType } from '../../../../shared/shared-types'
 
 const log = getLogger('render/components/DeepTreeEchoBot/BotSettings')
@@ -183,27 +184,8 @@ const BotSettings: React.FC<BotSettingsProps> = ({
       }` as keyof DesktopSettingsType
       await runtime.setDesktopSetting(settingKey, value as any)
 
-      // If this is a feature toggle, ensure immediate activation/deactivation
-      if (
-        [
-          'memoryEnabled',
-          'visionEnabled',
-          'webAutomationEnabled',
-          'embodimentEnabled',
-        ].includes(key)
-      ) {
-        const llmService = LLMService.getInstance()
-        if (key === 'memoryEnabled') {
-          value ? llmService.enableMemory() : llmService.disableMemory()
-        } else if (key === 'visionEnabled') {
-          value ? llmService.enableVision() : llmService.disableVision()
-        } else if (key === 'webAutomationEnabled') {
-          value
-            ? llmService.enableWebAutomation()
-            : llmService.disableWebAutomation()
-        } else if (key === 'embodimentEnabled') {
-          value ? llmService.enableEmbodiment() : llmService.disableEmbodiment()
-        }
+      if (key === 'memoryEnabled') {
+        RAGMemoryStore.getInstance().setEnabled(Boolean(value))
       }
 
       log.info(`Successfully updated ${key} to ${value}`)

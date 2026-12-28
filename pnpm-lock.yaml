@@ -249,6 +249,9 @@ importers:
       debounce:
         specifier: ^1.2.1
         version: 1.2.1
+      deep-tree-echo-core:
+        specifier: workspace:*
+        version: link:../../../deep-tree-echo-core
       emoji-js-clean:
         specifier: ^4.0.0
         version: 4.0.0
@@ -735,6 +738,9 @@ importers:
       debounce:
         specifier: ^1.2.1
         version: 1.2.1
+      deep-tree-echo-core:
+        specifier: workspace:*
+        version: link:../../../deep-tree-echo-core
       emoji-js-clean:
         specifier: ^4.0.0
         version: 4.0.0
@@ -882,6 +888,10 @@ importers:
         version: 5.2.0(ts-node@10.9.2(@types/node@20.19.27)(typescript@5.9.3))(typescript@5.9.3)
 
   deltecho2/packages/inferno-kernel:
+    dependencies:
+      '@deltecho/reasoning':
+        specifier: workspace:*
+        version: link:../../../packages/reasoning
     devDependencies:
       typescript:
         specifier: 'catalog:'
@@ -1515,11 +1525,10 @@ importers:
         version: 5.9.3
 
   packages/reasoning:
-    dependencies:
-      '@deltecho/cognitive':
-        specifier: workspace:*
-        version: link:../cognitive
     devDependencies:
+      '@jest/globals':
+        specifier: ^29.7.0
+        version: 29.7.0
       '@types/jest':
         specifier: ^29.5.14
         version: 29.5.14
@@ -1597,6 +1606,9 @@ importers:
       '@types/three':
         specifier: ^0.182.0
         version: 0.182.0
+      deep-tree-echo-core:
+        specifier: workspace:*
+        version: link:../../deep-tree-echo-core
       lucide-react:
         specifier: ^0.562.0
         version: 0.562.0(@types/react@18.3.27)(react@18.3.1)

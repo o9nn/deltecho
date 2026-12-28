@@ -170,4 +170,59 @@ describe('LLMService', () => {
       expect(passedMessages[1]).toEqual({ role: 'user', content: userInput })
     })
   })
+
+  describe('other providers', () => {
+    const ask = (config: object, data: object) => {
+      const fetchMock = jest
+        .fn()
+        .mockResolvedValue({ ok: true, json: async () => data })
+      global.fetch = fetchMock
+      return LLMService.getInstance()
+        .generateResponse(
+          [
+            { role: 'system', content: 'Be brief' },
+            { role: 'user', content: 'Hi' },
+          ],
+          { model: 'gpt-3.5-turbo', ...config }
+        )
+        .then(reply => ({
+          reply,
+          headers: fetchMock.mock.calls[0][1].headers,
+          body: JSON.parse(fetchMock.mock.calls[0][1].body),
+        }))
+    }
+
+    it('speaks the format of Claude', async () => {
+      const { reply, headers, body } = await ask(
+        { apiKey: 'k', apiEndpoint: 'https://api.anthropic.com/v1/messages' },
+        {
+          stop_reason: 'end_turn',
+          content: [
+            { type: 'thinking', thinking: '' },
+            { type: 'text', text: 'Hello' },
+          ],
+        }
+      )
+      expect(reply).toBe('Hello')
+      expect(headers['x-api-key']).toBe('k')
+      expect(body).toMatchObject({
+        model: 'claude-opus-5-6',
+        system: 'Be brief',
+        messages: [{ role: 'user', content: 'Hi' }],
+      })
+      expect(body).not.toHaveProperty('temperature')
+    })
+
+    it('needs no key for a server on this computer', async () => {
+      const { reply, headers } = await ask(
+        {
+          apiKey: '',
+          apiEndpoint: 'http://localhost:11434/v1/chat/completions',
+        },
+        { choices: [{ message: { content: 'Hello' } }] }
+      )
+      expect(reply).toBe('Hello')
+      expect(headers).not.toHaveProperty('Authorization')
+    })
+  })
 })

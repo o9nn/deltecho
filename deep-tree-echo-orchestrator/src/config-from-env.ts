@@ -172,8 +172,7 @@ export function configFromEnv(env: Env = process.env): Partial<OrchestratorConfi
       },
       coreSelf: {
         lucy: {
-          baseUrl:
-            text('DEEP_TREE_ECHO_LUCY_ENDPOINT', 'LUCY_BASE_URL') ?? 'http://localhost:8081',
+          baseUrl: text('DEEP_TREE_ECHO_LUCY_ENDPOINT', 'LUCY_BASE_URL') ?? 'http://localhost:8081',
           modelName: text('DEEP_TREE_ECHO_LUCY_MODEL', 'LUCY_MODEL_NAME') ?? 'lucy-dte',
         },
         identity: {

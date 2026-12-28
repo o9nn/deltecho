@@ -148,6 +148,12 @@ export class RAGMemoryStore {
         }
     }
     /**
+     * All memories, oldest first
+     */
+    getAllMemories() {
+        return [...this.memories];
+    }
+    /**
      * Retrieve all memories for a specific chat
      */
     getMemoriesByChat(chatId) {
@@ -215,7 +221,8 @@ export class RAGMemoryStore {
             const recencyBoost = Math.exp(-ageInDays / 30); // Decay over 30 days
             // Combine TF-IDF with recency (70% relevance, 30% recency)
             const finalScore = tfidfScore * 0.7 + recencyBoost * 0.3;
-            return { memory, score: finalScore };
+            // Being recent does not make a memory relevant
+            return { memory, score: tfidfScore > 0 ? finalScore : 0 };
         });
         // Filter out zero-score results and sort by score
         return scoredMemories
@@ -230,9 +237,10 @@ export class RAGMemoryStore {
     tokenize(text) {
         return text
             .toLowerCase()
-            .replace(/[^\w\s]/g, ' ')
-            .split(/\s+/)
-            .filter((word) => word.length > 2 && !this.isStopWord(word));
+            .split(/[^\p{L}\p{N}_]+/u)
+            .filter((word) => word.length > 2 && !this.isStopWord(word))
+            // So that a search for "banana" also finds "bananas"
+            .map((word) => word.replace(/([^s])s$/, '$1'));
     }
     /**
      * Check if word is a common stop word

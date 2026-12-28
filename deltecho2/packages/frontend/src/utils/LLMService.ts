@@ -31,7 +31,7 @@ export class LLMService {
   private config: LLMConfig = {
     apiKey: '',
     apiEndpoint: 'https://api.openai.com/v1/chat/completions',
-    model: 'gpt-3.5-turbo',
+    model: 'gpt-4o-mini',
     temperature: 0.7,
     maxTokens: 1000,
   }
@@ -56,12 +56,20 @@ export class LLMService {
     try {
       const config = { ...this.config, ...overrideConfig }
 
-      if (!config.apiKey) {
+      // Servers on this computer, such as Ollama, need no key
+      const isLocal = ['localhost', '127.0.0.1', '[::1]'].includes(
+        new URL(config.apiEndpoint).hostname
+      )
+      if (!config.apiKey && !isLocal) {
         throw new Error('API Key is not configured')
       }
 
+      if (new URL(config.apiEndpoint).hostname === 'api.anthropic.com') {
+        return await this.askClaude(messages, config)
+      }
+
       const requestPayload: OpenAIRequestParams = {
-        model: config.model || 'gpt-3.5-turbo',
+        model: config.model || 'gpt-4o-mini',
         messages,
         temperature: config.temperature,
         max_tokens: config.maxTokens,
@@ -71,16 +79,13 @@ export class LLMService {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${config.apiKey}`,
+          ...(config.apiKey && { Authorization: `Bearer ${config.apiKey}` }),
         },
         body: JSON.stringify(requestPayload),
       })
 
       if (!response.ok) {
-        const errorData = await response.json()
-        throw new Error(
-          `API Error: ${response.status} - ${JSON.stringify(errorData)}`
-        )
+        throw new Error(await describeFailure(response))
       }
 
       const data = await response.json()
@@ -89,6 +94,47 @@ export class LLMService {
       log.error('Error generating response from LLM:', error)
       throw error
     }
+  }
+
+  /**
+   * Claude has its own request format, accepts no sampling parameters, and
+   * thinks before it answers. Thinking counts towards max_tokens.
+   */
+  private async askClaude(
+    messages: ChatMessage[],
+    config: LLMConfig
+  ): Promise<string> {
+    const response = await fetch(config.apiEndpoint, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': config.apiKey,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true',
+      },
+      body: JSON.stringify({
+        model: config.model?.startsWith('claude-')
+          ? config.model
+          : 'claude-opus-5-6',
+        max_tokens: (config.maxTokens ?? 1000) + 8192,
+        system: messages.find(({ role }) => role === 'system')?.content,
+        messages: messages.filter(({ role }) => role !== 'system'),
+      }),
+    })
+    if (!response.ok) {
+      throw new Error(await describeFailure(response))
+    }
+
+    const data: {
+      content: Array<{ type: string; text?: string }>
+      stop_reason: string
+    } = await response.json()
+    if (data.stop_reason === 'refusal') {
+      throw new Error('The model declined to answer')
+    }
+    return data.content
+      .map(block => (block.type === 'text' ? block.text : ''))
+      .join('')
   }
 
   public async generateResponseWithContext(
@@ -125,4 +171,10 @@ export class LLMService {
 
     return this.generateResponse(messages)
   }
+}
+
+async function describeFailure(response: Response): Promise<string> {
+  // Proxies and gateways do not always answer in JSON
+  const detail = await response.json().catch(() => response.statusText)
+  return `API Error: ${response.status} - ${JSON.stringify(detail)}`
 }

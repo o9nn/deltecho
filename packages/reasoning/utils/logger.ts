@@ -20,8 +20,11 @@ const LOG_LEVEL_PRIORITY: Record<LogLevel, number> = {
   error: 3,
 };
 
-let minLevel: LogLevel = (process.env.LOG_LEVEL as LogLevel) || 'info';
-const enableColors = process.env.NO_COLOR !== 'true';
+// Also runs in browsers, which have no process
+const env: Record<string, string | undefined> =
+  typeof process === 'undefined' ? {} : (process.env ?? {});
+let minLevel: LogLevel = (env.LOG_LEVEL as LogLevel) || 'info';
+const enableColors = env.NO_COLOR !== 'true';
 
 const COLORS = {
   reset: '\x1b[0m',

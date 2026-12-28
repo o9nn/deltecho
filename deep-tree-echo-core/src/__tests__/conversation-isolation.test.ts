@@ -54,6 +54,16 @@ describe('RAGMemoryStore', () => {
   });
 });
 
+describe('RAGMemoryStore search', () => {
+  it('finds only memories that have something to do with the query', async () => {
+    const store = new RAGMemoryStore(new InMemoryStorage());
+    store.setEnabled(true);
+    await store.storeMemory(memory(1, 'apples are red'));
+    await store.storeMemory(memory(1, 'the sky is blue'));
+    expect(store.searchMemories('red apples').map((m) => m.text)).toEqual(['apples are red']);
+  });
+});
+
 describe('VectorMemoryStore', () => {
   it('confines semantic search and recall to one chat when asked', async () => {
     const store = new VectorMemoryStore(new InMemoryStorage());

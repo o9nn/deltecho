@@ -6,261 +6,230 @@
  * architecture, implemented here as a kernel service.
  */
 
-import { Atom, AtomSpace, TruthValue } from '../atomspace/AtomSpace.js';
-import { PatternMatcher } from '../atomspace/PatternMatcher.js';
+import { Atom, AtomSpace, AtomType, TruthValue } from '../atomspace/AtomSpace.js';
 import { getLogger } from '../utils/logger.js';
 
 const logger = getLogger('PLNEngine');
 
 export interface InferenceRule {
   name: string;
+  /** Types of the atoms the rule reasons from */
   premises: string[];
+  /** Type of the atom the rule concludes */
   conclusion: string;
+  /** Add the conclusion to the space, or return null if the premises do not support one */
   apply: (premises: Atom[], atomSpace: AtomSpace) => Atom | null;
+  /**
+   * Premises worth trying. Rules whose premises must share an atom should walk
+   * the graph here. Without this every combination of premises is tried.
+   */
+  candidates?: (atomSpace: AtomSpace) => Iterable<Atom[]>;
 }
+
+type Relation = 'ImplicationLink' | 'InheritanceLink';
+
+/** A goal counts as proven above this strength */
+const PROOF_THRESHOLD = 0.7;
 
 /**
  * PLNEngine - Probabilistic reasoning at the kernel level
+ *
+ * The built-in rules, where S, M and P are atoms and → is a relation:
+ *
+ *   deduction    S→M, M→P          ⊢ S→P
+ *   similarity   S~M, M→P          ⊢ S→P
+ *   abduction    S→M, M observed   ⊢ S observed
+ *   induction    M→S, M→P          ⊢ S→P
+ *
+ * Each step costs confidence, most for induction and abduction, which guess.
+ * A conclusion never replaces something the space holds more confidently.
  */
 export class PLNEngine {
   private atomSpace: AtomSpace;
-  private patternMatcher: PatternMatcher;
   private rules: Map<string, InferenceRule>;
+  private customRules: Set<string>;
 
   constructor(atomSpace: AtomSpace) {
     this.atomSpace = atomSpace;
-    this.patternMatcher = new PatternMatcher(atomSpace);
     this.rules = new Map();
+    this.customRules = new Set();
     this.initializeRules();
   }
 
   /**
-   * Initialize standard PLN inference rules
+   * Initialize standard PLN inference rules, surest first
    */
   private initializeRules(): void {
-    // Deduction rule: If A->B and B->C, infer A->C
-    this.registerRule({
-      name: 'deduction',
-      premises: ['ImplicationLink', 'ImplicationLink'],
-      conclusion: 'ImplicationLink',
-      apply: (premises, atomSpace) => {
-        return this.applyDeduction(premises, atomSpace);
-      },
-    });
+    for (const relation of ['ImplicationLink', 'InheritanceLink'] as const) {
+      this.addRule({
+        name: relation === 'ImplicationLink' ? 'deduction' : 'inheritance-deduction',
+        premises: [relation, relation],
+        conclusion: relation,
+        candidates: function* (space) {
+          for (const first of space.getAtomsByType(relation)) {
+            for (const second of linksFrom(space, relation, first.outgoing![1])) {
+              yield [first, second];
+            }
+          }
+        },
+        apply: ([first, second], space) =>
+          conclude(
+            space,
+            relation,
+            first.outgoing![0],
+            second.outgoing![1],
+            deductionFormula(first.truthValue, second.truthValue)
+          ),
+      });
+    }
 
-    // Induction rule: Generalize from examples
-    this.registerRule({
-      name: 'induction',
-      premises: ['InheritanceLink'],
-      conclusion: 'InheritanceLink',
-      apply: (premises, atomSpace) => {
-        return this.applyInduction(premises, atomSpace);
-      },
-    });
-
-    // Abduction rule: Infer cause from effect
-    this.registerRule({
-      name: 'abduction',
-      premises: ['ImplicationLink', 'EvaluationLink'],
-      conclusion: 'EvaluationLink',
-      apply: (premises, atomSpace) => {
-        return this.applyAbduction(premises, atomSpace);
-      },
-    });
-
-    // Similarity rule: A similar to B, B has property P, infer A has property P
-    this.registerRule({
+    this.addRule({
       name: 'similarity',
       premises: ['SimilarityLink', 'InheritanceLink'],
       conclusion: 'InheritanceLink',
-      apply: (premises, atomSpace) => {
-        return this.applySimilarity(premises, atomSpace);
+      candidates: function* (space) {
+        for (const similarity of space.getAtomsByType('SimilarityLink')) {
+          for (const member of similarity.outgoing!) {
+            for (const inheritance of linksFrom(space, 'InheritanceLink', member)) {
+              yield [similarity, inheritance];
+            }
+          }
+        }
+      },
+      apply: ([similarity, inheritance], space) => {
+        const [known, property] = inheritance.outgoing!;
+        const other = similarity.outgoing!.find((id) => id !== known);
+        return other === undefined
+          ? null
+          : conclude(
+              space,
+              'InheritanceLink',
+              other,
+              property,
+              similarityFormula(similarity.truthValue, inheritance.truthValue)
+            );
       },
     });
+
+    this.addRule({
+      name: 'abduction',
+      premises: ['ImplicationLink', 'EvaluationLink'],
+      conclusion: 'EvaluationLink',
+      candidates: function* (space) {
+        for (const implication of space.getAtomsByType('ImplicationLink')) {
+          const observed = space.findLink('EvaluationLink', [implication.outgoing![1]]);
+          if (observed) yield [implication, observed];
+        }
+      },
+      apply: ([implication, observed], space) =>
+        addIfStronger(
+          space,
+          'EvaluationLink',
+          [implication.outgoing![0]],
+          abductionFormula(implication.truthValue, observed.truthValue)
+        ),
+    });
+
+    this.addRule({
+      name: 'induction',
+      premises: ['InheritanceLink', 'InheritanceLink'],
+      conclusion: 'InheritanceLink',
+      candidates: function* (space) {
+        for (const first of space.getAtomsByType('InheritanceLink')) {
+          for (const second of linksFrom(space, 'InheritanceLink', first.outgoing![0])) {
+            if (first !== second) yield [first, second];
+          }
+        }
+      },
+      apply: ([first, second], space) =>
+        conclude(
+          space,
+          'InheritanceLink',
+          first.outgoing![1],
+          second.outgoing![1],
+          inductionFormula(first.truthValue, second.truthValue)
+        ),
+    });
+  }
+
+  private addRule(rule: InferenceRule): void {
+    this.rules.set(rule.name, rule);
+    logger.debug(`Registered rule: ${rule.name}`);
   }
 
   /**
    * Register a new inference rule
    */
   registerRule(rule: InferenceRule): void {
-    this.rules.set(rule.name, rule);
-    logger.debug(`Registered rule: ${rule.name}`);
+    this.addRule(rule);
+    this.customRules.add(rule.name);
   }
 
   /**
-   * Apply deduction rule: A->B, B->C => A->C
-   */
-  private applyDeduction(premises: Atom[], atomSpace: AtomSpace): Atom | null {
-    if (premises.length < 2) return null;
-
-    const ab = premises[0];
-    const bc = premises[1];
-
-    // Check if premises connect (B is common)
-    if (!ab.outgoing || !bc.outgoing) return null;
-    if (ab.outgoing.length !== 2 || bc.outgoing.length !== 2) return null;
-
-    // Use string comparison for atom IDs (IDs are always strings)
-    if (String(ab.outgoing[1]) !== String(bc.outgoing[0])) return null;
-
-    // Create A->C with combined truth value
-    const tv = this.deductionFormula(ab.truthValue, bc.truthValue);
-
-    const conclusion = atomSpace.addLink('ImplicationLink', [ab.outgoing[0], bc.outgoing[1]], tv);
-
-    logger.debug('Applied deduction rule');
-    return conclusion;
-  }
-
-  /**
-   * Apply induction rule: Generalize from specific examples
-   */
-  private applyInduction(premises: Atom[], atomSpace: AtomSpace): Atom | null {
-    if (premises.length < 1) return null;
-
-    const example = premises[0];
-    if (!example.outgoing || example.outgoing.length !== 2) return null;
-
-    // Simple induction: strengthen existing inheritance links
-    const tv = this.inductionFormula(example.truthValue);
-
-    // Find or create generalized inheritance link
-    const conclusion = atomSpace.addLink('InheritanceLink', example.outgoing, tv);
-
-    logger.debug('Applied induction rule');
-    return conclusion;
-  }
-
-  /**
-   * Apply abduction rule: Infer likely cause from effect
-   */
-  private applyAbduction(premises: Atom[], atomSpace: AtomSpace): Atom | null {
-    if (premises.length < 2) return null;
-
-    const implication = premises[0];
-    const effect = premises[1];
-
-    if (!implication.outgoing || implication.outgoing.length !== 2) return null;
-
-    // Check if effect matches consequent
-    const tv = this.abductionFormula(implication.truthValue, effect.truthValue);
-
-    const conclusion = atomSpace.addLink('EvaluationLink', [implication.outgoing[0]], tv);
-
-    logger.debug('Applied abduction rule');
-    return conclusion;
-  }
-
-  /**
-   * Apply similarity rule: Transfer properties via similarity
-   */
-  private applySimilarity(premises: Atom[], atomSpace: AtomSpace): Atom | null {
-    if (premises.length < 2) return null;
-
-    const similarity = premises[0];
-    const inheritance = premises[1];
-
-    if (!similarity.outgoing || similarity.outgoing.length !== 2) return null;
-    if (!inheritance.outgoing || inheritance.outgoing.length !== 2) return null;
-
-    // Check if atoms are related
-    const tv = this.similarityFormula(similarity.truthValue, inheritance.truthValue);
-
-    const conclusion = atomSpace.addLink(
-      'InheritanceLink',
-      [similarity.outgoing[1], inheritance.outgoing[1]],
-      tv
-    );
-
-    logger.debug('Applied similarity rule');
-    return conclusion;
-  }
-
-  /**
-   * Deduction truth value formula
-   */
-  private deductionFormula(tv1: TruthValue, tv2: TruthValue): TruthValue {
-    return {
-      strength: tv1.strength * tv2.strength,
-      confidence: Math.min(tv1.confidence, tv2.confidence) * 0.9,
-    };
-  }
-
-  /**
-   * Induction truth value formula
-   */
-  private inductionFormula(tv: TruthValue): TruthValue {
-    return {
-      strength: tv.strength,
-      confidence: Math.min(tv.confidence * 0.8, 0.9),
-    };
-  }
-
-  /**
-   * Abduction truth value formula
-   */
-  private abductionFormula(tv1: TruthValue, tv2: TruthValue): TruthValue {
-    return {
-      strength: tv1.strength * tv2.strength * 0.8,
-      confidence: Math.min(tv1.confidence, tv2.confidence) * 0.7,
-    };
-  }
-
-  /**
-   * Similarity truth value formula
-   */
-  private similarityFormula(tv1: TruthValue, tv2: TruthValue): TruthValue {
-    return {
-      strength: tv1.strength * tv2.strength * 0.9,
-      confidence: Math.min(tv1.confidence, tv2.confidence) * 0.8,
-    };
-  }
-
-  /**
-   * Execute one forward chaining inference step
+   * Draw conclusions from what is known, building on earlier ones, until nothing
+   * new follows or the limit is reached
+   *
+   * @returns the atoms that were added or became more certain
    */
   forwardChain(maxInferences: number = 10): Atom[] {
-    const newAtoms: Atom[] = [];
-    let inferences = 0;
+    const concluded: Atom[] = [];
 
-    for (const rule of this.rules.values()) {
-      if (inferences >= maxInferences) break;
+    for (let progress = true; progress && concluded.length < maxInferences; ) {
+      progress = false;
+      for (const rule of this.rules.values()) {
+        for (const premises of [...this.candidatesFor(rule)]) {
+          if (concluded.length >= maxInferences) return concluded;
 
-      // Find applicable premises
-      const premises = this.findPremises(rule);
-
-      for (const premiseSet of premises) {
-        if (inferences >= maxInferences) break;
-
-        const conclusion = rule.apply(premiseSet, this.atomSpace);
-        if (conclusion) {
-          newAtoms.push(conclusion);
-          inferences++;
+          const conclusion = this.applyForNews(rule, premises);
+          if (conclusion) {
+            concluded.push(conclusion);
+            progress = true;
+          }
         }
       }
     }
 
-    logger.debug(`Forward chaining: ${inferences} inferences`);
-    return newAtoms;
+    logger.debug(`Forward chaining: ${concluded.length} inferences`);
+    return concluded;
   }
 
   /**
-   * Execute backward chaining inference to prove a goal
+   * Apply a rule and return its conclusion only if it changed what is known
+   */
+  private applyForNews(rule: InferenceRule, premises: Atom[]): Atom | null {
+    const size = this.atomSpace.getSize();
+    const conclusion = rule.apply(premises, this.atomSpace);
+    if (!conclusion) return null;
+    // The built-in rules only return news. Others may repeat themselves.
+    return !this.customRules.has(rule.name) || this.atomSpace.getSize() > size ? conclusion : null;
+  }
+
+  /**
+   * Find out whether a goal follows from what is known, without adding to it
+   *
+   * Links of implication and inheritance are proven through chains of any of the
+   * built-in rules that preserve truth. Rules registered separately are applied
+   * once each, and may add their conclusions.
+   *
+   * @param maxDepth most steps in a proof
    */
   backwardChain(goal: Atom, maxDepth: number = 5): boolean {
     if (maxDepth <= 0) return false;
+    if (goal.truthValue.strength > PROOF_THRESHOLD) return true;
 
-    // Check if goal already proven
-    if (goal.truthValue.strength > 0.7) return true;
+    if (isRelation(goal) && goal.outgoing?.length === 2) {
+      const [from, to] = goal.outgoing;
+      const strength = this.deriveStrength(goal.type, from, to, maxDepth, new Set([from]));
+      if (strength > PROOF_THRESHOLD) return true;
+    }
 
-    // Try to find rules that can prove the goal
-    for (const rule of this.rules.values()) {
-      // Simplified backward chaining - find premises that lead to goal
-      const premises = this.findPremises(rule);
-
-      for (const premiseSet of premises) {
-        const conclusion = rule.apply(premiseSet, this.atomSpace);
-        if (conclusion && this.atomsEquivalent(conclusion, goal)) {
+    for (const name of this.customRules) {
+      const rule = this.rules.get(name)!;
+      if (rule.conclusion !== goal.type) continue;
+      for (const premises of [...this.candidatesFor(rule)]) {
+        const conclusion = rule.apply(premises, this.atomSpace);
+        // Equal atoms are the same atom, so this compares content
+        if (conclusion?.id === goal.id && conclusion.truthValue.strength > PROOF_THRESHOLD) {
           return true;
         }
       }
@@ -270,40 +239,136 @@ export class PLNEngine {
   }
 
   /**
-   * Find applicable premises for a rule
+   * The strength of the best argument that `from` leads to `to`
    */
-  private findPremises(rule: InferenceRule): Atom[][] {
-    const results: Atom[][] = [];
+  private deriveStrength(
+    relation: Relation,
+    from: string,
+    to: string,
+    depth: number,
+    visited: Set<string>
+  ): number {
+    let best = 0;
+    if (depth <= 0) return best;
 
-    // Simplified premise finding - get atoms matching premise types
-    const premises: Atom[][] = [];
-    for (const premiseType of rule.premises) {
-      const atoms = this.atomSpace.getAtomsByType(premiseType as any);
-      premises.push(atoms);
-    }
-
-    // Generate combinations (simplified)
-    if (premises.length > 0) {
-      for (const atom of premises[0]) {
-        results.push([
-          atom,
-          ...premises
-            .slice(1)
-            .map((p) => p[0])
-            .filter((a) => a),
-        ]);
+    for (const { outgoing, truthValue } of linksFrom(this.atomSpace, relation, from)) {
+      const next = outgoing![1];
+      if (next === to) {
+        best = Math.max(best, truthValue.strength);
+      } else if (!visited.has(next)) {
+        const rest = this.deriveStrength(
+          relation,
+          next,
+          to,
+          depth - 1,
+          new Set([...visited, next])
+        );
+        best = Math.max(best, truthValue.strength * rest);
       }
     }
 
-    return results;
+    if (relation === 'InheritanceLink') {
+      for (const similarity of this.atomSpace.getIncoming(from)) {
+        if (similarity.type !== 'SimilarityLink') continue;
+        const other = similarity.outgoing!.find((id) => id !== from);
+        if (other === undefined || visited.has(other)) continue;
+        const rest = this.deriveStrength(
+          relation,
+          other,
+          to,
+          depth - 1,
+          new Set([...visited, other])
+        );
+        best = Math.max(best, similarity.truthValue.strength * rest * SIMILARITY_DISCOUNT);
+      }
+    }
+
+    return best;
   }
 
-  /**
-   * Check if two atoms are equivalent
-   */
-  private atomsEquivalent(a1: Atom, a2: Atom): boolean {
-    if (a1.type !== a2.type) return false;
-    if (a1.name !== a2.name) return false;
-    return true;
+  private candidatesFor(rule: InferenceRule): Iterable<Atom[]> {
+    return (
+      rule.candidates?.(this.atomSpace) ??
+      combinations(rule.premises.map((type) => this.atomSpace.getAtomsByType(type as AtomType)))
+    );
   }
+}
+
+/** Every way to pick one atom from each list */
+function* combinations(lists: Atom[][]): Iterable<Atom[]> {
+  const [first, ...rest] = lists;
+  if (!first) return;
+  for (const atom of first) {
+    if (rest.length === 0) {
+      yield [atom];
+    } else {
+      for (const others of combinations(rest)) yield [atom, ...others];
+    }
+  }
+}
+
+function isRelation(atom: Atom): atom is Atom & { type: Relation } {
+  return atom.type === 'ImplicationLink' || atom.type === 'InheritanceLink';
+}
+
+function linksFrom(space: AtomSpace, relation: Relation, from: string): Atom[] {
+  return space
+    .getIncoming(from)
+    .filter(
+      ({ type, outgoing }) => type === relation && outgoing?.length === 2 && outgoing[0] === from
+    );
+}
+
+function conclude(
+  space: AtomSpace,
+  relation: Relation,
+  from: string,
+  to: string,
+  truthValue: TruthValue
+): Atom | null {
+  // That something leads to itself is not news
+  return from === to ? null : addIfStronger(space, relation, [from, to], truthValue);
+}
+
+function addIfStronger(
+  space: AtomSpace,
+  type: AtomType,
+  outgoing: string[],
+  truthValue: TruthValue
+): Atom | null {
+  const existing = space.findLink(type, outgoing);
+  return existing && existing.truthValue.confidence >= truthValue.confidence
+    ? null
+    : space.addLink(type, outgoing, truthValue);
+}
+
+const SIMILARITY_DISCOUNT = 0.9;
+
+function deductionFormula(tv1: TruthValue, tv2: TruthValue): TruthValue {
+  return {
+    strength: tv1.strength * tv2.strength,
+    confidence: Math.min(tv1.confidence, tv2.confidence) * 0.9,
+  };
+}
+
+function similarityFormula(tv1: TruthValue, tv2: TruthValue): TruthValue {
+  return {
+    strength: tv1.strength * tv2.strength * SIMILARITY_DISCOUNT,
+    confidence: Math.min(tv1.confidence, tv2.confidence) * 0.8,
+  };
+}
+
+function abductionFormula(tv1: TruthValue, tv2: TruthValue): TruthValue {
+  return {
+    strength: tv1.strength * tv2.strength * 0.8,
+    confidence: Math.min(tv1.confidence, tv2.confidence) * 0.7,
+  };
+}
+
+/** One shared example says little about the general case */
+function inductionFormula(tv1: TruthValue, tv2: TruthValue): TruthValue {
+  return {
+    strength: tv1.strength * tv2.strength,
+    confidence: Math.min(tv1.confidence, tv2.confidence) * 0.3,
+  };
 }

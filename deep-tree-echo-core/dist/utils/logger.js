@@ -9,12 +9,14 @@ const LOG_LEVEL_PRIORITY = {
     warn: 2,
     error: 3,
 };
+// Also runs in browsers, which have no process
+const env = typeof process === 'undefined' ? {} : (process.env ?? {});
 // Default configuration
 let globalConfig = {
-    minLevel: process.env.LOG_LEVEL || 'info',
-    enableStructured: process.env.LOG_STRUCTURED === 'true',
+    minLevel: env.LOG_LEVEL || 'info',
+    enableStructured: env.LOG_STRUCTURED === 'true',
     enableTimestamp: true,
-    enableColors: process.env.NO_COLOR !== 'true',
+    enableColors: env.NO_COLOR !== 'true',
 };
 // ANSI color codes for terminal output
 const COLORS = {

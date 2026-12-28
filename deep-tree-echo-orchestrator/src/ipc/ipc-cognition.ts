@@ -75,7 +75,10 @@ export class IPCCognition {
     return { messages: this.getMessageHistory(), chatId: this.chatId };
   }
 
-  async importConversation(data: { messages: ChatRecord[]; chatId?: number | string }): Promise<void> {
+  async importConversation(data: {
+    messages: ChatRecord[];
+    chatId?: number | string;
+  }): Promise<void> {
     if (data.chatId !== undefined) this.setChatId(data.chatId);
     for (const [index, { role, content }] of data.messages.entries()) {
       await this.services.memoryStore.storeMemory({

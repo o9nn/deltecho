@@ -4,6 +4,13 @@ module.exports = {
   setupFilesAfterEnv: ['<rootDir>/jest.setup.ts'],
   testMatch: ['<rootDir>/src/**/__tests__/**/*.test.{ts,tsx}'],
   moduleNameMapper: {
+    // Packages written as ES modules are compiled from source
+    '^@deltachat-desktop/inferno-kernel$':
+      '<rootDir>/../inferno-kernel/src/index.ts',
+    '^@deltecho/reasoning$': '<rootDir>/../../../packages/reasoning/index.ts',
+    '^deep-tree-echo-core/dist/(.*)\\.js$':
+      '<rootDir>/../../../deep-tree-echo-core/src/$1.ts',
+    '^(\\.{1,2}/.*)\\.js$': '$1',
     // Handle CSS imports (with CSS modules)
     '\\.module\\.(css|scss)$': 'identity-obj-proxy',
     // Handle CSS imports (without CSS modules)

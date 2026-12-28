@@ -28,12 +28,16 @@ const LOG_LEVEL_PRIORITY: Record<LogLevel, number> = {
   error: 3,
 };
 
+// Also runs in browsers, which have no process
+const env: Record<string, string | undefined> =
+  typeof process === 'undefined' ? {} : (process.env ?? {});
+
 // Default configuration
 let globalConfig: LoggerConfig = {
-  minLevel: (process.env.LOG_LEVEL as LogLevel) || 'info',
-  enableStructured: process.env.LOG_STRUCTURED === 'true',
+  minLevel: (env.LOG_LEVEL as LogLevel) || 'info',
+  enableStructured: env.LOG_STRUCTURED === 'true',
   enableTimestamp: true,
-  enableColors: process.env.NO_COLOR !== 'true',
+  enableColors: env.NO_COLOR !== 'true',
 };
 
 // ANSI color codes for terminal output

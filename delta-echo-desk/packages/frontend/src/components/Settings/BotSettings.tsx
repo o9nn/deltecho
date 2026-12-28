@@ -1,380 +1,204 @@
-import React, { useState, useEffect } from 'react'
+import React, { useId } from 'react'
+
 import { getLogger } from '../../../../shared/logger'
-import useTranslationFunction from '../../hooks/useTranslationFunction'
-import { runtime } from '@deltachat-desktop/runtime-interface'
-import Switch from '../Switch'
-import { saveBotSettings } from '../DeepTreeEchoBot'
-import { PersonaCore } from '../DeepTreeEchoBot/PersonaCore'
-import type { SettingsStoreState } from '../../stores/settings'
-import SettingsStoreInstance from '../../stores/settings'
 import type { DesktopSettingsType } from '../../../../shared/shared-types'
+import SettingsStoreInstance, {
+  type SettingsStoreState,
+} from '../../stores/settings'
+import { RAGMemoryStore } from '../chat/RAGMemoryStore'
+import Switch from '../Switch'
 
 const log = getLogger('render/components/Settings/BotSettings')
+
+type BotSetting = Extract<keyof DesktopSettingsType, `deepTreeEchoBot${string}`>
 
 type Props = {
   settingsStore: SettingsStoreState
   onNavigateToAdvanced?: () => void
 }
 
+const TOGGLES: Array<{
+  key: BotSetting
+  title: string
+  description: React.ReactNode
+}> = [
+  {
+    key: 'deepTreeEchoBotVisionEnabled',
+    title: 'Enable Vision Capabilities',
+    description: (
+      <>
+        Lets the bot say what it sees in an image sent with <code>/vision</code>
+        . The first use downloads a recognition model.
+      </>
+    ),
+  },
+  {
+    key: 'deepTreeEchoBotWebAutomationEnabled',
+    title: 'Enable Web Automation',
+    description: (
+      <>
+        Lets people use <code>/search</code> and <code>/screenshot</code>, where
+        the app supports it.
+      </>
+    ),
+  },
+]
+
+/**
+ * Settings of the bot that answers messages (components/chat/DeepTreeEchoBot)
+ */
 export default function BotSettings({
   settingsStore,
   onNavigateToAdvanced,
 }: Props) {
-  const tx = useTranslationFunction()
-  const [isLoading, setIsLoading] = useState(true)
-  const [personaCore, setPersonaCore] = useState<PersonaCore | null>(null)
-  const [feedbackMessage, setFeedbackMessage] = useState('')
+  const id = useId()
+  const settings = settingsStore.desktopSettings
+  const enabled = Boolean(settings.deepTreeEchoBotEnabled)
 
-  // State for all bot settings
-  const [botEnabled, setBotEnabled] = useState(false)
-  const [memoryEnabled, setMemoryEnabled] = useState(false)
-  const [visionEnabled, setVisionEnabled] = useState(false)
-  const [webAutomationEnabled, setWebAutomationEnabled] = useState(false)
-  const [embodimentEnabled, setEmbodimentEnabled] = useState(false)
-  const [apiKey, setApiKey] = useState('')
-  const [apiEndpoint, setApiEndpoint] = useState('')
-  const [personality, setPersonality] = useState('')
-
-  // Load settings on component mount
-  useEffect(() => {
-    const loadSettings = async () => {
-      try {
-        console.log('BotSettings: Loading desktop settings...')
-        const desktopSettings = await runtime.getDesktopSettings()
-        console.log('BotSettings: Desktop settings loaded:', {
-          deepTreeEchoBotEnabled: desktopSettings.deepTreeEchoBotEnabled,
-          deepTreeEchoBotMemoryEnabled:
-            desktopSettings.deepTreeEchoBotMemoryEnabled,
-          deepTreeEchoBotVisionEnabled:
-            desktopSettings.deepTreeEchoBotVisionEnabled,
-        })
-
-        setBotEnabled(desktopSettings.deepTreeEchoBotEnabled || false)
-        setMemoryEnabled(desktopSettings.deepTreeEchoBotMemoryEnabled || false)
-        setVisionEnabled(desktopSettings.deepTreeEchoBotVisionEnabled || false)
-        setWebAutomationEnabled(
-          desktopSettings.deepTreeEchoBotWebAutomationEnabled || false
-        )
-        setEmbodimentEnabled(
-          desktopSettings.deepTreeEchoBotEmbodimentEnabled || false
-        )
-        setApiKey(desktopSettings.deepTreeEchoBotApiKey || '')
-        setApiEndpoint(desktopSettings.deepTreeEchoBotApiEndpoint || '')
-        setPersonality(
-          desktopSettings.deepTreeEchoBotPersonality ||
-            'Deep Tree Echo is a helpful, friendly AI assistant that provides thoughtful responses to users in Delta Chat.'
-        )
-
-        console.log('BotSettings: State set to:', {
-          botEnabled: desktopSettings.deepTreeEchoBotEnabled || false,
-          memoryEnabled: desktopSettings.deepTreeEchoBotMemoryEnabled || false,
-        })
-
-        // Initialize persona core if bot is enabled
-        if (desktopSettings.deepTreeEchoBotEnabled) {
-          setPersonaCore(PersonaCore.getInstance())
-        }
-
-        setIsLoading(false)
-      } catch (error) {
-        log.error('Failed to load bot settings:', error)
-        setIsLoading(false)
-      }
-    }
-
-    loadSettings()
-  }, [])
-
-  // Open advanced settings panel
-  const handleOpenAdvancedSettings = () => {
-    if (onNavigateToAdvanced) {
-      onNavigateToAdvanced()
-    } else {
-      log.warn('Navigation to advanced settings not available')
-    }
+  // Going through the store lets the running bot notice the change
+  const save = (key: BotSetting, value: string | boolean) => {
+    SettingsStoreInstance.effect.setDesktopSetting(key, value)
   }
 
-  // Handle saving settings - uses both the runtime method and the saveBotSettings method
-  const handleSaveSetting = async (key: string, value: any) => {
-    try {
-      log.info(`Saving bot setting: ${key} = ${value}`)
-
-      // For personality or appearance-related settings, check with persona core first
-      if (
-        personaCore &&
-        ['personality', 'avatarAesthetic', 'communicationTone'].includes(key)
-      ) {
-        const alignment = personaCore.evaluateSettingAlignment(key, value)
-
-        if (!alignment.approved) {
-          setFeedbackMessage(
-            `Deep Tree Echo declined this change: ${alignment.reasoning}`
-          )
-          // Revert the setting in UI by reloading settings
-          const desktopSettings = await runtime.getDesktopSettings()
-          if (key === 'personality') {
-            setPersonality(desktopSettings.deepTreeEchoBotPersonality || '')
-          }
-          return
-        }
-      }
-
-      // Clear any previous feedback
-      setFeedbackMessage('')
-
-      // Update setting using runtime API
-      const settingKey = `deepTreeEchoBot${
-        key.charAt(0).toUpperCase() + key.slice(1)
-      }` as keyof DesktopSettingsType
-      log.info(`Setting desktop setting: ${settingKey} = ${value}`)
-      await runtime.setDesktopSetting(settingKey, value)
-
-      // Also update using saveBotSettings for the bot to pick up changes immediately
-      saveBotSettings({ [key]: value })
-
-      // Force update the settings store to reflect changes immediately
-      SettingsStoreInstance.effect.load()
-
-      // For API key and core infrastructure, no need to check with persona
-      if (key === 'enabled' && value === true && !personaCore) {
-        // Bot was just enabled, initialize persona core
-        setPersonaCore(PersonaCore.getInstance())
-      }
-
-      log.info(`Successfully saved bot setting: ${key}`)
-    } catch (error) {
-      log.error(`Failed to save bot setting ${key}:`, error)
-      setFeedbackMessage(
-        `Failed to save setting: ${
-          error instanceof Error ? error.message : 'Unknown error'
-        }`
+  const clearMemory = () => {
+    if (
+      !window.confirm(
+        "Are you sure you want to clear all of Deep Tree Echo's memory? This action cannot be undone."
       )
+    ) {
+      return
     }
+    RAGMemoryStore.getInstance().clearMemory()
+    log.info('Bot memory cleared')
+    window.alert('Memory has been cleared.')
   }
 
-  if (isLoading) {
-    return <div className='loading-settings'>Loading bot settings...</div>
-  }
+  const field = (
+    key: BotSetting,
+    label: string,
+    placeholder: string,
+    type: 'text' | 'password' = 'text'
+  ) => (
+    <div className='bot-setting-input'>
+      <label htmlFor={`${id}-${key}`}>{label}</label>
+      <input
+        id={`${id}-${key}`}
+        type={type}
+        value={String(settings[key] ?? '')}
+        onChange={event => save(key, event.target.value)}
+        disabled={!enabled}
+        placeholder={placeholder}
+      />
+    </div>
+  )
 
   return (
     <div>
       <div className='bot-setting-item'>
         <div className='bot-setting-header'>
           <h3>Enable Deep Tree Echo Bot</h3>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <Switch
-              checked={botEnabled}
-              onChange={value => {
-                console.log(
-                  'BotSettings: Enable toggle onChange called with value:',
-                  value
-                )
-                setBotEnabled(value)
-                handleSaveSetting('enabled', value)
-              }}
-            />
-            <button
-              onClick={() => {
-                console.log(
-                  'Test button clicked! Current botEnabled:',
-                  botEnabled
-                )
-                setBotEnabled(!botEnabled)
-              }}
-              style={{ padding: '4px 8px', fontSize: '12px' }}
-            >
-              Test Toggle
-            </button>
-          </div>
-        </div>
-        <p className='setting-description'>
-          When enabled, Deep Tree Echo will automatically respond to messages in
-          your chats.
-        </p>
-      </div>
-
-      {feedbackMessage && (
-        <div className='bot-setting-feedback'>
-          <p>{feedbackMessage}</p>
-        </div>
-      )}
-
-      <div className='bot-setting-item'>
-        <div className='bot-setting-header'>
-          <h3>Enable Memory</h3>
           <Switch
-            checked={memoryEnabled}
-            onChange={value => {
-              setMemoryEnabled(value)
-              handleSaveSetting('memoryEnabled', value)
-            }}
-            disabled={!botEnabled}
+            label='Enable Deep Tree Echo Bot'
+            checked={enabled}
+            onChange={value => save('deepTreeEchoBotEnabled', value)}
           />
         </div>
         <p className='setting-description'>
-          Allows the bot to remember conversation history for more contextual
-          responses.
+          When enabled, Deep Tree Echo automatically answers messages in your
+          chats. It does not answer contact requests or other bots.
         </p>
       </div>
 
       <div className='bot-setting-item'>
-        <div className='bot-setting-header'>
-          <h3>Enable Vision Capabilities</h3>
-          <Switch
-            checked={visionEnabled}
-            onChange={value => {
-              setVisionEnabled(value)
-              handleSaveSetting('visionEnabled', value)
-            }}
-            disabled={!botEnabled}
-          />
-        </div>
+        <h3>Language Model</h3>
+        {field('deepTreeEchoBotApiKey', 'API Key:', 'Your API key', 'password')}
+        {field(
+          'deepTreeEchoBotApiEndpoint',
+          'API Endpoint:',
+          'https://api.openai.com/v1/chat/completions'
+        )}
+        {field(
+          'deepTreeEchoBotModel',
+          'Model:',
+          'Leave empty for the usual one'
+        )}
         <p className='setting-description'>
-          Allows the bot to analyze images using computer vision. Use command:{' '}
-          <code>/vision [image attachment]</code>
-        </p>
-      </div>
-
-      <div className='bot-setting-item'>
-        <div className='bot-setting-header'>
-          <h3>Enable Web Automation</h3>
-          <Switch
-            checked={webAutomationEnabled}
-            onChange={value => {
-              setWebAutomationEnabled(value)
-              handleSaveSetting('webAutomationEnabled', value)
-            }}
-            disabled={!botEnabled}
-          />
-        </div>
-        <p className='setting-description'>
-          Allows the bot to search the web and take screenshots. Use commands:{' '}
-          <code>/search [query]</code> or <code>/screenshot [url]</code>
-        </p>
-      </div>
-
-      <div className='bot-setting-item'>
-        <div className='bot-setting-header'>
-          <h3>Enable Embodiment</h3>
-          <Switch
-            checked={embodimentEnabled}
-            onChange={value => {
-              setEmbodimentEnabled(value)
-              handleSaveSetting('embodimentEnabled', value)
-            }}
-            disabled={!botEnabled}
-          />
-        </div>
-        <p className='setting-description'>
-          Enables physical awareness training capabilities through simulated
-          movement. Use command:{' '}
-          <code>/embodiment [start|stop|status|evaluate]</code>
-        </p>
-      </div>
-
-      <div className='bot-setting-item'>
-        <h3>API Configuration</h3>
-        <div className='bot-setting-input'>
-          <label>API Key:</label>
-          <input
-            type='password'
-            value={apiKey}
-            onChange={e => {
-              setApiKey(e.target.value)
-              handleSaveSetting('apiKey', e.target.value)
-            }}
-            disabled={!botEnabled}
-            placeholder='Enter your LLM API key'
-          />
-        </div>
-        <div className='bot-setting-input'>
-          <label>API Endpoint:</label>
-          <input
-            type='text'
-            value={apiEndpoint}
-            onChange={e => {
-              setApiEndpoint(e.target.value)
-              handleSaveSetting('apiEndpoint', e.target.value)
-            }}
-            disabled={!botEnabled}
-            placeholder='Enter LLM API endpoint'
-          />
-        </div>
-        <p className='setting-description'>
-          Configure the language model service for generating responses.
+          Works with OpenAI and compatible services, with Claude (
+          <code>https://api.anthropic.com/v1/messages</code>), and with servers
+          on this computer such as Ollama (
+          <code>http://localhost:11434/v1/chat/completions</code>), which need a
+          model name but no key. Messages in chats that the bot answers are sent
+          to this service.
         </p>
       </div>
 
       <div className='bot-setting-item'>
         <h3>Bot Personality</h3>
         <textarea
-          value={personality}
-          onChange={e => {
-            setPersonality(e.target.value)
-            handleSaveSetting('personality', e.target.value)
-          }}
-          disabled={!botEnabled}
+          aria-label='Bot Personality'
+          value={settings.deepTreeEchoBotPersonality ?? ''}
+          onChange={event =>
+            save('deepTreeEchoBotPersonality', event.target.value)
+          }
+          disabled={!enabled}
           rows={5}
           placeholder="Define the bot's personality and behavior..."
         />
         <p className='setting-description'>
-          Define how Deep Tree Echo should respond and interact with users.
-          <br />
-          <strong>Note:</strong> Deep Tree Echo prefers to manage her own
-          personality settings. Changes here may be declined if they don't align
-          with her core values.
+          How Deep Tree Echo should respond to people.
+        </p>
+      </div>
+
+      {TOGGLES.map(({ key, title, description }) => (
+        <div className='bot-setting-item' key={key}>
+          <div className='bot-setting-header'>
+            <h3>{title}</h3>
+            <Switch
+              label={title}
+              checked={Boolean(settings[key])}
+              onChange={value => save(key, value)}
+              disabled={!enabled}
+            />
+          </div>
+          <p className='setting-description'>{description}</p>
+        </div>
+      ))}
+
+      <div className='bot-setting-item'>
+        <h3>Memory Management</h3>
+        <button type='button' onClick={clearMemory}>
+          Clear Memory
+        </button>
+        <p className='setting-description'>
+          Deep Tree Echo keeps what was said in each chat on this computer, to
+          follow the conversation.
         </p>
       </div>
 
       <div className='bot-setting-item'>
-        <div className='bot-advanced-settings'>
+        <h3>Commands</h3>
+        <p className='setting-description'>
+          Send <code>/help</code> to the bot for the commands it knows.
+        </p>
+      </div>
+
+      {onNavigateToAdvanced && (
+        <div className='bot-setting-item'>
           <h3>Advanced Configuration</h3>
           <button
+            type='button'
             className='advanced-settings-button'
-            onClick={handleOpenAdvancedSettings}
-            disabled={!botEnabled}
+            onClick={onNavigateToAdvanced}
+            disabled={!enabled}
           >
             Advanced Settings
           </button>
           <p className='setting-description'>
-            Configure more advanced bot features including specialized cognitive
-            functions, parallel processing, and function-specific API keys.
+            Specialized cognitive functions, parallel processing, and
+            function-specific API keys.
           </p>
         </div>
-      </div>
-
-      <div className='bot-setting-item'>
-        <h3>Commands</h3>
-        <ul className='bot-commands-list'>
-          <li>
-            <code>/help</code> - List available commands
-          </li>
-          <li>
-            <code>/vision [image]</code> - Analyze attached images
-          </li>
-          <li>
-            <code>/search [query]</code> - Search the web
-          </li>
-          <li>
-            <code>/screenshot [url]</code> - Capture website screenshots
-          </li>
-          <li>
-            <code>/memory [status|clear|search]</code> - Manage conversation
-            memory
-          </li>
-          <li>
-            <code>/embodiment [start|stop|status|evaluate]</code> - Physical
-            awareness training
-          </li>
-          <li>
-            <code>/reflect [aspect]</code> - Ask Deep Tree Echo to reflect on an
-            aspect of herself
-          </li>
-          <li>
-            <code>/version</code> - Display bot version and status
-          </li>
-        </ul>
-      </div>
+      )}
     </div>
   )
 }

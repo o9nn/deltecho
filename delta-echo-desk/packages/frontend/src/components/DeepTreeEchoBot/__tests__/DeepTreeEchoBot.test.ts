@@ -1,7 +1,9 @@
 import { DeepTreeEchoBot } from '../DeepTreeEchoBot'
+import { LLMService } from '../LLMService'
+import { BackendRemote } from '../../../backend-com'
 
 // Mock dependencies
-jest.mock('../../../../shared/logger', () => ({
+jest.mock('@deltachat-desktop/shared/logger', () => ({
   getLogger: jest.fn(() => ({
     info: jest.fn(),
     error: jest.fn(),
@@ -12,26 +14,47 @@ jest.mock('../../../../shared/logger', () => ({
 
 jest.mock('../RAGMemoryStore', () => {
   return {
-    RAGMemoryStore: jest.fn().mockImplementation(() => ({
-      addMemory: jest.fn().mockResolvedValue({ id: 'test-memory-id' }),
-      getMemoriesByChatId: jest.fn().mockReturnValue([]),
-      getLatestChatMemories: jest.fn().mockReturnValue([]),
-      searchMemories: jest.fn().mockReturnValue([]),
-      deleteChatMemories: jest.fn().mockResolvedValue(undefined),
-      getStats: jest.fn().mockReturnValue({ totalMemories: 10, chatCount: 2 }),
-    })),
+    RAGMemoryStore: {
+      getInstance: jest.fn().mockReturnValue({
+        addMemory: jest.fn().mockResolvedValue({ id: 'test-memory-id' }),
+        getMemoriesByChatId: jest.fn().mockReturnValue([]),
+        getLatestChatMemories: jest.fn().mockReturnValue([]),
+        searchMemories: jest.fn().mockReturnValue([]),
+        deleteChatMemories: jest.fn().mockResolvedValue(undefined),
+        getStats: jest
+          .fn()
+          .mockReturnValue({ totalMemories: 10, chatCount: 2 }),
+        setEnabled: jest.fn(),
+        storeMemory: jest.fn(),
+        getConversationContext: jest.fn().mockReturnValue([]),
+        retrieveRecentMemories: jest.fn().mockReturnValue([]),
+        clearChatMemories: jest.fn(),
+      }),
+    },
   }
 })
 
 jest.mock('../LLMService', () => {
   return {
-    LLMService: jest.fn().mockImplementation(() => ({
-      getCompletion: jest.fn().mockResolvedValue({ content: 'Test response' }),
-      generateResponseFromMemories: jest
-        .fn()
-        .mockResolvedValue({ content: 'Test response from memories' }),
-      updateOptions: jest.fn(),
-    })),
+    LLMService: {
+      getInstance: jest.fn().mockReturnValue({
+        setConfig: jest.fn(),
+        setFunctionConfig: jest.fn(),
+        getActiveFunctions: jest.fn().mockReturnValue([]),
+        generateResponse: jest.fn().mockResolvedValue('Test response'),
+        generateFullParallelResponse: jest.fn().mockResolvedValue({
+          integratedResponse: 'Test parallel response',
+          processing: {},
+        }),
+        getCompletion: jest
+          .fn()
+          .mockResolvedValue({ content: 'Test response' }),
+        generateResponseFromMemories: jest
+          .fn()
+          .mockResolvedValue({ content: 'Test response from memories' }),
+        updateOptions: jest.fn(),
+      }),
+    },
   }
 })
 
@@ -109,10 +132,63 @@ jest.mock('../ProprioceptiveEmbodiment', () => {
   }
 })
 
+jest.mock('../PersonaCore', () => {
+  return {
+    PersonaCore: {
+      getInstance: jest.fn().mockReturnValue({
+        getPreferences: jest.fn().mockReturnValue({
+          communicationTone: 'balanced',
+        }),
+        getDominantEmotion: jest.fn().mockReturnValue({
+          emotion: 'neutral',
+          intensity: 0.5,
+        }),
+        getSelfPerception: jest.fn().mockReturnValue('I am Deep Tree Echo'),
+        evaluateSettingAlignment: jest.fn().mockReturnValue({
+          approved: true,
+          reasoning: 'Test reasoning',
+        }),
+        updatePersonality: jest.fn(),
+      }),
+    },
+  }
+})
+
+jest.mock('../SelfReflection', () => {
+  return {
+    SelfReflection: {
+      getInstance: jest.fn().mockReturnValue({
+        reflectOnAspect: jest.fn().mockResolvedValue('Test reflection'),
+      }),
+    },
+  }
+})
+
+jest.mock('../../../backend-com', () => ({
+  BackendRemote: {
+    rpc: {
+      getMessage: jest.fn().mockResolvedValue({
+        fromId: 2,
+        text: 'Test message',
+      }),
+      miscSendTextMessage: jest.fn().mockResolvedValue(undefined),
+    },
+  },
+}))
+
+/**
+ * DeepTreeEchoBot.processMessage() returns void and delivers its replies
+ * through BackendRemote.rpc.miscSendTextMessage, so the tests assert on the
+ * messages sent through that (mocked) RPC method.
+ */
 describe('DeepTreeEchoBot', () => {
   let bot: DeepTreeEchoBot
+  const sendTextMock = BackendRemote.rpc
+    .miscSendTextMessage as unknown as jest.Mock
 
   beforeEach(() => {
+    jest.clearAllMocks()
+
     bot = new DeepTreeEchoBot({
       enabled: true,
       apiKey: 'test-api-key',
@@ -126,20 +202,25 @@ describe('DeepTreeEchoBot', () => {
   })
 
   describe('processMessage', () => {
-    it('should process regular messages and return a response', async () => {
+    it('should process regular messages and send a response', async () => {
       const message = {
         id: 123,
         text: 'Hello bot',
         file: null,
       }
 
-      await bot.processMessage(1, 100, message.id, message as any)
+      await bot.processMessage(1, 100, 123, message as any)
 
-      // processMessage returns void - verification is via mocked services
-      expect(true).toBe(true)
+      // A thinking indicator followed by the generated response
+      expect(sendTextMock).toHaveBeenCalledWith(1, 100, '*Thinking...*')
+      expect(sendTextMock).toHaveBeenCalledWith(
+        1,
+        100,
+        'Test parallel response'
+      )
     })
 
-    it('should return an empty string if bot is disabled', async () => {
+    it('should not send anything if the bot is disabled', async () => {
       bot.updateOptions({ enabled: false })
 
       const message = {
@@ -148,10 +229,9 @@ describe('DeepTreeEchoBot', () => {
         file: null,
       }
 
-      await bot.processMessage(1, 100, message.id, message as any)
+      await bot.processMessage(1, 100, 123, message as any)
 
-      // When disabled, no response is generated
-      expect(true).toBe(true)
+      expect(sendTextMock).not.toHaveBeenCalled()
     })
 
     it('should handle command messages', async () => {
@@ -161,26 +241,37 @@ describe('DeepTreeEchoBot', () => {
         file: null,
       }
 
-      await bot.processMessage(1, 100, message.id, message as any)
+      await bot.processMessage(1, 100, 123, message as any)
 
-      // Command processing is tested via mocked handlers
-      expect(true).toBe(true)
+      expect(sendTextMock).toHaveBeenCalledWith(
+        1,
+        100,
+        expect.stringContaining('commands')
+      )
     })
 
     it('should handle errors gracefully', async () => {
-      // Force an error
-      jest.spyOn(console, 'error').mockImplementation(() => {})
+      // Force an error in response generation
+      const llmMock = LLMService.getInstance() as unknown as {
+        generateFullParallelResponse: jest.Mock
+      }
+      llmMock.generateFullParallelResponse.mockRejectedValueOnce(
+        new Error('LLM failure')
+      )
 
       const message = {
         id: 123,
-        text: null,
+        text: 'Hello bot',
         file: null,
       }
 
-      await bot.processMessage(1, 100, message.id, message as any)
+      await bot.processMessage(1, 100, 123, message as any)
 
-      // Error handling is tested - no exception thrown
-      expect(true).toBe(true)
+      expect(sendTextMock).toHaveBeenCalledWith(
+        1,
+        100,
+        expect.stringContaining("I'm sorry")
+      )
     })
   })
 
@@ -192,10 +283,13 @@ describe('DeepTreeEchoBot', () => {
         file: null,
       }
 
-      await bot.processMessage(1, 100, message.id, message as any)
+      await bot.processMessage(1, 100, 123, message as any)
 
-      // Help command processed via mock
-      expect(true).toBe(true)
+      expect(sendTextMock).toHaveBeenCalledWith(
+        1,
+        100,
+        expect.stringContaining('Available commands')
+      )
     })
 
     it('should handle the /vision command', async () => {
@@ -205,10 +299,13 @@ describe('DeepTreeEchoBot', () => {
         file: 'test-file-path.jpg',
       }
 
-      await bot.processMessage(1, 100, message.id, message as any)
+      await bot.processMessage(1, 100, 123, message as any)
 
-      // Vision command processed via mock
-      expect(true).toBe(true)
+      expect(sendTextMock).toHaveBeenCalledWith(
+        1,
+        100,
+        expect.stringContaining('Vision analysis')
+      )
     })
 
     it('should handle the /search command', async () => {
@@ -218,10 +315,13 @@ describe('DeepTreeEchoBot', () => {
         file: null,
       }
 
-      await bot.processMessage(1, 100, message.id, message as any)
+      await bot.processMessage(1, 100, 123, message as any)
 
-      // Search command processed via mock
-      expect(true).toBe(true)
+      expect(sendTextMock).toHaveBeenCalledWith(
+        1,
+        100,
+        expect.stringContaining('Searching for: "test query"')
+      )
     })
 
     it('should handle the /memory command', async () => {
@@ -231,10 +331,29 @@ describe('DeepTreeEchoBot', () => {
         file: null,
       }
 
-      await bot.processMessage(1, 100, message.id, message as any)
+      await bot.processMessage(1, 100, 123, message as any)
 
-      // Memory command processed via mock
-      expect(true).toBe(true)
+      expect(sendTextMock).toHaveBeenCalledWith(
+        1,
+        100,
+        expect.stringContaining('Memory Status')
+      )
+    })
+
+    it('should report unknown commands', async () => {
+      const message = {
+        id: 123,
+        text: '/unknowncommand',
+        file: null,
+      }
+
+      await bot.processMessage(1, 100, 123, message as any)
+
+      expect(sendTextMock).toHaveBeenCalledWith(
+        1,
+        100,
+        expect.stringContaining('Unknown command')
+      )
     })
   })
 
@@ -253,9 +372,9 @@ describe('DeepTreeEchoBot', () => {
         file: null,
       }
 
-      await bot.processMessage(1, 100, message.id, message as any)
-      // Disabled bot doesn't process
-      expect(true).toBe(true)
+      await bot.processMessage(1, 100, 123, message as any)
+
+      expect(sendTextMock).not.toHaveBeenCalled()
     })
   })
 })

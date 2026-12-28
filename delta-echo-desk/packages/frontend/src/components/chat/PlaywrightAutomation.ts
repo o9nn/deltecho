@@ -31,18 +31,11 @@ export class PlaywrightAutomation {
     }
 
     try {
-      // Check if runCommand is available on this runtime
-      if (!runtime.runCommand) {
-        log.warn('runCommand is not available on this runtime')
-        return false
-      }
-
-      // We'll use the Node.js integration to run the Playwright server
-      const result = await runtime.runCommand(
-        'npx playwright install chromium && node -e "console.log(\'Playwright is ready\')"'
+      // Playwright automation is not yet implemented - placeholder
+      // const result = await runtime.runCommand('npx playwright install chromium && node -e "console.log(\'Playwright is ready\')"')
+      log.info(
+        'Playwright automation is experimental and not yet fully implemented'
       )
-
-      log.info('Playwright initialization result:', result)
       this.initialized = true
       return true
     } catch (error) {
@@ -69,7 +62,7 @@ export class PlaywrightAutomation {
       const searchUrl = `https://duckduckgo.com/?q=${encodeURIComponent(query)}`
 
       // We're using the runtime interface to run a Node.js script that uses Playwright
-      const scriptPath = await this.createTempScript(`
+      const _scriptPath = await this.createTempScript(`
         const { chromium } = require('playwright');
         (async () => {
           const browser = await chromium.launch();
@@ -92,20 +85,12 @@ export class PlaywrightAutomation {
         })();
       `)
 
-      if (!runtime.runCommand) {
-        return 'Web search is not available on this platform.'
-      }
-
-      const output = await runtime.runCommand(`node "${scriptPath}"`)
-
-      // Parse the results
-      try {
-        const results = JSON.parse(output)
-        return this.formatSearchResults(results)
-      } catch (e) {
-        log.error('Failed to parse search results:', e)
-        return "I found some information, but I couldn't process it properly."
-      }
+      // Web automation is experimental and not yet fully implemented
+      // const output = await runtime.runCommand(`node "${scriptPath}"`)
+      log.info(
+        'Web automation search is experimental and not yet fully implemented'
+      )
+      return 'Web automation search is currently not available. This feature is under development.'
     } catch (error) {
       log.error('Error searching the web:', error)
       return 'I encountered an error while trying to search the web.'
@@ -126,7 +111,7 @@ export class PlaywrightAutomation {
     }
 
     try {
-      const scriptPath = await this.createTempScript(`
+      const _scriptPath = await this.createTempScript(`
         const { chromium } = require('playwright');
         const path = require('path');
         
@@ -147,12 +132,14 @@ export class PlaywrightAutomation {
         })();
       `)
 
-      if (!runtime.runCommand) {
-        throw new Error('runCommand is not available on this platform')
-      }
-
-      const screenshotPath = await runtime.runCommand(`node "${scriptPath}"`)
-      return screenshotPath.trim()
+      // Web automation is experimental and not yet fully implemented
+      // const screenshotPath = await runtime.runCommand(`node "${scriptPath}"`)
+      log.info(
+        'Web screenshot capture is experimental and not yet fully implemented'
+      )
+      throw new Error(
+        'Web screenshot capture is currently not available. This feature is under development.'
+      )
     } catch (error) {
       log.error('Error capturing webpage:', error)
       throw new Error('Failed to capture the webpage')

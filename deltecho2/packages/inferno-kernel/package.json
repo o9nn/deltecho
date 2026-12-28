@@ -6,9 +6,8 @@
   "main": "./src/index.ts",
   "types": "./src/index.ts",
   "scripts": {
-    "build": "tsc",
-    "check:types": "tsc --noEmit",
-    "test": "echo 'Tests not yet implemented'"
+    "build": "tsc --noEmit",
+    "check:types": "tsc --noEmit"
   },
   "keywords": [
     "inferno",
@@ -19,7 +18,9 @@
     "distributed-systems"
   ],
   "license": "GPL-3.0-or-later",
-  "dependencies": {},
+  "dependencies": {
+    "@deltecho/reasoning": "workspace:*"
+  },
   "devDependencies": {
     "typescript": "catalog:"
   }

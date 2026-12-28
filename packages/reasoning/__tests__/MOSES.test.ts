@@ -3,6 +3,7 @@
  * Tests the Meta-Optimizing Semantic Evolutionary Search
  */
 
+import { jest } from '@jest/globals';
 import { MOSES, Program, ProgramCandidate } from '../reasoning/MOSES.js';
 import { AtomSpace } from '../atomspace/AtomSpace.js';
 
@@ -14,7 +15,7 @@ describe('MOSES', () => {
     atomSpace = new AtomSpace();
     moses = new MOSES(atomSpace);
     // Suppress console.log during tests
-    jest.spyOn(console, 'log').mockImplementation();
+    jest.spyOn(console, 'log').mockImplementation(() => {});
   });
 
   afterEach(() => {
@@ -198,8 +199,7 @@ describe('MOSES', () => {
       const norm2 = moses.normalizeProgram(prog2);
 
       // Normalized forms should be comparable
-      expect(norm1).toBeDefined();
-      expect(norm2).toBeDefined();
+      expect(norm1).toBe(norm2);
     });
 
     it('should compute program complexity', () => {
@@ -237,8 +237,80 @@ describe('MOSES', () => {
       moses.migrate(demes, 0.2);
 
       // Migration should have occurred
-      expect(demes[0].population.length).toBeGreaterThanOrEqual(0);
-      expect(demes[1].population.length).toBeGreaterThanOrEqual(0);
+      expect(demes[0].population.length).toBe(originalSize0);
+      expect(demes[1].population.length).toBe(originalSize1);
+    });
+  });
+
+  describe('learning', () => {
+    /** A repeatable source of randomness */
+    const seeded = (seed: number) => () => {
+      seed = (seed * 48271) % 2147483647;
+      return seed / 2147483647;
+    };
+    const truthTable = (names: string[], answer: (...values: boolean[]) => boolean) =>
+      Array.from({ length: 2 ** names.length }, (_, row) => {
+        const values = names.map((_, i) => Boolean(row & (1 << i)));
+        return {
+          inputs: Object.fromEntries(names.map((name, i) => [name, values[i]])),
+          expected: answer(...values),
+        };
+      });
+
+    it.each([
+      ['and', ['x', 'y'], (x: boolean, y: boolean) => x && y],
+      ['exclusive or', ['x', 'y'], (x: boolean, y: boolean) => x !== y],
+      ['majority', ['a', 'b', 'c'], (...v: boolean[]) => v.filter(Boolean).length >= 2],
+      ['multiplexer', ['s', 'a', 'b'], (s: boolean, a: boolean, b: boolean) => (s ? a : b)],
+    ])('learns %s from its truth table', (_name, names, answer) => {
+      const learner = new MOSES(atomSpace, { random: seeded(7) });
+      const testCases = truthTable(names, answer as (...values: boolean[]) => boolean);
+      const { bestProgram, bestFitness } = learner.optimize({ testCases });
+      expect(bestFitness).toBe(1);
+      expect(learner.evaluateFitness(bestProgram, testCases)).toBe(1);
+    });
+
+    it('never loses the best program, and repeats with the same randomness', () => {
+      const learn = () =>
+        new MOSES(atomSpace, { random: seeded(3) }).optimize({
+          testCases: truthTable(['a', 'b', 'c', 'd'], (...v) => v.filter(Boolean).length % 2 === 1),
+          populationSize: 30,
+          generations: 15,
+          trackProgress: true,
+        });
+      const result = learn();
+      expect(learn()).toEqual(result);
+      const history = result.fitnessHistory!;
+      expect(history).toEqual([...history].sort((a, b) => a - b));
+    });
+
+    it('leaves the AtomSpace alone until asked to store a program', () => {
+      const { bestProgram } = moses.optimize({
+        testCases: truthTable(['x', 'y'], (x, y) => x || y),
+      });
+      expect(atomSpace.getSize()).toBe(0);
+      const link = moses.store('either', bestProgram);
+      expect(atomSpace.getOutgoing(link.id)[0].name).toBe('either');
+      expect(link.truthValue.strength).toBe(1);
+    });
+  });
+
+  describe('normal form', () => {
+    it.each([
+      ['NOT (x AND y)', 'NOT x OR NOT y'],
+      ['NOT NOT x', 'x'],
+      ['x AND (y AND x)', 'x AND y'],
+      ['x OR NOT x', 'TRUE'],
+      ['x AND FALSE', 'FALSE'],
+      ['(x OR y) AND TRUE', 'x OR y'],
+      ['NOT x AND y OR z', '(NOT x AND y) OR z'],
+    ])('reduces %s to %s', (program, normal) => {
+      expect(moses.normalizeProgram(program)).toBe(normal);
+      expect(moses.normalizeProgram(normal)).toBe(normal);
+    });
+
+    it.each(['', 'x AND', '(x', 'x y', ') x'])('rejects %j', (program) => {
+      expect(() => moses.normalizeProgram(program)).toThrow();
     });
   });
 });

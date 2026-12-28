@@ -475,9 +475,7 @@ export class DeltaChatInterface extends EventEmitter {
   public async getAllAccounts(): Promise<DeltaChatAccount[]> {
     const accountIds = (await this.call('get_all_account_ids')) as number[];
 
-    return Promise.all(
-      accountIds.map(async (id) => ({ id, ...(await this.getAccountInfo(id)) }))
-    );
+    return Promise.all(accountIds.map(async (id) => ({ id, ...(await this.getAccountInfo(id)) })));
   }
 
   /**

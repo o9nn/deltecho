@@ -67,6 +67,10 @@ export declare class RAGMemoryStore {
      */
     storeReflection(content: string, type?: 'periodic' | 'focused', aspect?: string): Promise<void>;
     /**
+     * All memories, oldest first
+     */
+    getAllMemories(): Memory[];
+    /**
      * Retrieve all memories for a specific chat
      */
     getMemoriesByChat(chatId: number): Memory[];

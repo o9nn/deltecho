@@ -6,7 +6,7 @@
  * kernel scheduler for cognitive processes.
  */
 
-import { Atom, AtomSpace, AttentionValue } from '../atomspace/AtomSpace.js';
+import { Atom, AtomSpace } from '../atomspace/AtomSpace.js';
 import { getLogger } from '../utils/logger.js';
 
 const logger = getLogger('AttentionAllocation');
@@ -30,11 +30,12 @@ export class AttentionAllocation {
   constructor(atomSpace: AtomSpace, config: Partial<AttentionConfig> = {}) {
     this.atomSpace = atomSpace;
     this.config = {
-      maxSTI: config.maxSTI || 1000,
-      minSTI: config.minSTI || -1000,
-      forgettingRate: config.forgettingRate || 0.01,
-      hebbianLearningRate: config.hebbianLearningRate || 0.1,
-      importanceSpreadingRate: config.importanceSpreadingRate || 0.5,
+      maxSTI: 1000,
+      minSTI: -1000,
+      forgettingRate: 0.01,
+      hebbianLearningRate: 0.1,
+      importanceSpreadingRate: 0.5,
+      ...config,
     };
     this.attentionalFocus = new Set();
   }
@@ -46,15 +47,12 @@ export class AttentionAllocation {
     const atoms = this.atomSpace.getAllAtoms();
 
     for (const atom of atoms) {
-      // Apply forgetting - decay short-term importance
       this.applyForgetting(atom);
-
-      // Spread importance to connected atoms
-      this.spreadImportance(atom);
-
-      // Update attentional focus
-      this.updateAttentionalFocus(atom);
     }
+    this.spreadImportance(atoms);
+    this.attentionalFocus = new Set(
+      atoms.filter((atom) => this.isInFocus(atom)).map((atom) => atom.id)
+    );
 
     logger.debug(`Attentional focus: ${this.attentionalFocus.size} atoms`);
   }
@@ -74,39 +72,40 @@ export class AttentionAllocation {
 
   /**
    * Spread importance to connected atoms (importance diffusion)
+   *
+   * What an atom gives, it no longer has, so attention moves around the graph
+   * without growing. All atoms give at once, so their order does not matter.
    */
-  private spreadImportance(atom: Atom): void {
-    const spreadAmount = atom.attentionValue.sti * this.config.importanceSpreadingRate;
+  private spreadImportance(atoms: Atom[]): void {
+    const change = new Map<string, number>();
+    const add = (id: string, amount: number) => change.set(id, (change.get(id) ?? 0) + amount);
 
-    // Get connected atoms
-    const incoming = this.atomSpace.getIncoming(atom.id);
-    const outgoing = this.atomSpace.getOutgoing(atom.id);
-    const connected = [...incoming, ...outgoing];
+    for (const atom of atoms) {
+      const connected = [
+        ...this.atomSpace.getIncoming(atom.id),
+        ...this.atomSpace.getOutgoing(atom.id),
+      ];
+      const given = atom.attentionValue.sti * this.config.importanceSpreadingRate;
+      if (connected.length === 0 || given <= 0) continue;
 
-    if (connected.length === 0) return;
+      add(atom.id, -given);
+      for (const target of connected) add(target.id, given / connected.length);
+    }
 
-    const perAtom = spreadAmount / connected.length;
-
-    for (const target of connected) {
-      const newSTI = target.attentionValue.sti + perAtom;
-      this.atomSpace.setAttentionValue(target.id, {
-        ...target.attentionValue,
-        sti: Math.min(this.config.maxSTI, newSTI),
-      });
+    for (const atom of atoms) {
+      this.setSTI(atom, atom.attentionValue.sti + (change.get(atom.id) ?? 0));
     }
   }
 
-  /**
-   * Update the attentional focus set
-   */
-  private updateAttentionalFocus(atom: Atom): void {
-    const threshold = this.config.maxSTI * 0.5;
+  private setSTI(atom: Atom, sti: number): void {
+    this.atomSpace.setAttentionValue(atom.id, {
+      ...atom.attentionValue,
+      sti: Math.min(this.config.maxSTI, Math.max(this.config.minSTI, sti)),
+    });
+  }
 
-    if (atom.attentionValue.sti >= threshold) {
-      this.attentionalFocus.add(atom.id);
-    } else {
-      this.attentionalFocus.delete(atom.id);
-    }
+  private isInFocus(atom: Atom): boolean {
+    return atom.attentionValue.sti >= this.config.maxSTI * 0.5;
   }
 
   /**
@@ -116,14 +115,10 @@ export class AttentionAllocation {
     const atom = this.atomSpace.getAtom(atomId);
     if (!atom) return;
 
-    const newSTI = Math.min(this.config.maxSTI, atom.attentionValue.sti + amount);
+    this.setSTI(atom, atom.attentionValue.sti + amount);
+    if (this.isInFocus(atom)) this.attentionalFocus.add(atomId);
 
-    this.atomSpace.setAttentionValue(atomId, {
-      ...atom.attentionValue,
-      sti: newSTI,
-    });
-
-    logger.debug(`Stimulated atom ${atomId}: STI = ${newSTI}`);
+    logger.debug(`Stimulated atom ${atomId}: STI = ${atom.attentionValue.sti}`);
   }
 
   /**
@@ -175,8 +170,13 @@ export class AttentionAllocation {
     const atoms = this.atomSpace.getAllAtoms();
     let removed = 0;
 
-    for (const atom of atoms) {
-      if (atom.attentionValue.sti < stiThreshold && atom.attentionValue.lti < ltiThreshold) {
+    const forgettable = (atom: Atom) =>
+      atom.attentionValue.sti < stiThreshold && atom.attentionValue.lti < ltiThreshold;
+
+    // Links depend on their members, so an atom stays while a link needs it.
+    // Newest first, because a link is always newer than its members.
+    for (const atom of atoms.reverse()) {
+      if (forgettable(atom) && this.atomSpace.getIncoming(atom.id).length === 0) {
         this.atomSpace.removeAtom(atom.id);
         removed++;
       }
@@ -206,8 +206,8 @@ export class AttentionAllocation {
     return {
       focusSize: this.attentionalFocus.size,
       avgSTI: sum / atoms.length,
-      maxSTI: Math.max(...stis),
-      minSTI: Math.min(...stis),
+      maxSTI: stis.reduce((a, b) => Math.max(a, b)),
+      minSTI: stis.reduce((a, b) => Math.min(a, b)),
     };
   }
 }

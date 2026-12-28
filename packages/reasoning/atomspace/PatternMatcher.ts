@@ -10,9 +10,20 @@ import { Atom, AtomSpace, AtomType } from './AtomSpace.js';
 
 export interface Pattern {
   type: AtomType;
+  /** Exact name, or the variable's name when `variable` is set */
   name?: string;
+  /** Match any atom of this type and bind it to `name` */
   variable?: boolean;
+  /** Patterns for each member of a link, in order */
   outgoing?: Pattern[];
+  /** Bind members of a link by position: { X: 0 } binds the first to X */
+  variables?: Record<string, number>;
+  /** Further conditions, all of which must hold */
+  constraints?: Array<(atom: Atom) => boolean>;
+  minStrength?: number;
+  minConfidence?: number;
+  /** Least short-term importance */
+  minSTI?: number;
 }
 
 export interface MatchResult {
@@ -55,6 +66,47 @@ export class PatternMatcher {
   }
 
   /**
+   * Find the atoms that match a pattern
+   */
+  findPattern(pattern: Pattern): Atom[] {
+    return this.match(pattern).map((result) => result.matches[0]);
+  }
+
+  /**
+   * Find what each variable of a pattern can stand for, one result per match
+   */
+  matchWithVariables(pattern: Pattern): Array<Record<string, Atom>> {
+    return this.match(pattern).map((result) => Object.fromEntries(result.bindings));
+  }
+
+  /**
+   * Find every chain of links of one type that leads away from an atom
+   *
+   * @param maxDepth most links to follow
+   * @returns the ids along each chain, starting with the given atom, shortest
+   *          first. A chain never visits an atom twice.
+   */
+  findTransitive(type: AtomType, startId: string, maxDepth: number = 5): string[][] {
+    const found: string[][] = [];
+    let frontier: string[][] = this.atomSpace.getAtom(startId) ? [[startId]] : [];
+
+    for (let depth = 0; depth < maxDepth && frontier.length > 0; depth++) {
+      frontier = frontier.flatMap((chain) => {
+        const end = chain[chain.length - 1];
+        return this.atomSpace
+          .getIncoming(end)
+          .filter((link) => link.type === type && link.outgoing?.[0] === end)
+          .map((link) => link.outgoing![1])
+          .filter((next) => next !== undefined && !chain.includes(next))
+          .map((next) => [...chain, next]);
+      });
+      found.push(...frontier);
+    }
+
+    return found;
+  }
+
+  /**
    * Match a pattern recursively against an atom
    */
   private matchAtom(pattern: Pattern, atom: Atom, bindings: Map<string, Atom>): boolean {
@@ -70,18 +122,28 @@ export class PatternMatcher {
       }
     }
 
+    if (
+      atom.truthValue.strength < (pattern.minStrength ?? 0) ||
+      atom.truthValue.confidence < (pattern.minConfidence ?? 0) ||
+      atom.attentionValue.sti < (pattern.minSTI ?? -Infinity)
+    ) {
+      return false;
+    }
+
     // Handle variable binding
-    if (pattern.variable && pattern.name) {
-      const existing = bindings.get(pattern.name);
-      if (existing && existing.id !== atom.id) {
+    if (pattern.variable && pattern.name && !bind(bindings, pattern.name, atom)) {
+      return false;
+    }
+    for (const [name, position] of Object.entries(pattern.variables ?? {})) {
+      const member = this.atomSpace.getAtom(atom.outgoing?.[position] ?? '');
+      if (!member || !bind(bindings, name, member)) {
         return false;
       }
-      bindings.set(pattern.name, atom);
     }
 
     // Match outgoing atoms for links
-    if (pattern.outgoing && atom.outgoing) {
-      if (pattern.outgoing.length !== atom.outgoing.length) {
+    if (pattern.outgoing) {
+      if (pattern.outgoing.length !== atom.outgoing?.length) {
         return false;
       }
 
@@ -96,7 +158,7 @@ export class PatternMatcher {
       }
     }
 
-    return true;
+    return (pattern.constraints ?? []).every((holds) => holds(atom));
   }
 
   /**
@@ -150,40 +212,34 @@ export class PatternMatcher {
   }
 
   /**
-   * Query the AtomSpace with a complex pattern
+   * Find every way to satisfy several patterns at once. A variable that appears
+   * in more than one of them stands for the same atom in each.
    */
   query(patterns: Pattern[]): MatchResult[] {
     if (patterns.length === 0) return [];
 
-    // Start with first pattern
-    let results = this.match(patterns[0]);
-
-    // Refine with subsequent patterns
-    for (let i = 1; i < patterns.length; i++) {
-      const nextPattern = patterns[i];
-      const newResults: MatchResult[] = [];
-
-      for (const result of results) {
-        const matches = this.match(nextPattern);
-        for (const match of matches) {
-          // Merge bindings
-          const mergedBindings = new Map<string, Atom>();
-          for (const [k, v] of result.bindings) {
-            mergedBindings.set(k, v);
-          }
-          for (const [k, v] of match.bindings) {
-            mergedBindings.set(k, v);
-          }
-          newResults.push({
-            bindings: mergedBindings,
-            matches: [...result.matches, ...match.matches],
-          });
-        }
-      }
-
-      results = newResults;
-    }
-
-    return results;
+    return patterns.reduce<MatchResult[]>(
+      (partial, pattern) => {
+        const matches = this.match(pattern);
+        return partial.flatMap((soFar) =>
+          matches.flatMap((match) => {
+            const bindings = new Map(soFar.bindings);
+            const consistent = [...match.bindings].every(([name, atom]) =>
+              bind(bindings, name, atom)
+            );
+            return consistent ? [{ bindings, matches: [...soFar.matches, ...match.matches] }] : [];
+          })
+        );
+      },
+      [{ bindings: new Map(), matches: [] }]
+    );
   }
+}
+
+/** Bind a variable, unless it already stands for a different atom */
+function bind(bindings: Map<string, Atom>, name: string, atom: Atom): boolean {
+  const existing = bindings.get(name);
+  if (existing && existing.id !== atom.id) return false;
+  bindings.set(name, atom);
+  return true;
 }

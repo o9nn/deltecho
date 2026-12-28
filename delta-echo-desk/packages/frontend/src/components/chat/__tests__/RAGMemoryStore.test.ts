@@ -1,4 +1,4 @@
-import { RAGMemoryStore } from '../DeepTreeEchoBot'
+import { RAGMemoryStore } from '../RAGMemoryStore'
 
 // Mock localStorage
 const localStorageMock = (() => {
@@ -23,6 +23,8 @@ describe('RAGMemoryStore', () => {
   beforeEach(() => {
     jest.clearAllMocks()
     localStorageMock.clear()
+    const memory = RAGMemoryStore.getInstance()
+    memory.clearMemory()
   })
 
   it('should be a singleton', () => {
@@ -139,31 +141,24 @@ describe('RAGMemoryStore', () => {
     )
   })
 
-  it('should load from storage on initialization', () => {
-    // Setup mock localStorage with existing data
-    const memoryData = [
-      {
-        chatId: 1,
-        messageId: 123,
-        text: 'Stored message',
-        timestamp: 1636500000000,
-        sender: 'Stored User',
-        isOutgoing: false,
-      },
-    ]
-
-    localStorageMock.clear()
+  it('loads what was stored in an earlier session', () => {
     localStorageMock.setItem(
       'deep-tree-echo-memory',
-      JSON.stringify(memoryData)
+      JSON.stringify([{ chatId: 1, text: 'Stored message' }])
     )
+    jest.isolateModules(() => {
+      const fresh = require('../RAGMemoryStore').RAGMemoryStore.getInstance()
+      expect(fresh.getMemoryForChat(1)[0].text).toBe('Stored message')
+    })
+  })
 
-    // Create a new instance which should load from storage
+  it('forgets the oldest messages rather than grow without limit', () => {
     const memory = RAGMemoryStore.getInstance()
-
-    // Make sure the stored data was loaded
-    const allMemory = memory.getAllMemory()
-    expect(allMemory).toHaveLength(1)
-    expect(allMemory[0].text).toBe('Stored message')
+    const entry = { chatId: 1, timestamp: 0, sender: '', isOutgoing: false }
+    for (let i = 0; i <= 2000; i++) {
+      memory.addEntry({ ...entry, messageId: i, text: String(i) })
+    }
+    expect(memory.getAllMemory()).toHaveLength(2000)
+    expect(memory.getAllMemory()[0].text).toBe('1')
   })
 })

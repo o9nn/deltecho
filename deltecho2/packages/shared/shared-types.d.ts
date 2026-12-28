@@ -61,6 +61,8 @@ export interface DesktopSettingsType {
   deepTreeEchoBotEnableAsMainUser: boolean
   deepTreeEchoBotApiKey?: string
   deepTreeEchoBotApiEndpoint?: string
+  /** Empty for the default of the service */
+  deepTreeEchoBotModel?: string
   deepTreeEchoBotMemoryEnabled: boolean
   deepTreeEchoBotPersonality?: string
   deepTreeEchoBotVisionEnabled: boolean
