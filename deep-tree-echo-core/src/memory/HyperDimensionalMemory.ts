@@ -67,62 +67,50 @@ export class HyperDimensionalMemory {
 
   /**
    * Binds memories together using FFT-based circular convolution
-   * This is O(n log n) compared to naive O(n²) approach
-   * Reserved for future associative memory operations
+   *
+   * The FFT needs a power of two, which the dimensions need not be (the default
+   * is 10000). So the vectors are padded with zeros until the convolution no
+   * longer wraps, and the part past the end is then folded back to the start.
+   * That is O(n log n) at every size.
    */
-  private _bindMemories(
-    memory1: Float32Array,
-    memory2: Float32Array
-  ): Float32Array {
+  private _bindMemories(memory1: Float32Array, memory2: Float32Array): Float32Array {
     const n = this.DIMENSIONS;
-    const result = new Float32Array(n);
+    let size = 1;
+    while (size < 2 * n - 1) size *= 2;
 
-    // Use FFT-based circular convolution for O(n log n) complexity
-    // FFT(conv(a,b)) = FFT(a) * FFT(b), so conv(a,b) = IFFT(FFT(a) * FFT(b))
-    const fft1Real = new Float32Array(n);
-    const fft1Imag = new Float32Array(n);
-    const fft2Real = new Float32Array(n);
-    const fft2Imag = new Float32Array(n);
+    const real1 = new Float64Array(size);
+    const imag1 = new Float64Array(size);
+    const real2 = new Float64Array(size);
+    const imag2 = new Float64Array(size);
+    real1.set(memory1);
+    real2.set(memory2);
 
-    // Copy input to real parts
-    fft1Real.set(memory1);
-    fft2Real.set(memory2);
-
-    // Forward FFT
-    this.fft(fft1Real, fft1Imag, false);
-    this.fft(fft2Real, fft2Imag, false);
+    this.fft(real1, imag1, false);
+    this.fft(real2, imag2, false);
 
     // Complex multiplication: (a+bi)(c+di) = (ac-bd) + (ad+bc)i
-    const prodReal = new Float32Array(n);
-    const prodImag = new Float32Array(n);
-    for (let i = 0; i < n; i++) {
-      prodReal[i] = fft1Real[i] * fft2Real[i] - fft1Imag[i] * fft2Imag[i];
-      prodImag[i] = fft1Real[i] * fft2Imag[i] + fft1Imag[i] * fft2Real[i];
+    for (let i = 0; i < size; i++) {
+      const real = real1[i] * real2[i] - imag1[i] * imag2[i];
+      imag1[i] = real1[i] * imag2[i] + imag1[i] * real2[i];
+      real1[i] = real;
     }
 
-    // Inverse FFT
-    this.fft(prodReal, prodImag, true);
+    this.fft(real1, imag1, true);
 
-    // Result is in the real part
-    result.set(prodReal);
+    const result = new Float32Array(n);
+    for (let i = 0; i < 2 * n - 1; i++) {
+      result[i % n] += real1[i];
+    }
 
     this.normalizeVector(result);
     return result;
   }
 
   /**
-   * In-place Cooley-Tukey FFT (radix-2)
-   * For non-power-of-2 sizes, falls back to DFT
+   * In-place Cooley-Tukey FFT (radix-2). The length has to be a power of two.
    */
-  private fft(real: Float32Array, imag: Float32Array, inverse: boolean): void {
+  private fft(real: Float64Array, imag: Float64Array, inverse: boolean): void {
     const n = real.length;
-
-    // Check if n is power of 2
-    if ((n & (n - 1)) !== 0) {
-      // Fall back to simple DFT for non-power-of-2 (still O(n²) but rare case)
-      this.dft(real, imag, inverse);
-      return;
-    }
 
     // Bit-reversal permutation
     for (let i = 0, j = 0; i < n; i++) {
@@ -170,38 +158,6 @@ export class HyperDimensionalMemory {
         real[i] /= n;
         imag[i] /= n;
       }
-    }
-  }
-
-  /**
-   * Direct DFT for non-power-of-2 sizes (fallback)
-   */
-  private dft(real: Float32Array, imag: Float32Array, inverse: boolean): void {
-    const n = real.length;
-    const direction = inverse ? 1 : -1;
-    const tempReal = new Float32Array(n);
-    const tempImag = new Float32Array(n);
-
-    for (let k = 0; k < n; k++) {
-      let sumReal = 0;
-      let sumImag = 0;
-      for (let j = 0; j < n; j++) {
-        const angle = (direction * 2 * Math.PI * k * j) / n;
-        sumReal += real[j] * Math.cos(angle) - imag[j] * Math.sin(angle);
-        sumImag += real[j] * Math.sin(angle) + imag[j] * Math.cos(angle);
-      }
-      tempReal[k] = sumReal;
-      tempImag[k] = sumImag;
-    }
-
-    if (inverse) {
-      for (let i = 0; i < n; i++) {
-        real[i] = tempReal[i] / n;
-        imag[i] = tempImag[i] / n;
-      }
-    } else {
-      real.set(tempReal);
-      imag.set(tempImag);
     }
   }
 
@@ -462,10 +418,7 @@ export class HyperDimensionalMemory {
    * Creates an associative binding between two memories
    * Uses FFT-based circular convolution for efficient O(n log n) binding
    */
-  public createAssociativeBinding(
-    memoryId1: string,
-    memoryId2: string
-  ): Float32Array | null {
+  public createAssociativeBinding(memoryId1: string, memoryId2: string): Float32Array | null {
     const memory1 = this.memoryVectors.get(memoryId1);
     const memory2 = this.memoryVectors.get(memoryId2);
 

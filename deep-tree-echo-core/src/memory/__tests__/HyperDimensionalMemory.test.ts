@@ -164,4 +164,40 @@ describe('HyperDimensionalMemory', () => {
       }).not.toThrow();
     });
   });
+
+  describe('createAssociativeBinding', () => {
+    const binding = (dimensions?: number) => {
+      const memory = new HyperDimensionalMemory(dimensions ? { dimensions } : undefined);
+      memory.storeMemory('a', 'the garden in spring', Date.now(), 1.0);
+      memory.storeMemory('b', 'a letter from the sea', Date.now(), 1.0);
+      const { memoryVectors } = memory as unknown as { memoryVectors: Map<string, Float32Array> };
+      return { memory, a: memoryVectors.get('a')!, b: memoryVectors.get('b')! };
+    };
+
+    // 100 and 7 are not powers of two, which a radix-2 FFT needs
+    it.each([1, 7, 64, 100])('is the circular convolution of %i dimensions', (n) => {
+      const { memory, a, b } = binding(n);
+      const expected = new Float64Array(n);
+      for (let i = 0; i < n; i++) {
+        for (let j = 0; j < n; j++) expected[(i + j) % n] += a[i] * b[j];
+      }
+      const length = Math.hypot(...expected);
+
+      const bound = memory.createAssociativeBinding('a', 'b')!;
+
+      expect(bound).toHaveLength(n);
+      bound.forEach((value, i) => expect(value).toBeCloseTo(expected[i] / (length || 1), 5));
+    });
+
+    it('is quick at the default size', () => {
+      const { memory } = binding();
+      const start = performance.now();
+      expect(memory.createAssociativeBinding('a', 'b')).toHaveLength(10000);
+      expect(performance.now() - start).toBeLessThan(2000);
+    });
+
+    it('returns null for a memory it does not have', () => {
+      expect(binding(100).memory.createAssociativeBinding('a', 'unknown')).toBeNull();
+    });
+  });
 });
