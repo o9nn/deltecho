@@ -21,6 +21,10 @@ import { getLogger } from '../utils/logger.js';
 
 const log = getLogger('deep-tree-echo-core/memory/EmbeddingService');
 
+// Also runs in browsers, which have no process
+const env: Record<string, string | undefined> =
+  typeof process === 'undefined' ? {} : (process.env ?? {});
+
 export type EmbeddingProvider = 'openai' | 'ollama' | 'onnx' | 'local';
 
 export interface EmbeddingServiceConfig {
@@ -128,7 +132,7 @@ export class EmbeddingService {
     const defaults = DEFAULT_CONFIGS[provider];
     this.config = {
       provider,
-      apiKey: config?.apiKey || process.env.OPENAI_API_KEY || '',
+      apiKey: config?.apiKey || env.OPENAI_API_KEY || '',
       apiEndpoint: config?.apiEndpoint || defaults.apiEndpoint || '',
       model: config?.model || defaults.model || '',
       dimension: config?.dimension || defaults.dimension || 384,

@@ -121,6 +121,9 @@ export enum ProcessState {
  * Cognitive context carried by a message process
  */
 export interface CognitiveContext {
+  /** What is being thought about, and who said it */
+  message?: { from: string; subject: string; content: string };
+
   // Memory references
   relevantMemories: string[];
 

@@ -8,6 +8,15 @@ const DEFAULT_MEMORY_LIMIT = 1000;
 const DEFAULT_REFLECTION_LIMIT = 100;
 
 /**
+ * The newest entries, oldest first. Of those with the same timestamp, the one
+ * that was added later counts as newer.
+ */
+function latest<T extends { timestamp: number }>(entries: T[], count: number): T[] {
+  if (count <= 0) return [];
+  return [...entries].sort((a, b) => a.timestamp - b.timestamp).slice(-count);
+}
+
+/**
  * Structure for a conversation memory
  */
 export interface Memory {
@@ -215,10 +224,11 @@ export class RAGMemoryStore {
    * one, memories from every chat are mixed together.
    */
   public retrieveRecentMemories(count: number = 10, chatId?: number): string[] {
-    return this.memories
-      .filter((mem) => chatId === undefined || mem.chatId === chatId)
-      .sort((a, b) => b.timestamp - a.timestamp)
-      .slice(0, count)
+    return latest(
+      this.memories.filter((mem) => chatId === undefined || mem.chatId === chatId),
+      count
+    )
+      .reverse()
       .map((mem) => `[${new Date(mem.timestamp).toLocaleString()}] ${mem.sender}: ${mem.text}`);
   }
 
@@ -226,7 +236,7 @@ export class RAGMemoryStore {
    * Retrieve recent reflections, ordered by timestamp
    */
   public getRecentReflections(count: number = 5): ReflectionMemory[] {
-    return [...this.reflections].sort((a, b) => b.timestamp - a.timestamp).slice(0, count);
+    return latest(this.reflections, count).reverse();
   }
 
   /**
@@ -503,10 +513,9 @@ export class RAGMemoryStore {
    * Get conversation context for a specific chat
    */
   public getConversationContext(chatId: number, messageLimit: number = 10): Memory[] {
-    return this.memories
-      .filter((mem) => mem.chatId === chatId)
-      .sort((a, b) => b.timestamp - a.timestamp)
-      .slice(0, messageLimit)
-      .sort((a, b) => a.timestamp - b.timestamp);
+    return latest(
+      this.memories.filter((mem) => mem.chatId === chatId),
+      messageLimit
+    );
   }
 }

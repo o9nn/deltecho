@@ -467,9 +467,9 @@ jobs:
   # ============================================
   # Cognitive Integration E2E (hard gate, runs on PRs AND push)
   # ============================================
-  # Runs against a harness in which almost everything is a stand-in, so it says
-  # little about the software (see cognitive-harness/harness.ts). The live-mail
-  # job is the one that runs the real daemon and apps.
+  # Runs the real Dove9 and Sys6 engines and memory stores in a browser. The
+  # LLM service, orchestrator, IPC and page are stand-ins (see
+  # cognitive-harness/harness.ts), which only the live-mail job really tests.
   cognitive-e2e:
     name: Cognitive Integration E2E
     runs-on: ubuntu-latest

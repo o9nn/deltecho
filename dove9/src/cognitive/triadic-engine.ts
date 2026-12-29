@@ -293,10 +293,10 @@ export class TriadicCognitiveEngine {
    * Advance to the next step in the cognitive cycle
    */
   private advanceStep(): void {
+    const cycleCompleted = this.currentStep === 12;
     this.currentStep = (this.currentStep % 12) + 1;
 
-    // Check for cycle completion
-    if (this.currentStep === 1) {
+    if (cycleCompleted) {
       this.cycleNumber++;
       this.emit({ type: 'cycle_complete', cycleNumber: this.cycleNumber });
     }
@@ -319,13 +319,28 @@ export class TriadicCognitiveEngine {
   }
 
   /**
-   * Process a message through the cognitive loop
+   * Process a message through the triad of the current step. Before the first
+   * step has been taken, that is the one about to come.
    */
   public async processMessage(process: MessageProcess): Promise<CognitiveContext> {
-    let context = process.cognitiveContext;
+    return this.processAtStep(process.cognitiveContext, this.currentStep || 1);
+  }
 
-    // Get the active step configurations for current step
-    const activeSteps = this.getActiveStepsForTimePoint(this.currentStep);
+  /**
+   * Process a message from the triad of the current step onwards, until there
+   * is a thought to answer it with. Not every triad has a step that forms one.
+   */
+  public async formThought(process: MessageProcess): Promise<CognitiveContext> {
+    const firstStep = this.currentStep || 1;
+    let context = process.cognitiveContext;
+    for (let i = 0; i < TRIAD_POINTS.length && !context.thoughtData; i++) {
+      context = await this.processAtStep(context, ((firstStep - 1 + i) % 12) + 1);
+    }
+    return context;
+  }
+
+  private async processAtStep(context: CognitiveContext, step: number): Promise<CognitiveContext> {
+    const activeSteps = this.getActiveStepsForTimePoint(step);
 
     // Process through each active stream in parallel
     const results = await Promise.all(
@@ -466,23 +481,11 @@ export class TriadicCognitiveEngine {
       activeCouplings: [...new Set(results.flatMap((r) => r.activeCouplings))],
     };
 
-    // Merge perception data
-    if (results.some((r) => r.perceptionData)) {
-      integrated.perceptionData = results
-        .filter((r) => r.perceptionData)
-        .map((r) => r.perceptionData);
-    }
-
-    // Merge thought data
-    if (results.some((r) => r.thoughtData)) {
-      integrated.thoughtData = results.filter((r) => r.thoughtData).map((r) => r.thoughtData);
-    }
-
-    // Merge action plans
-    if (results.some((r) => r.actionPlan)) {
-      integrated.actionPlan = results
-        .filter((r) => r.actionPlan)
-        .reduce((merged, r) => ({ ...merged, ...r.actionPlan }), {});
+    // Merge what the streams perceived, thought and planned
+    for (const part of ['perceptionData', 'thoughtData', 'actionPlan'] as const) {
+      if (results.some((r) => r[part])) {
+        integrated[part] = Object.assign({}, ...results.map((r) => r[part]));
+      }
     }
 
     return integrated;

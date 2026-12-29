@@ -165,7 +165,7 @@ export class Dove9Kernel extends EventEmitter {
       createdAt: new Date(),
       currentStep: 0,
       currentStream: StreamId.PRIMARY,
-      cognitiveContext: createInitialContext(),
+      cognitiveContext: { ...createInitialContext(), message: { from, subject, content } },
       childIds: [],
       executionHistory: [],
     };
@@ -244,7 +244,7 @@ export class Dove9Kernel extends EventEmitter {
     const startTime = Date.now();
 
     // Process through the triadic cognitive engine
-    const updatedContext = await this.engine.processMessage(process);
+    const updatedContext = await this.engine.formThought(process);
     process.cognitiveContext = updatedContext;
 
     // Record execution

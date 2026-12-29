@@ -234,7 +234,7 @@ export class IPCServer extends EventEmitter {
 
     if (this.clients.size >= this.config.maxConnections!) {
       log.warn(`Max connections reached, rejecting client ${clientId}`);
-      socket.end();
+      socket.destroySoon();
       return;
     }
 
@@ -386,10 +386,10 @@ export class IPCServer extends EventEmitter {
     log.info('Stopping IPC server...');
 
     return new Promise((resolve) => {
-      // Close all client connections
+      // Close all client connections, without waiting for them to do the same
       for (const [clientId, socket] of this.clients) {
         log.debug(`Closing connection to ${clientId}`);
-        socket.end();
+        socket.destroySoon();
       }
       this.clients.clear();
       this.subscriptions.clear();

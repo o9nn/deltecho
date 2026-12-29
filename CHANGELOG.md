@@ -67,6 +67,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The daemon did not start, receive messages, or remember across restarts
 - The desktop bot could not be turned on, reach a model, or save its settings in the browser edition
 - `delta-echo-desk` was packaged with an outdated frontend
+- The `dove9` package answered every message with the same canned sentence, never told the model what the person wrote, and put messages from its first moment through no stream at all
+- "Latest" memories were the oldest ones when several were stored within a millisecond
+- One client that did not hang up kept the daemon from stopping
+- `VectorMemoryStore` crashed in browsers
 - Webhooks: signatures were checked on a rewritten body, and several allowed origins did not work
 - Saved AI companions were restored in an endless loop
 - The examples and the LLM API reference described an API that did not exist

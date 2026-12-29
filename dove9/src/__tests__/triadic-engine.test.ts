@@ -24,6 +24,7 @@ import {
   CognitiveMode,
   CognitiveTerm,
   CognitiveContext,
+  MessageProcess,
   StepType,
 } from '../types/index.js';
 
@@ -251,6 +252,22 @@ describe('TriadicCognitiveEngine', () => {
       expect(cycleEvents.length).toBeGreaterThanOrEqual(1);
     });
 
+    it('completes a cycle after 12 steps, and not before', async () => {
+      // Every step is a convergence point, so these events count the steps
+      const stepsBefore: number[] = [];
+      let steps = 0;
+      engine.on(({ type }) => {
+        if (type === 'cycle_complete') stepsBefore.push(steps);
+        if (type === 'triad_sync') steps++;
+      });
+
+      engine.start();
+      while (stepsBefore.length < 2) await new Promise((resolve) => setTimeout(resolve, 5));
+      engine.stop();
+
+      expect(stepsBefore).toEqual([12, 24]);
+    });
+
     it('should emit triad_sync events at convergence points', async () => {
       engine.start();
 
@@ -265,6 +282,20 @@ describe('TriadicCognitiveEngine', () => {
   });
 
   describe('Cognitive Processing', () => {
+    it('puts a message that comes before the first step through all streams', async () => {
+      const streams = new Set<StreamId>();
+      engine.on((event) => {
+        if (event.type === 'step_start') streams.add(event.step.streamId);
+      });
+      const result = await engine.processMessage({
+        cognitiveContext: createTestContext(),
+      } as MessageProcess);
+
+      expect(streams.size).toBe(3);
+      expect(result.emotionalValence).not.toBeNaN();
+      expect(Number.isFinite(result.salienceScore)).toBe(true);
+    });
+
     it('should process perception term correctly', async () => {
       const context = createTestContext();
       const result = await processor.processT1Perception(context, CognitiveMode.REFLECTIVE);
