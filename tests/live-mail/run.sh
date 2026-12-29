@@ -5,6 +5,7 @@
 #   run.sh conversation deltecho        the same in a Docker image of that name
 #   run.sh desktop deltecho2            Deep Tree Echo inside a desktop app
 #   run.sh desktop deltecho2 electron   (also with delta-echo-desk)
+#   run.sh app-suites deltecho2         the app's own Playwright suites
 #   run.sh desktop deltecho2 packaged   (after pnpm pack:desktop, see there)
 #
 # Needs root, Dovecot 2.3 and aiosmtpd. On Debian or Ubuntu:

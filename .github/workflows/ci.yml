@@ -442,6 +442,15 @@ jobs:
               tests/live-mail/run.sh desktop "$app" browser
           done
 
+      # Two tests need a public chatmail server, and run in the e2e-tests job
+      - name: The desktop apps' own suites
+        run: |
+          for app in deltecho2 delta-echo-desk; do
+            sudo env "PATH=$PATH" PLAYWRIGHT_BROWSERS_PATH="$HOME/.cache/ms-playwright" \
+              tests/live-mail/run.sh app-suites "$app" \
+              --grep-invert "app from picker|contact invite link"
+          done
+
       - name: The desktop apps in Electron
         run: |
           for app in deltecho2 delta-echo-desk; do
