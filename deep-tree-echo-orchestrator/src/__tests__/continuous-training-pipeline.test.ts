@@ -1,5 +1,8 @@
 import { describe, it, expect, beforeEach, afterEach, jest } from '@jest/globals';
-import { ContinuousTrainingPipeline, type ConsolidationEvent } from '../training/ContinuousTrainingPipeline.js';
+import {
+  ContinuousTrainingPipeline,
+  type ConsolidationEvent,
+} from '../training/ContinuousTrainingPipeline.js';
 import * as fs from 'fs';
 import * as path from 'path';
 
@@ -23,7 +26,9 @@ describe('ContinuousTrainingPipeline', () => {
     // Clean up test files
     try {
       fs.rmSync(testOutputDir, { recursive: true, force: true });
-    } catch { /* ignore */ }
+    } catch {
+      /* ignore */
+    }
   });
 
   function createTestEvent(id: string, turnCount: number = 4): ConsolidationEvent {
@@ -31,9 +36,10 @@ describe('ContinuousTrainingPipeline', () => {
     for (let i = 0; i < turnCount; i++) {
       turns.push({
         role: (i % 2 === 0 ? 'user' : 'assistant') as 'user' | 'assistant',
-        content: i % 2 === 0
-          ? `User message ${i} about cognitive architecture and reservoir computing`
-          : `Assistant response ${i} discussing echo state networks and identity formation`,
+        content:
+          i % 2 === 0
+            ? `User message ${i} about cognitive architecture and reservoir computing`
+            : `Assistant response ${i} discussing echo state networks and identity formation`,
         timestamp: Date.now() + i * 1000,
       });
     }
@@ -125,7 +131,7 @@ describe('ContinuousTrainingPipeline', () => {
           ontogeneticStage: 'reactive',
           coherenceScore: 0.7,
           dominantMode: 'exploratory',
-        },
+        }
       );
       expect(event.conversationId).toBe('conv-1');
       expect(event.sourceMailbox).toBe('INBOX.memory');
@@ -281,7 +287,7 @@ describe('ContinuousTrainingPipeline', () => {
 
       // Should have triggered auto-flush
       expect(events.length).toBeGreaterThanOrEqual(1);
-      smallPipeline.stop();
+      void smallPipeline.stop();
     });
   });
 });

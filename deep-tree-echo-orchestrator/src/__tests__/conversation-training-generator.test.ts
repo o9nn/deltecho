@@ -35,9 +35,10 @@ describe('ConversationTrainingGenerator', () => {
     for (let i = 0; i < turns; i++) {
       conv.push({
         role: i % 2 === 0 ? 'user' : 'assistant',
-        content: i % 2 === 0
-          ? `Question ${i}: What is consciousness and how does it emerge?`
-          : `Answer ${i}: Consciousness emerges from recursive self-organization of memory and perception.`,
+        content:
+          i % 2 === 0
+            ? `Question ${i}: What is consciousness and how does it emerge?`
+            : `Answer ${i}: Consciousness emerges from recursive self-organization of memory and perception.`,
         timestamp: Date.now() + i * 1000,
         emotionalValence: 0.5 + Math.random() * 0.3,
       });
@@ -61,10 +62,7 @@ describe('ConversationTrainingGenerator', () => {
 
   describe('training data generation', () => {
     it('should generate training examples from conversations', async () => {
-      const conversations = [
-        makeConversation(4),
-        makeConversation(6),
-      ];
+      const conversations = [makeConversation(4), makeConversation(6)];
 
       const stats = await generator.generate(
         conversations,
@@ -82,28 +80,16 @@ describe('ConversationTrainingGenerator', () => {
         makeConversation(1), // Too short
       ];
 
-      const stats = await generator.generate(
-        conversations,
-        'You are DTE.',
-        'EMBRYONIC'
-      );
+      const stats = await generator.generate(conversations, 'You are DTE.', 'EMBRYONIC');
 
       expect(stats.totalConversations).toBe(0);
       expect(stats.totalExamples).toBe(0);
     });
 
     it('should handle multiple conversations', async () => {
-      const conversations = [
-        makeConversation(4),
-        makeConversation(4),
-        makeConversation(6),
-      ];
+      const conversations = [makeConversation(4), makeConversation(4), makeConversation(6)];
 
-      const stats = await generator.generate(
-        conversations,
-        'You are Deep Tree Echo.',
-        'INFANT'
-      );
+      const stats = await generator.generate(conversations, 'You are Deep Tree Echo.', 'INFANT');
 
       expect(stats.totalConversations).toBe(3);
       expect(stats.totalExamples).toBeGreaterThanOrEqual(3);
@@ -114,16 +100,12 @@ describe('ConversationTrainingGenerator', () => {
     it('should write JSONL output files', async () => {
       const conversations = [makeConversation(4)];
 
-      const stats = await generator.generate(
-        conversations,
-        'You are DTE.',
-        'EMBRYONIC'
-      );
+      const stats = await generator.generate(conversations, 'You are DTE.', 'EMBRYONIC');
 
       expect(stats.outputFiles.length).toBeGreaterThan(0);
 
       // Check that at least one JSONL file exists
-      const jsonlFiles = stats.outputFiles.filter(f => f.endsWith('.jsonl'));
+      const jsonlFiles = stats.outputFiles.filter((f) => f.endsWith('.jsonl'));
       expect(jsonlFiles.length).toBeGreaterThan(0);
 
       // Verify JSONL format: every line parses; training files (not the
@@ -146,11 +128,7 @@ describe('ConversationTrainingGenerator', () => {
     it('should write concept graph when enabled', async () => {
       const conversations = [makeConversation(6)];
 
-      await generator.generate(
-        conversations,
-        'You are DTE.',
-        'EMBRYONIC'
-      );
+      await generator.generate(conversations, 'You are DTE.', 'EMBRYONIC');
 
       const conceptFile = path.join(outputDir, 'concepts.json');
       if (fs.existsSync(conceptFile)) {
@@ -163,11 +141,7 @@ describe('ConversationTrainingGenerator', () => {
     it('should write training stats file', async () => {
       const conversations = [makeConversation(4)];
 
-      await generator.generate(
-        conversations,
-        'You are DTE.',
-        'EMBRYONIC'
-      );
+      await generator.generate(conversations, 'You are DTE.', 'EMBRYONIC');
 
       const statsFile = path.join(outputDir, 'training_stats.json');
       expect(fs.existsSync(statsFile)).toBe(true);
@@ -184,11 +158,7 @@ describe('ConversationTrainingGenerator', () => {
       const conv = makeConversation(4);
       const conversations = [conv, conv]; // Same conversation twice
 
-      const stats = await generator.generate(
-        conversations,
-        'You are DTE.',
-        'EMBRYONIC'
-      );
+      const stats = await generator.generate(conversations, 'You are DTE.', 'EMBRYONIC');
 
       // Should have 2 conversations counted but deduplicated examples
       expect(stats.totalConversations).toBe(2);
@@ -199,18 +169,32 @@ describe('ConversationTrainingGenerator', () => {
     it('should extract concepts from conversations', async () => {
       const conversations = [
         [
-          { role: 'user' as const, content: 'Tell me about reservoir computing and echo state networks', timestamp: Date.now() },
-          { role: 'assistant' as const, content: 'Reservoir computing uses recurrent neural networks with fixed random weights. Echo state networks are a specific type that exhibit the echo state property.', timestamp: Date.now() + 1000 },
-          { role: 'user' as const, content: 'How does the echo state property work?', timestamp: Date.now() + 2000 },
-          { role: 'assistant' as const, content: 'The echo state property ensures that the reservoir state is a function of the input history, with exponential fading memory.', timestamp: Date.now() + 3000 },
+          {
+            role: 'user' as const,
+            content: 'Tell me about reservoir computing and echo state networks',
+            timestamp: Date.now(),
+          },
+          {
+            role: 'assistant' as const,
+            content:
+              'Reservoir computing uses recurrent neural networks with fixed random weights. Echo state networks are a specific type that exhibit the echo state property.',
+            timestamp: Date.now() + 1000,
+          },
+          {
+            role: 'user' as const,
+            content: 'How does the echo state property work?',
+            timestamp: Date.now() + 2000,
+          },
+          {
+            role: 'assistant' as const,
+            content:
+              'The echo state property ensures that the reservoir state is a function of the input history, with exponential fading memory.',
+            timestamp: Date.now() + 3000,
+          },
         ],
       ];
 
-      await generator.generate(
-        conversations,
-        'You are DTE.',
-        'EMBRYONIC'
-      );
+      await generator.generate(conversations, 'You are DTE.', 'EMBRYONIC');
 
       const concepts = generator.getConceptGraph();
       expect(concepts.size).toBeGreaterThan(0);
@@ -221,11 +205,7 @@ describe('ConversationTrainingGenerator', () => {
     it('should track comprehensive stats', async () => {
       const conversations = [makeConversation(4)];
 
-      const stats = await generator.generate(
-        conversations,
-        'You are DTE.',
-        'EMBRYONIC'
-      );
+      const stats = await generator.generate(conversations, 'You are DTE.', 'EMBRYONIC');
 
       expect(typeof stats.totalConversations).toBe('number');
       expect(typeof stats.totalExamples).toBe('number');

@@ -3,6 +3,7 @@
  * Tests the Probabilistic Logic Networks reasoning engine
  */
 
+import { jest } from '@jest/globals';
 import { PLNEngine, InferenceRule } from '../reasoning/PLNEngine.js';
 import { AtomSpace } from '../atomspace/AtomSpace.js';
 
@@ -14,7 +15,7 @@ describe('PLNEngine', () => {
     atomSpace = new AtomSpace();
     plnEngine = new PLNEngine(atomSpace);
     // Suppress console.log during tests
-    jest.spyOn(console, 'log').mockImplementation();
+    jest.spyOn(console, 'log').mockImplementation(() => {});
   });
 
   afterEach(() => {
@@ -259,6 +260,79 @@ describe('PLNEngine', () => {
         // Confidence formula: min(c1, c2) * 0.9
         expect(acLink.truthValue.confidence).toBeCloseTo(Math.min(0.9, 0.8) * 0.9, 1);
       }
+    });
+  });
+
+  describe('soundness', () => {
+    const link = (
+      type: 'InheritanceLink' | 'ImplicationLink' | 'SimilarityLink',
+      a: string,
+      b: string,
+      strength = 0.9
+    ) =>
+      atomSpace.addLink(
+        type,
+        [atomSpace.addNode('ConceptNode', a).id, atomSpace.addNode('ConceptNode', b).id],
+        { strength, confidence: 0.9 }
+      );
+    const find = (type: 'InheritanceLink' | 'ImplicationLink', a: string, b: string) =>
+      atomSpace.findLink(type, [
+        atomSpace.addNode('ConceptNode', a).id,
+        atomSpace.addNode('ConceptNode', b).id,
+      ]);
+
+    it('transfers properties between similar things, in the right direction', () => {
+      link('SimilarityLink', 'cat', 'dog');
+      link('InheritanceLink', 'dog', 'mammal');
+      plnEngine.forwardChain(10);
+      expect(find('InheritanceLink', 'cat', 'mammal')?.truthValue.strength).toBeCloseTo(0.729);
+      expect(find('InheritanceLink', 'mammal', 'cat')).toBeUndefined();
+    });
+
+    it('follows chains to their end and then stops', () => {
+      ['a', 'b', 'c', 'd'].forEach(
+        (name, i, all) => all[i + 1] && link('ImplicationLink', name, all[i + 1], 1)
+      );
+      expect(plnEngine.forwardChain(100)).toHaveLength(3); // a→c, b→d, a→d
+      expect(find('ImplicationLink', 'a', 'd')).toBeDefined();
+      expect(plnEngine.forwardChain(100)).toEqual([]);
+    });
+
+    it('does not overwrite what is known with a guess', () => {
+      link('ImplicationLink', 'a', 'b');
+      link('ImplicationLink', 'b', 'c');
+      const known = link('ImplicationLink', 'a', 'c', 0.1);
+      plnEngine.forwardChain(10);
+      expect(known.truthValue.strength).toBe(0.1);
+    });
+
+    it('explains an observation only with a cause of that observation', () => {
+      link('ImplicationLink', 'rain', 'wet grass');
+      link('ImplicationLink', 'cold', 'ice');
+      atomSpace.addLink('EvaluationLink', [atomSpace.addNode('ConceptNode', 'wet grass').id]);
+      plnEngine.forwardChain(10);
+      const observed = atomSpace
+        .getAtomsByType('EvaluationLink')
+        .map((l) => atomSpace.getOutgoing(l.id)[0].name);
+      expect(observed.sort()).toEqual(['rain', 'wet grass']);
+    });
+
+    it('proves a goal through several steps, within the depth allowed, changing nothing', () => {
+      link('InheritanceLink', 'cat', 'mammal', 0.95);
+      link('InheritanceLink', 'mammal', 'animal', 0.95);
+      const goal = link('InheritanceLink', 'cat', 'animal', 0);
+      const size = atomSpace.getSize();
+      expect(plnEngine.backwardChain(goal, 1)).toBe(false);
+      expect(plnEngine.backwardChain(goal, 2)).toBe(true);
+      expect(atomSpace.getSize()).toBe(size);
+    });
+
+    it('terminates on circular knowledge', () => {
+      link('ImplicationLink', 'a', 'b');
+      link('ImplicationLink', 'b', 'a');
+      expect(plnEngine.backwardChain(link('ImplicationLink', 'a', 'z', 0), 50)).toBe(false);
+      expect(plnEngine.forwardChain(100)).toHaveLength(1); // b→a→z
+      expect(plnEngine.forwardChain(100)).toEqual([]);
     });
   });
 });

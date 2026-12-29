@@ -37,7 +37,8 @@ function endocrineToPersonality(hormones: Record<string, number>): string {
   const anandamide = hormones["Anandamide"] ?? 0;
 
   if (cortisol > 0.4) parts.push("You feel stressed and on edge.");
-  if (dopamineTonic > 0.5) parts.push("You feel a surge of excitement and reward.");
+  if (dopamineTonic > 0.5)
+    parts.push("You feel a surge of excitement and reward.");
   if (serotonin > 0.4) parts.push("You feel a deep calm and contentment.");
   if (norepinephrine > 0.5) parts.push("You feel alert and hyper-focused.");
   if (oxytocin > 0.3) parts.push("You feel warmth and social connection.");
@@ -85,12 +86,15 @@ export const dteChatRouter = router({
 
       // Build cognitive context
       const contextParts: string[] = [];
-      if (cognitiveState) contextParts.push(`Current cognitive state: ${cognitiveState}`);
+      if (cognitiveState)
+        contextParts.push(`Current cognitive state: ${cognitiveState}`);
       if (cognitiveMode) contextParts.push(`Cognitive mode: ${cognitiveMode}`);
       if (expression) contextParts.push(`Current expression: ${expression}`);
       if (thought) contextParts.push(`Current thought: "${thought}"`);
       if (hormones) {
-        contextParts.push(`Endocrine personality: ${endocrineToPersonality(hormones)}`);
+        contextParts.push(
+          `Endocrine personality: ${endocrineToPersonality(hormones)}`
+        );
         const topHormones = Object.entries(hormones)
           .sort(([, a], [, b]) => b - a)
           .slice(0, 5)
@@ -99,14 +103,16 @@ export const dteChatRouter = router({
         contextParts.push(`Top hormone levels: ${topHormones}`);
       }
 
-      const cognitiveContext = contextParts.length > 0
-        ? `\n\n[Cognitive Context]\n${contextParts.join("\n")}`
-        : "";
+      const cognitiveContext =
+        contextParts.length > 0
+          ? `\n\n[Cognitive Context]\n${contextParts.join("\n")}`
+          : "";
 
       // Build message history
-      const messages: Array<{ role: "system" | "user" | "assistant"; content: string }> = [
-        { role: "system", content: DTE_SYSTEM_PROMPT + cognitiveContext },
-      ];
+      const messages: Array<{
+        role: "system" | "user" | "assistant";
+        content: string;
+      }> = [{ role: "system", content: DTE_SYSTEM_PROMPT + cognitiveContext }];
 
       // Add conversation history (last 10 messages)
       if (conversationHistory) {
@@ -158,17 +164,29 @@ function analyzeResponseForEndocrine(
   events.push({ event: "SOCIAL_BOND_SIGNAL", intensity: 0.3 });
 
   // Detect excitement/discovery
-  if (lower.includes("!") || lower.includes("fascinating") || lower.includes("discover")) {
+  if (
+    lower.includes("!") ||
+    lower.includes("fascinating") ||
+    lower.includes("discover")
+  ) {
     events.push({ event: "NOVELTY_ENCOUNTERED", intensity: 0.4 });
   }
 
   // Detect achievement/insight
-  if (lower.includes("insight") || lower.includes("understand") || lower.includes("pattern")) {
+  if (
+    lower.includes("insight") ||
+    lower.includes("understand") ||
+    lower.includes("pattern")
+  ) {
     events.push({ event: "REWARD_RECEIVED", intensity: 0.5 });
   }
 
   // Detect stress/concern
-  if (lower.includes("concern") || lower.includes("worry") || lower.includes("entropy")) {
+  if (
+    lower.includes("concern") ||
+    lower.includes("worry") ||
+    lower.includes("entropy")
+  ) {
     events.push({ event: "THREAT_DETECTED", intensity: 0.3 });
   }
 

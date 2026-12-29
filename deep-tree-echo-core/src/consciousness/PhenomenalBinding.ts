@@ -22,9 +22,10 @@
  * the binding problem - creating unified experiences from distributed processes.
  */
 
-import { getLogger } from "../utils/logger.js";
+import { backgroundInterval } from '../utils/background-interval.js';
+import { getLogger } from '../utils/logger.js';
 
-const logger = getLogger("PhenomenalBinding");
+const logger = getLogger('PhenomenalBinding');
 
 /**
  * A feature that can be bound into a unified percept
@@ -44,14 +45,14 @@ interface Feature {
  * Feature modalities (types of information)
  */
 enum FeatureModality {
-  Semantic = "semantic", // Meaning and concepts
-  Syntactic = "syntactic", // Structure and grammar
-  Emotional = "emotional", // Affective content
-  Temporal = "temporal", // Time-related
-  Spatial = "spatial", // Space-related (metaphorical)
-  Relational = "relational", // Connections between things
-  Intentional = "intentional", // Goal-directed content
-  Metacognitive = "metacognitive", // About cognition itself
+  Semantic = 'semantic', // Meaning and concepts
+  Syntactic = 'syntactic', // Structure and grammar
+  Emotional = 'emotional', // Affective content
+  Temporal = 'temporal', // Time-related
+  Spatial = 'spatial', // Space-related (metaphorical)
+  Relational = 'relational', // Connections between things
+  Intentional = 'intentional', // Goal-directed content
+  Metacognitive = 'metacognitive', // About cognition itself
 }
 
 /**
@@ -79,7 +80,7 @@ interface PhenomenalCharacter {
   clarityLevel: number; // How vivid/clear
   unityStrength: number; // How strongly unified
   selfInvolvement: number; // How much "I" is involved
-  temporalExtent: "momentary" | "brief" | "extended";
+  temporalExtent: 'momentary' | 'brief' | 'extended';
   description: string;
 }
 
@@ -98,12 +99,12 @@ interface BindingEvent {
  * Mechanisms by which binding can occur
  */
 enum BindingMechanism {
-  TemporalSynchrony = "temporal_synchrony", // Features co-occur in time
-  SpatialProximity = "spatial_proximity", // Features share location
-  AttentionalSelection = "attentional", // Attention binds features
-  SemanticCoherence = "semantic_coherence", // Meaning links features
-  CausalConnection = "causal_connection", // Causal relationship
-  NarrativeIntegration = "narrative", // Story links features
+  TemporalSynchrony = 'temporal_synchrony', // Features co-occur in time
+  SpatialProximity = 'spatial_proximity', // Features share location
+  AttentionalSelection = 'attentional', // Attention binds features
+  SemanticCoherence = 'semantic_coherence', // Meaning links features
+  CausalConnection = 'causal_connection', // Causal relationship
+  NarrativeIntegration = 'narrative', // Story links features
 }
 
 /**
@@ -185,7 +186,7 @@ export class PhenomenalBinding {
     // Start binding loop
     this.startBindingLoop();
 
-    logger.info("PhenomenalBinding initialized");
+    logger.info('PhenomenalBinding initialized');
   }
 
   public static getInstance(config?: BindingConfig): PhenomenalBinding {
@@ -224,7 +225,7 @@ export class PhenomenalBinding {
 
     const period = 1000 / this.SYNC_FREQUENCY;
 
-    this.updateInterval = setInterval(() => {
+    this.updateInterval = backgroundInterval(() => {
       this.runBindingCycle();
     }, period);
   }
@@ -283,9 +284,7 @@ export class PhenomenalBinding {
     salience: number;
     sourceProcess: string;
   }): Feature {
-    const id = `feature_${Date.now()}_${Math.random()
-      .toString(36)
-      .substring(7)}`;
+    const id = `feature_${Date.now()}_${Math.random().toString(36).substring(7)}`;
 
     const feature: Feature = {
       id,
@@ -376,15 +375,13 @@ export class PhenomenalBinding {
     if (features.length < 2) return 0;
 
     // Average salience
-    const avgSalience =
-      features.reduce((sum, f) => sum + f.salience, 0) / features.length;
+    const avgSalience = features.reduce((sum, f) => sum + f.salience, 0) / features.length;
 
     // Phase coherence
     const phases = features.map((f) => f.phase);
     const meanPhase = phases.reduce((a, b) => a + b, 0) / phases.length;
     const phaseVariance =
-      phases.reduce((sum, p) => sum + Math.pow(p - meanPhase, 2), 0) /
-      phases.length;
+      phases.reduce((sum, p) => sum + Math.pow(p - meanPhase, 2), 0) / phases.length;
     const phaseCoherence = 1 / (1 + phaseVariance);
 
     // Modality diversity (binding across modalities is more meaningful)
@@ -397,24 +394,14 @@ export class PhenomenalBinding {
     const temporalProximity = 1 / (1 + timeSpan / 100);
 
     // Combined binding strength
-    return (
-      avgSalience * 0.3 +
-      phaseCoherence * 0.3 +
-      modalityBonus * 0.2 +
-      temporalProximity * 0.2
-    );
+    return avgSalience * 0.3 + phaseCoherence * 0.3 + modalityBonus * 0.2 + temporalProximity * 0.2;
   }
 
   /**
    * Create a bound percept from features
    */
-  private createBoundPercept(
-    features: Feature[],
-    bindingStrength: number,
-  ): BoundPercept {
-    const id = `percept_${Date.now()}_${Math.random()
-      .toString(36)
-      .substring(7)}`;
+  private createBoundPercept(features: Feature[], bindingStrength: number): BoundPercept {
+    const id = `percept_${Date.now()}_${Math.random().toString(36).substring(7)}`;
     const now = Date.now();
 
     // Determine phenomenal character
@@ -457,9 +444,7 @@ export class PhenomenalBinding {
     // Enforce max percepts
     this.pruneOldPercepts();
 
-    logger.debug(
-      `Created bound percept: ${id} with ${features.length} features`,
-    );
+    logger.debug(`Created bound percept: ${id} with ${features.length} features`);
 
     return percept;
   }
@@ -467,16 +452,11 @@ export class PhenomenalBinding {
   /**
    * Determine the phenomenal character of a bound percept
    */
-  private determinePhenomenalCharacter(
-    features: Feature[],
-  ): PhenomenalCharacter {
+  private determinePhenomenalCharacter(features: Feature[]): PhenomenalCharacter {
     // Find dominant modality
     const modalityCounts = new Map<FeatureModality, number>();
     for (const f of features) {
-      modalityCounts.set(
-        f.modality,
-        (modalityCounts.get(f.modality) || 0) + f.salience,
-      );
+      modalityCounts.set(f.modality, (modalityCounts.get(f.modality) || 0) + f.salience);
     }
     let dominantModality = FeatureModality.Semantic;
     let maxCount = 0;
@@ -488,41 +468,36 @@ export class PhenomenalBinding {
     }
 
     // Extract affective features
-    const emotionalFeatures = features.filter(
-      (f) => f.modality === FeatureModality.Emotional,
-    );
+    const emotionalFeatures = features.filter((f) => f.modality === FeatureModality.Emotional);
     const affectiveValence =
       emotionalFeatures.length > 0
         ? emotionalFeatures.reduce(
-            (sum, f) => sum + (typeof f.value === "number" ? f.value : 0),
-            0,
+            (sum, f) => sum + (typeof f.value === 'number' ? f.value : 0),
+            0
           ) / emotionalFeatures.length
         : 0;
 
     // Calculate clarity from average salience
-    const avgSalience =
-      features.reduce((sum, f) => sum + f.salience, 0) / features.length;
+    const avgSalience = features.reduce((sum, f) => sum + f.salience, 0) / features.length;
 
     // Self-involvement based on intentional/metacognitive features
     const selfFeatures = features.filter(
       (f) =>
-        f.modality === FeatureModality.Metacognitive ||
-        f.modality === FeatureModality.Intentional,
+        f.modality === FeatureModality.Metacognitive || f.modality === FeatureModality.Intentional
     );
     const selfInvolvement = selfFeatures.length / features.length;
 
     // Temporal extent
     const timeSpan =
-      Math.max(...features.map((f) => f.timestamp)) -
-      Math.min(...features.map((f) => f.timestamp));
-    const temporalExtent: "momentary" | "brief" | "extended" =
-      timeSpan < 100 ? "momentary" : timeSpan < 500 ? "brief" : "extended";
+      Math.max(...features.map((f) => f.timestamp)) - Math.min(...features.map((f) => f.timestamp));
+    const temporalExtent: 'momentary' | 'brief' | 'extended' =
+      timeSpan < 100 ? 'momentary' : timeSpan < 500 ? 'brief' : 'extended';
 
     // Generate description
     const description = this.generateExperienceDescription(
       features,
       dominantModality,
-      affectiveValence,
+      affectiveValence
     );
 
     return {
@@ -543,21 +518,20 @@ export class PhenomenalBinding {
   private generateExperienceDescription(
     features: Feature[],
     dominantModality: FeatureModality,
-    valence: number,
+    valence: number
   ): string {
     const modalityDescriptions: Record<FeatureModality, string> = {
-      [FeatureModality.Semantic]: "understanding of meaning",
-      [FeatureModality.Syntactic]: "awareness of structure",
-      [FeatureModality.Emotional]: "felt quality",
-      [FeatureModality.Temporal]: "sense of time",
-      [FeatureModality.Spatial]: "sense of context",
-      [FeatureModality.Relational]: "perception of connections",
-      [FeatureModality.Intentional]: "directed awareness",
-      [FeatureModality.Metacognitive]: "self-reflective knowing",
+      [FeatureModality.Semantic]: 'understanding of meaning',
+      [FeatureModality.Syntactic]: 'awareness of structure',
+      [FeatureModality.Emotional]: 'felt quality',
+      [FeatureModality.Temporal]: 'sense of time',
+      [FeatureModality.Spatial]: 'sense of context',
+      [FeatureModality.Relational]: 'perception of connections',
+      [FeatureModality.Intentional]: 'directed awareness',
+      [FeatureModality.Metacognitive]: 'self-reflective knowing',
     };
 
-    const valenceWord =
-      valence > 0.3 ? "positive" : valence < -0.3 ? "challenging" : "neutral";
+    const valenceWord = valence > 0.3 ? 'positive' : valence < -0.3 ? 'challenging' : 'neutral';
 
     return (
       `A ${valenceWord} ${modalityDescriptions[dominantModality]} ` +
@@ -586,8 +560,7 @@ export class PhenomenalBinding {
     const phases = features.map((f) => f.phase);
     const meanPhase = phases.reduce((a, b) => a + b, 0) / phases.length;
     const phaseVariance =
-      phases.reduce((sum, p) => sum + Math.pow(p - meanPhase, 2), 0) /
-      phases.length;
+      phases.reduce((sum, p) => sum + Math.pow(p - meanPhase, 2), 0) / phases.length;
     const phaseScore = 1 / (1 + phaseVariance);
 
     return modalityScore * 0.4 + temporalScore * 0.3 + phaseScore * 0.3;
@@ -597,8 +570,7 @@ export class PhenomenalBinding {
    * Calculate attentional weight
    */
   private calculateAttentionalWeight(features: Feature[]): number {
-    const avgSalience =
-      features.reduce((sum, f) => sum + f.salience, 0) / features.length;
+    const avgSalience = features.reduce((sum, f) => sum + f.salience, 0) / features.length;
     const featureCount = Math.min(1, features.length / 5);
 
     return avgSalience * 0.7 + featureCount * 0.3;
@@ -609,19 +581,13 @@ export class PhenomenalBinding {
    */
   private inferBindingMechanism(features: Feature[]): BindingMechanism {
     // Check for semantic coherence
-    const hasMultipleModalities =
-      new Set(features.map((f) => f.modality)).size > 2;
+    const hasMultipleModalities = new Set(features.map((f) => f.modality)).size > 2;
     if (hasMultipleModalities) return BindingMechanism.SemanticCoherence;
 
     // Check for narrative integration
-    const hasIntentional = features.some(
-      (f) => f.modality === FeatureModality.Intentional,
-    );
-    const hasTemporal = features.some(
-      (f) => f.modality === FeatureModality.Temporal,
-    );
-    if (hasIntentional && hasTemporal)
-      return BindingMechanism.NarrativeIntegration;
+    const hasIntentional = features.some((f) => f.modality === FeatureModality.Intentional);
+    const hasTemporal = features.some((f) => f.modality === FeatureModality.Temporal);
+    if (hasIntentional && hasTemporal) return BindingMechanism.NarrativeIntegration;
 
     // Default to temporal synchrony
     return BindingMechanism.TemporalSynchrony;
@@ -659,10 +625,7 @@ export class PhenomenalBinding {
       // Very old or weak percepts are removed
       if (percept.duration > 5000 || percept.bindingStrength < 0.1) {
         if (percept.inWorkspace) {
-          this.attentionalResources = Math.min(
-            1,
-            this.attentionalResources + 0.2,
-          );
+          this.attentionalResources = Math.min(1, this.attentionalResources + 0.2);
         }
         this.perceptHistory.push(percept);
         this.boundPercepts.delete(id);
@@ -702,19 +665,13 @@ export class PhenomenalBinding {
     if (this.boundPercepts.size <= this.MAX_BOUND_PERCEPTS) return;
 
     const percepts = Array.from(this.boundPercepts.entries()).sort(
-      (a, b) => a[1].bindingStrength - b[1].bindingStrength,
+      (a, b) => a[1].bindingStrength - b[1].bindingStrength
     );
 
-    const toRemove = percepts.slice(
-      0,
-      percepts.length - this.MAX_BOUND_PERCEPTS,
-    );
+    const toRemove = percepts.slice(0, percepts.length - this.MAX_BOUND_PERCEPTS);
     for (const [id, percept] of toRemove) {
       if (percept.inWorkspace) {
-        this.attentionalResources = Math.min(
-          1,
-          this.attentionalResources + 0.2,
-        );
+        this.attentionalResources = Math.min(1, this.attentionalResources + 0.2);
       }
       this.perceptHistory.push(percept);
       this.boundPercepts.delete(id);
@@ -733,13 +690,9 @@ export class PhenomenalBinding {
       unifiedExperience: inWorkspace.length > 0,
       bindingStrength:
         percepts.length > 0
-          ? percepts.reduce((sum, p) => sum + p.bindingStrength, 0) /
-            percepts.length
+          ? percepts.reduce((sum, p) => sum + p.bindingStrength, 0) / percepts.length
           : 0,
-      phenomenalRichness: percepts.reduce(
-        (sum, p) => sum + p.features.length,
-        0,
-      ),
+      phenomenalRichness: percepts.reduce((sum, p) => sum + p.features.length, 0),
       attentionalFocus: this.attentionalFocus,
       temporalCoherence: this.calculateTemporalCoherence(),
     };
@@ -772,23 +725,17 @@ export class PhenomenalBinding {
     const parts: string[] = [];
 
     if (!state.unifiedExperience) {
-      parts.push(
-        "Experience is fragmented - no unified percept in conscious workspace.",
-      );
+      parts.push('Experience is fragmented - no unified percept in conscious workspace.');
     } else {
-      parts.push("A unified experience is present in conscious awareness.");
+      parts.push('A unified experience is present in conscious awareness.');
 
       // Get focused percept
       if (this.attentionalFocus) {
         const focused = this.boundPercepts.get(this.attentionalFocus);
         if (focused) {
+          parts.push(`Current focus: ${focused.phenomenalCharacter.description}`);
           parts.push(
-            `Current focus: ${focused.phenomenalCharacter.description}`,
-          );
-          parts.push(
-            `Unity strength: ${(
-              focused.phenomenalCharacter.unityStrength * 100
-            ).toFixed(0)}%.`,
+            `Unity strength: ${(focused.phenomenalCharacter.unityStrength * 100).toFixed(0)}%.`
           );
         }
       }
@@ -796,18 +743,18 @@ export class PhenomenalBinding {
 
     parts.push(
       `${state.activePercepts} bound percepts with ` +
-        `phenomenal richness of ${state.phenomenalRichness} integrated features.`,
+        `phenomenal richness of ${state.phenomenalRichness} integrated features.`
     );
 
     if (state.bindingStrength > 0.7) {
-      parts.push("Strong binding - experience feels coherent and vivid.");
+      parts.push('Strong binding - experience feels coherent and vivid.');
     } else if (state.bindingStrength > 0.4) {
-      parts.push("Moderate binding - experience has some coherence.");
+      parts.push('Moderate binding - experience has some coherence.');
     } else {
-      parts.push("Weak binding - experience feels somewhat disconnected.");
+      parts.push('Weak binding - experience feels somewhat disconnected.');
     }
 
-    return parts.join(" ");
+    return parts.join(' ');
   }
 
   /**
@@ -853,7 +800,7 @@ export class PhenomenalBinding {
       this.attentionalResources = state.attentionalResources;
     }
 
-    logger.info("PhenomenalBinding state restored");
+    logger.info('PhenomenalBinding state restored');
   }
 }
 

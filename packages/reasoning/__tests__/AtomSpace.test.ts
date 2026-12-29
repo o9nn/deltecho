@@ -274,11 +274,11 @@ describe('AtomSpace', () => {
       // Create similarity between cat and dog
       atomSpace.addLink('SimilarityLink', [cat.id, dog.id], { strength: 0.7, confidence: 0.9 });
 
-      expect(atomSpace.getSize()).toBe(7); // 4 nodes + 3 links
+      expect(atomSpace.getSize()).toBe(8); // 4 nodes + 4 links
 
       // Verify graph structure
       const mammalIncoming = atomSpace.getIncoming(mammal.id);
-      expect(mammalIncoming.length).toBe(2); // cat and dog inherit from mammal
+      expect(mammalIncoming.length).toBe(3); // from cat, from dog, and on to animal
     });
 
     it('should handle circular references', () => {
@@ -304,6 +304,33 @@ describe('AtomSpace', () => {
 
       const catIncoming = atomSpace.getIncoming(cat.id);
       expect(catIncoming.length).toBe(2);
+    });
+  });
+
+  describe('identity', () => {
+    it('treats equal atoms as one, keeping the latest truth value', () => {
+      const first = atomSpace.addNode('ConceptNode', 'cat');
+      expect(atomSpace.addNode('ConceptNode', 'cat', { strength: 0.4 })).toBe(first);
+      expect(first.truthValue).toEqual({ strength: 0.4, confidence: 1 });
+      expect(atomSpace.addNode('PredicateNode', 'cat')).not.toBe(first);
+      expect(atomSpace.getSize()).toBe(2);
+    });
+
+    it('keeps the direction of ordered links', () => {
+      const [a, b] = ['a', 'b'].map((name) => atomSpace.addNode('ConceptNode', name).id);
+      expect(atomSpace.addLink('InheritanceLink', [a, b])).not.toBe(
+        atomSpace.addLink('InheritanceLink', [b, a])
+      );
+    });
+
+    it('leaves no link to an atom that is gone', () => {
+      const [a, b] = ['a', 'b'].map((name) => atomSpace.addNode('ConceptNode', name).id);
+      const inner = atomSpace.addLink('InheritanceLink', [a, b]);
+      atomSpace.addLink('ListLink', [inner.id]);
+      atomSpace.removeAtom(a);
+      expect(atomSpace.getAllAtoms().map((atom) => atom.name)).toEqual(['b']);
+      expect(atomSpace.getIncoming(b)).toEqual([]);
+      expect(() => atomSpace.addLink('ListLink', [a])).toThrow(a);
     });
   });
 });

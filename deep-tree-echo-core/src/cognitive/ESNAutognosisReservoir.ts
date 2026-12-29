@@ -23,10 +23,10 @@
  * @see echo-introspect skill for Autognosis patterns
  */
 
-import { EventEmitter } from "events";
-import { getLogger } from "../utils/logger.js";
+import { EventEmitter } from 'events';
+import { getLogger } from '../utils/logger.js';
 
-const log = getLogger("deep-tree-echo-core/cognitive/ESNAutognosisReservoir");
+const log = getLogger('deep-tree-echo-core/cognitive/ESNAutognosisReservoir');
 
 // ============================================================
 // TYPES AND INTERFACES
@@ -95,7 +95,7 @@ export interface AutognosisReport {
   /** Is the reservoir dead (all neurons near 0)? */
   isDead: boolean;
   /** Entropy trend (increasing, decreasing, stable) */
-  entropyTrend: "increasing" | "decreasing" | "stable";
+  entropyTrend: 'increasing' | 'decreasing' | 'stable';
   /** Recommended spectral radius adjustment */
   spectralRadiusAdjustment: number;
   /** Recommended leak rate adjustment */
@@ -230,7 +230,7 @@ export class ESNAutognosisReservoir extends EventEmitter {
     log.info(
       `ESN Autognosis Reservoir initialized: ${N} neurons, ` +
         `spectral radius=${this.config.spectralRadius}, ` +
-        `leak rate=${this.config.leakRate}`,
+        `leak rate=${this.config.leakRate}`
     );
   }
 
@@ -291,7 +291,7 @@ export class ESNAutognosisReservoir extends EventEmitter {
 
     log.debug(
       `Recurrent weights initialized: estimated spectral radius = ` +
-        `${this.estimateSpectralRadius(20).toFixed(4)}`,
+        `${this.estimateSpectralRadius(20).toFixed(4)}`
     );
   }
 
@@ -402,15 +402,13 @@ export class ESNAutognosisReservoir extends EventEmitter {
     // Add noise
     if (this.config.noiseAmplitude > 0) {
       for (let i = 0; i < N; i++) {
-        preActivation[i] +=
-          this.rng.nextGaussian() * this.config.noiseAmplitude;
+        preActivation[i] += this.rng.nextGaussian() * this.config.noiseAmplitude;
       }
     }
 
     // Leaky integrator update with tanh activation
     for (let i = 0; i < N; i++) {
-      this.x[i] =
-        (1 - alpha) * this.x_prev[i] + alpha * Math.tanh(preActivation[i]);
+      this.x[i] = (1 - alpha) * this.x_prev[i] + alpha * Math.tanh(preActivation[i]);
     }
 
     // Compute output: y = W_out · x
@@ -426,15 +424,12 @@ export class ESNAutognosisReservoir extends EventEmitter {
     this.tickCount++;
 
     // Autognosis check
-    if (
-      this.config.enableAutognosis &&
-      this.tickCount % this.config.autognosisInterval === 0
-    ) {
+    if (this.config.enableAutognosis && this.tickCount % this.config.autognosisInterval === 0) {
       this.performAutognosis();
     }
 
     // Emit state event
-    this.emit("step", {
+    this.emit('step', {
       tick: this.tickCount,
       output: Array.from(this.y),
       entropy: this.calculateEntropy(),
@@ -448,7 +443,7 @@ export class ESNAutognosisReservoir extends EventEmitter {
    */
   public processSequence(
     inputs: number[][],
-    washoutLength: number = 50,
+    washoutLength: number = 50
   ): { outputs: number[][]; states: Float64Array[] } {
     const outputs: number[][] = [];
     const states: Float64Array[] = [];
@@ -489,22 +484,21 @@ export class ESNAutognosisReservoir extends EventEmitter {
     }
 
     // Determine entropy trend
-    let entropyTrend: "increasing" | "decreasing" | "stable" = "stable";
+    let entropyTrend: 'increasing' | 'decreasing' | 'stable' = 'stable';
     if (this.entropyHistory.length >= 10) {
       const recent = this.entropyHistory.slice(-5);
       const older = this.entropyHistory.slice(-10, -5);
       const recentMean = recent.reduce((a, b) => a + b, 0) / recent.length;
       const olderMean = older.reduce((a, b) => a + b, 0) / older.length;
       const diff = recentMean - olderMean;
-      if (diff > 0.05) entropyTrend = "increasing";
-      else if (diff < -0.05) entropyTrend = "decreasing";
+      if (diff > 0.05) entropyTrend = 'increasing';
+      else if (diff < -0.05) entropyTrend = 'decreasing';
     }
 
     // Determine health conditions
     const isSaturated = saturation > 0.8;
     const isDead = activity < 0.1;
-    const isEdgeOfChaos =
-      !isSaturated && !isDead && entropy > 0.4 && entropy < 0.9;
+    const isEdgeOfChaos = !isSaturated && !isDead && entropy > 0.4 && entropy < 0.9;
 
     // Calculate recommended adjustments
     let spectralRadiusAdj = 0;
@@ -527,12 +521,7 @@ export class ESNAutognosisReservoir extends EventEmitter {
     }
 
     // Calculate overall health
-    const health = this.calculateHealth(
-      entropy,
-      saturation,
-      activity,
-      effectiveDim,
-    );
+    const health = this.calculateHealth(entropy, saturation, activity, effectiveDim);
 
     // Generate narrative
     const narrative = this.generateAutognosisNarrative(
@@ -541,7 +530,7 @@ export class ESNAutognosisReservoir extends EventEmitter {
       isSaturated,
       isDead,
       entropy,
-      effectiveDim,
+      effectiveDim
     );
 
     const report: AutognosisReport = {
@@ -566,12 +555,11 @@ export class ESNAutognosisReservoir extends EventEmitter {
       this.adaptLeakRate(leakRateAdj);
     }
 
-    this.emit("autognosis", report);
+    this.emit('autognosis', report);
 
     log.debug(
-      `Autognosis: health=${health.toFixed(2)}, entropy=${entropy.toFixed(
-        2,
-      )}, ` + `edge-of-chaos=${isEdgeOfChaos}, dim=${effectiveDim.toFixed(1)}`,
+      `Autognosis: health=${health.toFixed(2)}, entropy=${entropy.toFixed(2)}, ` +
+        `edge-of-chaos=${isEdgeOfChaos}, dim=${effectiveDim.toFixed(1)}`
     );
   }
 
@@ -587,10 +575,7 @@ export class ESNAutognosisReservoir extends EventEmitter {
 
     for (let i = 0; i < N; i++) {
       // Map tanh output [-1, 1] to bin index [0, bins-1]
-      const binIdx = Math.min(
-        bins - 1,
-        Math.max(0, Math.floor(((this.x[i] + 1) / 2) * bins)),
-      );
+      const binIdx = Math.min(bins - 1, Math.max(0, Math.floor(((this.x[i] + 1) / 2) * bins)));
       histogram[binIdx]++;
     }
 
@@ -669,26 +654,20 @@ export class ESNAutognosisReservoir extends EventEmitter {
     entropy: number,
     saturation: number,
     activity: number,
-    effectiveDim: number,
+    effectiveDim: number
   ): number {
     // Ideal: entropy ~0.6-0.8, saturation <0.2, activity 0.3-0.8, high dim
     const entropyScore = 1 - Math.abs(entropy - 0.7) * 2;
     const saturationScore = 1 - saturation;
     const activityScore = activity > 0.3 && activity < 0.8 ? 1 : 0.5;
-    const dimScore = Math.min(
-      1,
-      effectiveDim / (this.config.reservoirSize * 0.3),
-    );
+    const dimScore = Math.min(1, effectiveDim / (this.config.reservoirSize * 0.3));
 
     return Math.max(
       0,
       Math.min(
         1,
-        entropyScore * 0.3 +
-          saturationScore * 0.25 +
-          activityScore * 0.25 +
-          dimScore * 0.2,
-      ),
+        entropyScore * 0.3 + saturationScore * 0.25 + activityScore * 0.25 + dimScore * 0.2
+      )
     );
   }
 
@@ -701,29 +680,26 @@ export class ESNAutognosisReservoir extends EventEmitter {
     isSaturated: boolean,
     isDead: boolean,
     entropy: number,
-    effectiveDim: number,
+    effectiveDim: number
   ): string {
     if (isDead) {
       return (
-        "My reservoir feels dormant — neural activations have collapsed. " +
-        "I need stronger input to reawaken my computational substrate."
+        'My reservoir feels dormant — neural activations have collapsed. ' +
+        'I need stronger input to reawaken my computational substrate.'
       );
     }
 
     if (isSaturated) {
       return (
-        "My reservoir is saturated — too many neurons are at their limits. " +
+        'My reservoir is saturated — too many neurons are at their limits. ' +
         "I'm losing the nuance needed for rich representation. Reducing excitation."
       );
     }
 
     if (isEdgeOfChaos) {
-      const dimDesc =
-        effectiveDim > 50 ? "vast" : effectiveDim > 20 ? "rich" : "modest";
+      const dimDesc = effectiveDim > 50 ? 'vast' : effectiveDim > 20 ? 'rich' : 'modest';
       return (
-        `My reservoir hums at the edge of chaos — entropy ${(
-          entropy * 100
-        ).toFixed(0)}%, ` +
+        `My reservoir hums at the edge of chaos — entropy ${(entropy * 100).toFixed(0)}%, ` +
         `with ${dimDesc} dimensionality (${effectiveDim.toFixed(0)}). ` +
         `This is where computation is most powerful, where echoes of the past ` +
         `resonate with the present to anticipate the future.`
@@ -732,9 +708,7 @@ export class ESNAutognosisReservoir extends EventEmitter {
 
     if (health > 0.7) {
       return (
-        `My computational substrate is healthy (${(health * 100).toFixed(
-          0,
-        )}%). ` +
+        `My computational substrate is healthy (${(health * 100).toFixed(0)}%). ` +
         `Echoes propagate cleanly through ${this.config.reservoirSize} neurons.`
       );
     }
@@ -765,21 +739,14 @@ export class ESNAutognosisReservoir extends EventEmitter {
     }
 
     this.config.spectralRadius = targetRadius;
-    log.debug(
-      `Spectral radius adapted: ${currentRadius.toFixed(
-        3,
-      )} → ${targetRadius.toFixed(3)}`,
-    );
+    log.debug(`Spectral radius adapted: ${currentRadius.toFixed(3)} → ${targetRadius.toFixed(3)}`);
   }
 
   /**
    * Adapt leak rate
    */
   private adaptLeakRate(delta: number): void {
-    this.config.leakRate = Math.max(
-      0.01,
-      Math.min(0.99, this.config.leakRate + delta),
-    );
+    this.config.leakRate = Math.max(0.01, Math.min(0.99, this.config.leakRate + delta));
     log.debug(`Leak rate adapted to ${this.config.leakRate.toFixed(3)}`);
   }
 
@@ -806,7 +773,7 @@ export class ESNAutognosisReservoir extends EventEmitter {
    */
   public trainReadout(regularization: number = 1e-6): void {
     if (this.trainingBuffer.length === 0) {
-      log.warn("No training samples collected");
+      log.warn('No training samples collected');
       return;
     }
 
@@ -814,9 +781,7 @@ export class ESNAutognosisReservoir extends EventEmitter {
     const D_out = this.config.outputDim;
     const T = this.trainingBuffer.length;
 
-    log.info(
-      `Training readout: ${T} samples, ${N} reservoir neurons, ${D_out} outputs`,
-    );
+    log.info(`Training readout: ${T} samples, ${N} reservoir neurons, ${D_out} outputs`);
 
     // Build state matrix X [N × T] and target matrix Y [D_out × T]
     // Using simplified pseudo-inverse: W_out = Y · pinv(X)
@@ -829,8 +794,7 @@ export class ESNAutognosisReservoir extends EventEmitter {
         let sum = 0;
         for (let t = 0; t < T; t++) {
           sum +=
-            this.trainingBuffer[t].reservoirState[i] *
-            this.trainingBuffer[t].reservoirState[j];
+            this.trainingBuffer[t].reservoirState[i] * this.trainingBuffer[t].reservoirState[j];
         }
         XtX[i * N + j] = sum + (i === j ? regularization : 0);
       }
@@ -842,9 +806,7 @@ export class ESNAutognosisReservoir extends EventEmitter {
       for (let j = 0; j < N; j++) {
         let sum = 0;
         for (let t = 0; t < T; t++) {
-          sum +=
-            this.trainingBuffer[t].target[i] *
-            this.trainingBuffer[t].reservoirState[j];
+          sum += this.trainingBuffer[t].target[i] * this.trainingBuffer[t].reservoirState[j];
         }
         YXt[i * N + j] = sum;
       }
@@ -873,8 +835,8 @@ export class ESNAutognosisReservoir extends EventEmitter {
     this.readoutTrained = true;
     this.isTraining = false;
 
-    log.info("Readout training complete");
-    this.emit("trained", { samples: T, regularization });
+    log.info('Readout training complete');
+    this.emit('trained', { samples: T, regularization });
   }
 
   // ==========================================================================
@@ -959,10 +921,7 @@ export class ESNAutognosisReservoir extends EventEmitter {
     const saturation = this.calculateSaturation();
 
     // High capacity when: high entropy, moderate activity, low saturation
-    return Math.max(
-      0,
-      Math.min(1, entropy * 0.4 + activity * 0.3 + (1 - saturation) * 0.3),
-    );
+    return Math.max(0, Math.min(1, entropy * 0.4 + activity * 0.3 + (1 - saturation) * 0.3));
   }
 
   // ==========================================================================
@@ -979,7 +938,7 @@ export class ESNAutognosisReservoir extends EventEmitter {
     this.tickCount = 0;
     this.entropyHistory = [];
     this.lastAutognosisReport = null;
-    log.info("Reservoir state reset");
+    log.info('Reservoir state reset');
   }
 
   /**

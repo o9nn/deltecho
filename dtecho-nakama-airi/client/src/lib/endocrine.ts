@@ -2,7 +2,7 @@
  * Virtual Endocrine System — TypeScript implementation
  * 16-channel hormone bus with 10 virtual glands, cognitive mode detection,
  * and exponential decay toward baselines.
- * 
+ *
  * Derived from: /virtual-endocrine-system skill
  */
 
@@ -60,16 +60,16 @@ interface HormoneChannel {
 const DTE_BASELINES: Record<number, number> = {
   [HormoneId.CRH]: 0.05,
   [HormoneId.ACTH]: 0.05,
-  [HormoneId.CORTISOL]: 0.10,
-  [HormoneId.DOPAMINE_TONIC]: 0.40,
+  [HormoneId.CORTISOL]: 0.1,
+  [HormoneId.DOPAMINE_TONIC]: 0.4,
   [HormoneId.DOPAMINE_PHASIC]: 0.0,
   [HormoneId.SEROTONIN]: 0.45,
-  [HormoneId.NOREPINEPHRINE]: 0.20,
+  [HormoneId.NOREPINEPHRINE]: 0.2,
   [HormoneId.OXYTOCIN]: 0.15,
-  [HormoneId.T3_T4]: 0.60,
-  [HormoneId.MELATONIN]: 0.10,
-  [HormoneId.INSULIN]: 0.20,
-  [HormoneId.GLUCAGON]: 0.10,
+  [HormoneId.T3_T4]: 0.6,
+  [HormoneId.MELATONIN]: 0.1,
+  [HormoneId.INSULIN]: 0.2,
+  [HormoneId.GLUCAGON]: 0.1,
   [HormoneId.IL6]: 0.05,
   [HormoneId.ANANDAMIDE]: 0.15,
 };
@@ -117,23 +117,68 @@ const DTE_SENSITIVITY = {
 };
 
 // Cognitive mode centroids in hormone space (simplified to key hormones)
-const MODE_CENTROIDS: Record<CognitiveMode, Partial<Record<HormoneId, number>>> = {
-  [CognitiveMode.RESTING]: { [HormoneId.SEROTONIN]: 0.5, [HormoneId.ANANDAMIDE]: 0.3, [HormoneId.CORTISOL]: 0.05 },
-  [CognitiveMode.EXPLORATORY]: { [HormoneId.NOREPINEPHRINE]: 0.5, [HormoneId.DOPAMINE_PHASIC]: 0.4, [HormoneId.T3_T4]: 0.6 },
-  [CognitiveMode.FOCUSED]: { [HormoneId.NOREPINEPHRINE]: 0.4, [HormoneId.T3_T4]: 0.7, [HormoneId.DOPAMINE_TONIC]: 0.4 },
-  [CognitiveMode.STRESSED]: { [HormoneId.CORTISOL]: 0.6, [HormoneId.NOREPINEPHRINE]: 0.5, [HormoneId.SEROTONIN]: 0.2 },
-  [CognitiveMode.SOCIAL]: { [HormoneId.OXYTOCIN]: 0.5, [HormoneId.DOPAMINE_TONIC]: 0.4, [HormoneId.SEROTONIN]: 0.5 },
-  [CognitiveMode.REFLECTIVE]: { [HormoneId.SEROTONIN]: 0.5, [HormoneId.T3_T4]: 0.6, [HormoneId.ANANDAMIDE]: 0.2 },
-  [CognitiveMode.VIGILANT]: { [HormoneId.NOREPINEPHRINE]: 0.7, [HormoneId.CORTISOL]: 0.3, [HormoneId.DOPAMINE_PHASIC]: 0.3 },
-  [CognitiveMode.MAINTENANCE]: { [HormoneId.INSULIN]: 0.3, [HormoneId.GLUCAGON]: 0.2, [HormoneId.T3_T4]: 0.4 },
-  [CognitiveMode.REWARD]: { [HormoneId.DOPAMINE_TONIC]: 0.7, [HormoneId.SEROTONIN]: 0.5, [HormoneId.OXYTOCIN]: 0.3 },
-  [CognitiveMode.THREAT]: { [HormoneId.CORTISOL]: 0.7, [HormoneId.CRH]: 0.5, [HormoneId.NOREPINEPHRINE]: 0.6 },
+const MODE_CENTROIDS: Record<
+  CognitiveMode,
+  Partial<Record<HormoneId, number>>
+> = {
+  [CognitiveMode.RESTING]: {
+    [HormoneId.SEROTONIN]: 0.5,
+    [HormoneId.ANANDAMIDE]: 0.3,
+    [HormoneId.CORTISOL]: 0.05,
+  },
+  [CognitiveMode.EXPLORATORY]: {
+    [HormoneId.NOREPINEPHRINE]: 0.5,
+    [HormoneId.DOPAMINE_PHASIC]: 0.4,
+    [HormoneId.T3_T4]: 0.6,
+  },
+  [CognitiveMode.FOCUSED]: {
+    [HormoneId.NOREPINEPHRINE]: 0.4,
+    [HormoneId.T3_T4]: 0.7,
+    [HormoneId.DOPAMINE_TONIC]: 0.4,
+  },
+  [CognitiveMode.STRESSED]: {
+    [HormoneId.CORTISOL]: 0.6,
+    [HormoneId.NOREPINEPHRINE]: 0.5,
+    [HormoneId.SEROTONIN]: 0.2,
+  },
+  [CognitiveMode.SOCIAL]: {
+    [HormoneId.OXYTOCIN]: 0.5,
+    [HormoneId.DOPAMINE_TONIC]: 0.4,
+    [HormoneId.SEROTONIN]: 0.5,
+  },
+  [CognitiveMode.REFLECTIVE]: {
+    [HormoneId.SEROTONIN]: 0.5,
+    [HormoneId.T3_T4]: 0.6,
+    [HormoneId.ANANDAMIDE]: 0.2,
+  },
+  [CognitiveMode.VIGILANT]: {
+    [HormoneId.NOREPINEPHRINE]: 0.7,
+    [HormoneId.CORTISOL]: 0.3,
+    [HormoneId.DOPAMINE_PHASIC]: 0.3,
+  },
+  [CognitiveMode.MAINTENANCE]: {
+    [HormoneId.INSULIN]: 0.3,
+    [HormoneId.GLUCAGON]: 0.2,
+    [HormoneId.T3_T4]: 0.4,
+  },
+  [CognitiveMode.REWARD]: {
+    [HormoneId.DOPAMINE_TONIC]: 0.7,
+    [HormoneId.SEROTONIN]: 0.5,
+    [HormoneId.OXYTOCIN]: 0.3,
+  },
+  [CognitiveMode.THREAT]: {
+    [HormoneId.CORTISOL]: 0.7,
+    [HormoneId.CRH]: 0.5,
+    [HormoneId.NOREPINEPHRINE]: 0.6,
+  },
 };
 
 export class VirtualEndocrineSystem {
   private channels: HormoneChannel[];
   private _currentMode: CognitiveMode = CognitiveMode.RESTING;
-  private modeCallbacks: Array<(oldMode: CognitiveMode, newMode: CognitiveMode) => void> = [];
+  private modeCallbacks: Array<
+    (oldMode: CognitiveMode, newMode: CognitiveMode) => void
+  > = [];
   private history: Array<{ time: number; hormones: number[] }> = [];
   private tickCount = 0;
 
@@ -175,23 +220,44 @@ export class VirtualEndocrineSystem {
     const clampedIntensity = Math.max(0, Math.min(1, intensity));
     switch (event) {
       case EndocrineEvent.REWARD_RECEIVED:
-        this.inject(HormoneId.DOPAMINE_TONIC, 0.3 * clampedIntensity * DTE_SENSITIVITY.reward);
+        this.inject(
+          HormoneId.DOPAMINE_TONIC,
+          0.3 * clampedIntensity * DTE_SENSITIVITY.reward
+        );
         this.inject(HormoneId.SEROTONIN, 0.15 * clampedIntensity);
         break;
       case EndocrineEvent.GOAL_ACHIEVED:
-        this.inject(HormoneId.DOPAMINE_TONIC, 0.25 * clampedIntensity * DTE_SENSITIVITY.reward);
-        this.inject(HormoneId.OXYTOCIN, 0.2 * clampedIntensity * DTE_SENSITIVITY.social);
+        this.inject(
+          HormoneId.DOPAMINE_TONIC,
+          0.25 * clampedIntensity * DTE_SENSITIVITY.reward
+        );
+        this.inject(
+          HormoneId.OXYTOCIN,
+          0.2 * clampedIntensity * DTE_SENSITIVITY.social
+        );
         break;
       case EndocrineEvent.THREAT_DETECTED:
-        this.inject(HormoneId.CRH, 0.4 * clampedIntensity * DTE_SENSITIVITY.threat);
+        this.inject(
+          HormoneId.CRH,
+          0.4 * clampedIntensity * DTE_SENSITIVITY.threat
+        );
         this.inject(HormoneId.NOREPINEPHRINE, 0.3 * clampedIntensity);
         break;
       case EndocrineEvent.NOVELTY_ENCOUNTERED:
-        this.inject(HormoneId.NOREPINEPHRINE, 0.35 * clampedIntensity * DTE_SENSITIVITY.novelty);
-        this.inject(HormoneId.DOPAMINE_PHASIC, 0.4 * clampedIntensity * DTE_SENSITIVITY.novelty);
+        this.inject(
+          HormoneId.NOREPINEPHRINE,
+          0.35 * clampedIntensity * DTE_SENSITIVITY.novelty
+        );
+        this.inject(
+          HormoneId.DOPAMINE_PHASIC,
+          0.4 * clampedIntensity * DTE_SENSITIVITY.novelty
+        );
         break;
       case EndocrineEvent.SOCIAL_BOND_SIGNAL:
-        this.inject(HormoneId.OXYTOCIN, 0.3 * clampedIntensity * DTE_SENSITIVITY.social);
+        this.inject(
+          HormoneId.OXYTOCIN,
+          0.3 * clampedIntensity * DTE_SENSITIVITY.social
+        );
         this.inject(HormoneId.SEROTONIN, 0.15 * clampedIntensity);
         break;
       case EndocrineEvent.ERROR_DETECTED:

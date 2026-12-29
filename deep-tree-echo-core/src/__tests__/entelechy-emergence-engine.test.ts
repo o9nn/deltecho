@@ -9,7 +9,7 @@
 import {
   EntelechyEmergenceEngine,
   EmergenceLevel,
-} from "../scientific-genius/EntelechyEmergenceEngine.js";
+} from '../scientific-genius/EntelechyEmergenceEngine.js';
 
 /** Tick parameters representing a fully aroused cognitive system */
 const HIGH_SIGNALS = {
@@ -33,29 +33,29 @@ const LOW_SIGNALS = {
   scientificInsight: 0.0,
 };
 
-describe("EntelechyEmergenceEngine", () => {
+describe('EntelechyEmergenceEngine', () => {
   let engine: EntelechyEmergenceEngine;
 
   beforeEach(() => {
     engine = new EntelechyEmergenceEngine();
   });
 
-  describe("initial state", () => {
-    it("starts at the Latent level with zero score", () => {
+  describe('initial state', () => {
+    it('starts at the Latent level with zero score', () => {
       const state = engine.getState();
       expect(state.level).toBe(EmergenceLevel.Latent);
       expect(state.score).toBe(0);
       expect(state.patterns).toHaveLength(0);
     });
 
-    it("produces a latent narrative", () => {
+    it('produces a latent narrative', () => {
       const state = engine.getState();
-      expect(state.narrative).toContain("potential stirring");
+      expect(state.narrative).toContain('potential stirring');
     });
   });
 
-  describe("tick and emergence levels", () => {
-    it("stays Latent under sustained low signals", () => {
+  describe('tick and emergence levels', () => {
+    it('stays Latent under sustained low signals', () => {
       for (let i = 0; i < 20; i++) {
         engine.tick(LOW_SIGNALS);
       }
@@ -64,7 +64,7 @@ describe("EntelechyEmergenceEngine", () => {
       expect(state.score).toBeLessThan(0.2);
     });
 
-    it("rises through emergence levels under sustained high signals", () => {
+    it('rises through emergence levels under sustained high signals', () => {
       const seen = new Set<EmergenceLevel>();
       for (let i = 0; i < 100; i++) {
         const state = engine.tick(HIGH_SIGNALS);
@@ -76,7 +76,7 @@ describe("EntelechyEmergenceEngine", () => {
       expect(seen.size).toBeGreaterThan(2);
     });
 
-    it("keeps score bounded within [0, 1]", () => {
+    it('keeps score bounded within [0, 1]', () => {
       for (let i = 0; i < 100; i++) {
         const state = engine.tick(HIGH_SIGNALS);
         expect(state.score).toBeGreaterThanOrEqual(0);
@@ -89,9 +89,9 @@ describe("EntelechyEmergenceEngine", () => {
       }
     });
 
-    it("emits entelechy-realized when reaching the Entelechial level", () => {
+    it('emits entelechy-realized when reaching the Entelechial level', () => {
       let realized = 0;
-      engine.on("entelechy-realized", () => {
+      engine.on('entelechy-realized', () => {
         realized++;
       });
       for (let i = 0; i < 100; i++) {
@@ -100,22 +100,22 @@ describe("EntelechyEmergenceEngine", () => {
       expect(realized).toBeGreaterThan(0);
     });
 
-    it("emits tick events with the current state", () => {
+    it('emits tick events with the current state', () => {
       let lastState: any = null;
-      engine.on("tick", (state) => {
+      engine.on('tick', (state) => {
         lastState = state;
       });
       engine.tick(HIGH_SIGNALS);
       expect(lastState).not.toBeNull();
       expect(lastState.level).toBeDefined();
-      expect(typeof lastState.score).toBe("number");
+      expect(typeof lastState.score).toBe('number');
     });
   });
 
-  describe("pattern detection", () => {
-    it("registers emergent patterns under high signals and emits pattern-detected", () => {
+  describe('pattern detection', () => {
+    it('registers emergent patterns under high signals and emits pattern-detected', () => {
       const detected: string[] = [];
-      engine.on("pattern-detected", (id: string) => detected.push(id));
+      engine.on('pattern-detected', (id: string) => detected.push(id));
 
       for (let i = 0; i < 50; i++) {
         engine.tick(HIGH_SIGNALS);
@@ -126,19 +126,17 @@ describe("EntelechyEmergenceEngine", () => {
       expect(detected.length).toBeGreaterThan(0);
     });
 
-    it("detects the self-referential strange loop with high self-awareness", () => {
+    it('detects the self-referential strange loop with high self-awareness', () => {
       for (let i = 0; i < 50; i++) {
         engine.tick(HIGH_SIGNALS);
       }
       const state = engine.getState();
-      const strangeLoop = state.patterns.find(
-        (p) => p.id === "strange-loop-emergence",
-      );
+      const strangeLoop = state.patterns.find((p) => p.id === 'strange-loop-emergence');
       expect(strangeLoop).toBeDefined();
       expect(strangeLoop!.isSelfReferential).toBe(true);
     });
 
-    it("enforces the maxPatterns cap by evicting the weakest pattern", () => {
+    it('enforces the maxPatterns cap by evicting the weakest pattern', () => {
       const capped = new EntelechyEmergenceEngine({ maxPatterns: 2 });
       for (let i = 0; i < 50; i++) {
         capped.tick(HIGH_SIGNALS);
@@ -146,10 +144,10 @@ describe("EntelechyEmergenceEngine", () => {
       expect(capped.getState().patterns.length).toBeLessThanOrEqual(2);
     });
 
-    it("decays and dissolves patterns when signals fall away", () => {
+    it('decays and dissolves patterns when signals fall away', () => {
       const decaying = new EntelechyEmergenceEngine({ patternDecayRate: 0.2 });
       const dissolved: string[] = [];
-      decaying.on("pattern-dissolved", (id: string) => dissolved.push(id));
+      decaying.on('pattern-dissolved', (id: string) => dissolved.push(id));
 
       for (let i = 0; i < 30; i++) {
         decaying.tick(HIGH_SIGNALS);
@@ -163,26 +161,26 @@ describe("EntelechyEmergenceEngine", () => {
     });
   });
 
-  describe("narrative", () => {
-    it("generates a distinct narrative for the Entelechial level", () => {
+  describe('narrative', () => {
+    it('generates a distinct narrative for the Entelechial level', () => {
       for (let i = 0; i < 100; i++) {
         engine.tick(HIGH_SIGNALS);
       }
       const state = engine.getState();
       expect(state.level).toBe(EmergenceLevel.Entelechial);
-      expect(state.narrative).toContain("Entelechy realized");
+      expect(state.narrative).toContain('Entelechy realized');
     });
 
-    it("describes state with level, score, and coupling metrics", () => {
+    it('describes state with level, score, and coupling metrics', () => {
       const description = engine.describeState();
-      expect(description).toContain("Entelechy:");
-      expect(description).toContain("coupling=");
-      expect(description).toContain("synchrony=");
+      expect(description).toContain('Entelechy:');
+      expect(description).toContain('coupling=');
+      expect(description).toContain('synchrony=');
     });
   });
 
-  describe("serialization", () => {
-    it("round-trips state through serialize/deserialize", () => {
+  describe('serialization', () => {
+    it('round-trips state through serialize/deserialize', () => {
       for (let i = 0; i < 60; i++) {
         engine.tick(HIGH_SIGNALS);
       }
@@ -199,7 +197,7 @@ describe("EntelechyEmergenceEngine", () => {
       expect(after.temporalSynchrony).toBeCloseTo(before.temporalSynchrony, 10);
     });
 
-    it("restores state in-place on an existing instance", () => {
+    it('restores state in-place on an existing instance', () => {
       for (let i = 0; i < 60; i++) {
         engine.tick(HIGH_SIGNALS);
       }
@@ -213,7 +211,7 @@ describe("EntelechyEmergenceEngine", () => {
       expect(fresh.getState().level).toBe(engine.getState().level);
     });
 
-    it("ignores empty restore payloads", () => {
+    it('ignores empty restore payloads', () => {
       engine.restore(null);
       engine.restore(undefined);
       expect(engine.getState().level).toBe(EmergenceLevel.Latent);

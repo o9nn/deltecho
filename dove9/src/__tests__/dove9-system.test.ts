@@ -18,92 +18,49 @@ import {
 } from '../cognitive/deep-tree-echo-processor.js';
 import { ProcessState, KernelEvent, DEFAULT_DOVE9_CONFIG } from '../types/index.js';
 
-/**
- * Mock LLM Service for testing
- */
+/** The model, memory and persona that the processor works with */
 class MockLLMService implements LLMServiceInterface {
-  public completions: string[] = [];
+  completions: string[] = [];
+  prompts: string[] = [];
 
-  async complete(prompt: string): Promise<string> {
-    const response = `Echo response: ${prompt.substring(0, 30)}...`;
+  async generateResponse(prompt: string): Promise<string> {
+    const response = `Response to: ${prompt.substring(0, 50)}...`;
     this.completions.push(response);
+    this.prompts.push(prompt);
     return response;
   }
 
-  async completeWithContext(prompt: string, context: string[]): Promise<string> {
-    const response = `Contextual echo (${context.length} memories): ${prompt.substring(0, 30)}...`;
-    this.completions.push(response);
-    return response;
-  }
-
-  reset(): void {
-    this.completions = [];
+  async generateParallelResponse(prompt: string): Promise<{ integratedResponse: string }> {
+    return { integratedResponse: await this.generateResponse(prompt) };
   }
 }
 
-/**
- * Mock Memory Store for testing
- */
 class MockMemoryStore implements MemoryStoreInterface {
-  private memories: Map<string, string[]> = new Map();
+  memories: string[] = [];
 
-  async store(key: string, value: string): Promise<void> {
-    const existing = this.memories.get(key) || [];
-    existing.push(value);
-    this.memories.set(key, existing);
+  async storeMemory({ text }: { text: string }): Promise<void> {
+    this.memories.push(text);
   }
 
-  async retrieve(key: string): Promise<string[]> {
-    return this.memories.get(key) || [];
+  retrieveRecentMemories(count: number): string[] {
+    return this.memories.slice(-count);
   }
 
-  async search(query: string): Promise<string[]> {
-    const results: string[] = [];
-    for (const values of this.memories.values()) {
-      for (const value of values) {
-        if (value.toLowerCase().includes(query.toLowerCase())) {
-          results.push(value);
-        }
-      }
-    }
-    return results;
-  }
-
-  async clear(): Promise<void> {
-    this.memories.clear();
-  }
-
-  getMemoryCount(): number {
-    let count = 0;
-    for (const values of this.memories.values()) {
-      count += values.length;
-    }
-    return count;
+  async retrieveRelevantMemories(query: string, count: number): Promise<string[]> {
+    return this.memories.filter((memory) => memory.includes(query)).slice(-count);
   }
 }
 
-/**
- * Mock Persona Core for testing
- */
 class MockPersonaCore implements PersonaCoreInterface {
-  private traits: Map<string, number> = new Map([
-    ['curiosity', 0.8],
-    ['helpfulness', 0.9],
-    ['creativity', 0.7],
-    ['empathy', 0.85],
-  ]);
-
-  getTrait(name: string): number {
-    return this.traits.get(name) || 0.5;
+  getPersonality(): string {
+    return 'Curious and helpful';
   }
 
-  setTrait(name: string, value: number): void {
-    this.traits.set(name, Math.max(0, Math.min(1, value)));
+  getDominantEmotion(): { emotion: string; intensity: number } {
+    return { emotion: 'interest', intensity: 0.6 };
   }
 
-  getPersonality(): Record<string, number> {
-    return Object.fromEntries(this.traits);
-  }
+  async updateEmotionalState(): Promise<void> {}
 }
 
 /**
@@ -206,6 +163,56 @@ describe('Dove9System', () => {
   });
 
   describe('Mail Processing', () => {
+    it('answers a message with the help of the model', async () => {
+      await system.start();
+      const answered = new Promise<{ response: MailMessage }>((resolve) =>
+        system.on('response_ready', resolve)
+      );
+      await system.processMailMessage(createTestMail({ body: 'Do you like teapots?' }));
+      const { response } = await answered;
+      expect(llmService.prompts[0]).toContain('Do you like teapots?');
+      expect(response.body).toContain(llmService.completions.at(-1));
+    });
+
+    it('says when a message failed, and goes on with the next', async () => {
+      const single = createDove9System(llmService, memoryStore, personaCore, {
+        stepDuration: 5,
+        maxConcurrentProcesses: 1,
+      });
+      const happened: string[] = [];
+      single.on('process_failed', ({ error }: { error: Error }) => happened.push(error.message));
+      single.on('response_ready', () => happened.push('answered'));
+      const works = llmService.generateParallelResponse;
+      llmService.generateParallelResponse = async () => {
+        throw new Error('No connection');
+      };
+      try {
+        await single.start();
+        await single.processMailMessage(createTestMail({ messageId: 'first' }));
+        while (happened.length < 1) await new Promise((resolve) => setTimeout(resolve, 5));
+        llmService.generateParallelResponse = works;
+        await single.processMailMessage(createTestMail({ messageId: 'second' }));
+        while (happened.length < 2) await new Promise((resolve) => setTimeout(resolve, 5));
+      } finally {
+        await single.stop();
+      }
+      expect(happened).toEqual(['No connection', 'answered']);
+    });
+
+    it('answers every message, whenever it comes in the cycle', async () => {
+      const answers: string[] = [];
+      system.on('response_ready', ({ response }: { response: MailMessage }) =>
+        answers.push(response.body)
+      );
+      await system.start();
+      for (let i = 0; i < 24; i++) {
+        await system.processMailMessage(createTestMail({ messageId: `m${i}` }));
+        await new Promise((resolve) => setTimeout(resolve, 7));
+      }
+      while (answers.length < 24) await new Promise((resolve) => setTimeout(resolve, 5));
+      expect(answers.filter((answer) => !answer.includes('Response to:'))).toEqual([]);
+    });
+
     it('should process incoming mail message', async () => {
       await system.start();
       const mail = createTestMail();

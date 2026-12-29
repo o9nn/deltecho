@@ -33,37 +33,90 @@ const CANONICAL_TREES: Record<number, string[]> = {
   3: ['((()))', '(()())'],
   4: ['(((())))', '((()()))', '((())())', '(()()())'],
   5: [
-    '((((())))',   // T1: maximal chain (deepest nesting)
-    '(((()())))',  // T2: chain with branch at depth 3
+    '((((())))', // T1: maximal chain (deepest nesting)
+    '(((()())))', // T2: chain with branch at depth 3
     '(((())))())', // T3: chain-3 + leaf
-    '((()()()))',  // T4: root→(branch-2 + leaf)
+    '((()()()))', // T4: root→(branch-2 + leaf)
     '((()))(()))', // T5: two chains from root
-    '((()())())',  // T6: branch-2 + leaf from root
-    '((())(()))',  // T7: two depth-2 chains
-    '((())()())',  // T8: chain-2 + 2 leaves
-    '(()()()())',  // T9: star (4 leaves)
+    '((()())())', // T6: branch-2 + leaf from root
+    '((())(()))', // T7: two depth-2 chains
+    '((())()())', // T8: chain-2 + 2 leaves
+    '(()()()())', // T9: star (4 leaves)
   ],
   6: [
     // 20 rooted trees on 6 nodes (System 5)
-    '(((((())))))', '((((()()))))','((((())())))','(((()()())))','((((()))()))',
-    '(((()())()))', '(((())(())))','(((())()()))', '((()()()()))',
-    '((((())))())', '(((()()))())', '(((())())())', '((()()())())',
-    '(((()))(())) ', '((()())(()))', '(((()))(()))', '((()())()())',
-    '(((()))()())', '((()())()())', '(()()()()())',
+    '(((((())))))',
+    '((((()()))))',
+    '((((())())))',
+    '(((()()())))',
+    '((((()))()))',
+    '(((()())()))',
+    '(((())(())))',
+    '(((())()()))',
+    '((()()()()))',
+    '((((())))())',
+    '(((()()))())',
+    '(((())())())',
+    '((()()())())',
+    '(((()))(())) ',
+    '((()())(()))',
+    '(((()))(()))',
+    '((()())()())',
+    '(((()))()())',
+    '((()())()())',
+    '(()()()()())',
   ],
   7: [
     // 48 rooted trees on 7 nodes (System 6)
     // First 20 representative trees (the full 48 are generated programmatically)
-    '((((((()))))))', '(((((()())))))', '(((((())()))))', '((((()()()))))','(((((()))())))' ,
-    '((((()())())))','((((())(()))))','((((())()())))','(((()()()())))','(((((())))()))',
-    '((((()()))()))', '((((())())()))', '(((()()())()))', '((((()))(())))','((((()()))())) ',
-    '(((()())(())))', '((((()))(())))', '(((()())()()))', '((((()))()()))', '(((()()())()))',
-    '((((())))(()))', '(((())()(())))','(((())(()())))', '(((())(())()))', '((()()()()()))',
-    '((((())))()())', '((((()()))())', '((((())())()))', '(((()()())()))', '((((()))()()))',
-    '(((())()()()))', '((()()()()()))', '((((())))(())) ', '((((()()))())) ', '(((()())(())))',
-    '(((()))(()()))', '((()())(())())', '(((()))()()())', '(((())())()())', '((()()())()())',
-    '(((()))((()))', '((()())(()()))', '(((()))(())())', '((()())()()())', '(((()))()()())',
-    '((()())()()())', '((()()()()()))', '(()()()()()())',
+    '((((((()))))))',
+    '(((((()())))))',
+    '(((((())()))))',
+    '((((()()()))))',
+    '(((((()))())))',
+    '((((()())())))',
+    '((((())(()))))',
+    '((((())()())))',
+    '(((()()()())))',
+    '(((((())))()))',
+    '((((()()))()))',
+    '((((())())()))',
+    '(((()()())()))',
+    '((((()))(())))',
+    '((((()()))())) ',
+    '(((()())(())))',
+    '((((()))(())))',
+    '(((()())()()))',
+    '((((()))()()))',
+    '(((()()())()))',
+    '((((())))(()))',
+    '(((())()(())))',
+    '(((())(()())))',
+    '(((())(())()))',
+    '((()()()()()))',
+    '((((())))()())',
+    '((((()()))())',
+    '((((())())()))',
+    '(((()()())()))',
+    '((((()))()()))',
+    '(((())()()()))',
+    '((()()()()()))',
+    '((((())))(())) ',
+    '((((()()))())) ',
+    '(((()())(())))',
+    '(((()))(()()))',
+    '((()())(())())',
+    '(((()))()()())',
+    '(((())())()())',
+    '((()()())()())',
+    '(((()))((()))',
+    '((()())(()()))',
+    '(((()))(())())',
+    '((()())()()())',
+    '(((()))()()())',
+    '((()())()()())',
+    '((()()()()()))',
+    '(()()()()()())',
   ],
 };
 
@@ -77,7 +130,8 @@ function buildSystem1(): SystemDefinition {
       index: 1,
       name: 'Idea',
       altName: 'C₁:Unity',
-      role: 'The undifferentiated whole — one centre (Idea), one periphery. ' +
+      role:
+        'The undifferentiated whole — one centre (Idea), one periphery. ' +
         'No differentiation of knowledge, routine, or form.',
     },
   ];
@@ -176,7 +230,8 @@ function buildSystem3(): SystemDefinition {
       index: 2,
       name: 'Knowledge',
       altName: 'C₂:Electron/Goal',
-      role: 'Undifferentiated knowledge — the goal of transformation. ' +
+      role:
+        'Undifferentiated knowledge — the goal of transformation. ' +
         'First appearance of a knowledge centre (not yet differentiated into CNS divisions).',
     },
     {
@@ -231,8 +286,9 @@ function buildSystem3(): SystemDefinition {
     centres,
     terms,
     triadicMirror: 6,
-    principle: 'Space, Time, Closure: three mutually closed centres. The triad. ' +
-      'Nature\'s movie projector — space frames alternate with quantum frames.',
+    principle:
+      'Space, Time, Closure: three mutually closed centres. The triad. ' +
+      "Nature's movie projector — space frames alternate with quantum frames.",
     cycleSteps: 12,
   };
 }
@@ -253,7 +309,8 @@ function buildSystem4(): SystemDefinition {
       index: 2,
       name: 'Knowledge',
       altName: 'C₂:Organs',
-      role: 'Undifferentiated knowledge — nervous system infrastructure. ' +
+      role:
+        'Undifferentiated knowledge — nervous system infrastructure. ' +
         'Not yet differentiated into CNS divisions (Somatic/Autonomic/Cerebral).',
     },
     {
@@ -273,24 +330,78 @@ function buildSystem4(): SystemDefinition {
   const trees = CANONICAL_TREES[5];
   // The 9 terms of the enneagram follow the 1/7 sequence
   const terms: Term[] = [
-    { index: 1, parens: trees[0], mode: 'E', activeCentres: [1,2,3,4], depth: 5,
-      description: 'T1: Perception of the Field — maximal serial chain' },
-    { index: 2, parens: trees[1], mode: 'E', activeCentres: [1,2,3,4], depth: 4,
-      description: 'T2: Creation of Idea — chain with branch' },
-    { index: 3, parens: trees[2], mode: 'E', activeCentres: [1,2,3,4], depth: 4,
-      description: 'T3: Transference — integrates coherent action plan' },
-    { index: 4, parens: trees[3], mode: 'E', activeCentres: [1,2,3,4], depth: 3,
-      description: 'T4: Mental Work — sensory input processing' },
-    { index: 5, parens: trees[4], mode: 'E', activeCentres: [1,2,3,4], depth: 4,
-      description: 'T5: Physical Work — embodied action' },
-    { index: 6, parens: trees[5], mode: 'E', activeCentres: [1,2,3,4], depth: 3,
-      description: 'T6: Corporeal Body — specific Host embodiment' },
-    { index: 7, parens: trees[6], mode: 'R', activeCentres: [1,2,3,4], depth: 3,
-      description: 'T7: Memory Resources — 1/7 collapse to unity' },
-    { index: 8, parens: trees[7], mode: 'E', activeCentres: [1,2,3,4], depth: 3,
-      description: 'T8: Creative Feedback — pivot for E/R (always Expressive)' },
-    { index: 9, parens: trees[8], mode: 'R', activeCentres: [1,2,3,4], depth: 2,
-      description: 'T9: Universal Hierarchy — prescribes the cycle (star)' },
+    {
+      index: 1,
+      parens: trees[0],
+      mode: 'E',
+      activeCentres: [1, 2, 3, 4],
+      depth: 5,
+      description: 'T1: Perception of the Field — maximal serial chain',
+    },
+    {
+      index: 2,
+      parens: trees[1],
+      mode: 'E',
+      activeCentres: [1, 2, 3, 4],
+      depth: 4,
+      description: 'T2: Creation of Idea — chain with branch',
+    },
+    {
+      index: 3,
+      parens: trees[2],
+      mode: 'E',
+      activeCentres: [1, 2, 3, 4],
+      depth: 4,
+      description: 'T3: Transference — integrates coherent action plan',
+    },
+    {
+      index: 4,
+      parens: trees[3],
+      mode: 'E',
+      activeCentres: [1, 2, 3, 4],
+      depth: 3,
+      description: 'T4: Mental Work — sensory input processing',
+    },
+    {
+      index: 5,
+      parens: trees[4],
+      mode: 'E',
+      activeCentres: [1, 2, 3, 4],
+      depth: 4,
+      description: 'T5: Physical Work — embodied action',
+    },
+    {
+      index: 6,
+      parens: trees[5],
+      mode: 'E',
+      activeCentres: [1, 2, 3, 4],
+      depth: 3,
+      description: 'T6: Corporeal Body — specific Host embodiment',
+    },
+    {
+      index: 7,
+      parens: trees[6],
+      mode: 'R',
+      activeCentres: [1, 2, 3, 4],
+      depth: 3,
+      description: 'T7: Memory Resources — 1/7 collapse to unity',
+    },
+    {
+      index: 8,
+      parens: trees[7],
+      mode: 'E',
+      activeCentres: [1, 2, 3, 4],
+      depth: 3,
+      description: 'T8: Creative Feedback — pivot for E/R (always Expressive)',
+    },
+    {
+      index: 9,
+      parens: trees[8],
+      mode: 'R',
+      activeCentres: [1, 2, 3, 4],
+      depth: 2,
+      description: 'T9: Universal Hierarchy — prescribes the cycle (star)',
+    },
   ];
 
   return {
@@ -301,7 +412,8 @@ function buildSystem4(): SystemDefinition {
     centres,
     terms,
     triadicMirror: 1,
-    principle: 'The Enneagram: 4 centres generate 9 terms. ' +
+    principle:
+      'The Enneagram: 4 centres generate 9 terms. ' +
       'The particular sequence 1→4→2→8→5→7 (= 1/7 = 0.142857...) ' +
       'governs the creative cycle. T7 (Memory) collapses diversity to unity.',
     cycleSteps: 12,
@@ -324,14 +436,16 @@ function buildSystem5(): SystemDefinition {
       index: 2,
       name: 'Somatic',
       altName: 'C₂:Sensation',
-      role: 'Somatic nervous system — sensation, proprioception, bodily awareness. ' +
+      role:
+        'Somatic nervous system — sensation, proprioception, bodily awareness. ' +
         'First knowledge differentiation (older NS division).',
     },
     {
       index: 3,
       name: 'Autonomic',
       altName: 'C₃:Emotion',
-      role: 'Autonomic nervous system — emotion, affect, homeostatic regulation. ' +
+      role:
+        'Autonomic nervous system — emotion, affect, homeostatic regulation. ' +
         'Second knowledge differentiation (oldest NS division).',
     },
     {
@@ -355,7 +469,8 @@ function buildSystem5(): SystemDefinition {
     mode: (i < 10 ? 'E' : 'R') as 'E' | 'R',
     activeCentres: [1, 2, 3, 4, 5],
     depth: parens.split('(').length - 1,
-    description: `T${i + 1}: System 5 term ${i + 1} of 20 — ` +
+    description:
+      `T${i + 1}: System 5 term ${i + 1} of 20 — ` +
       (i < 10 ? 'Expressive enneagram configuration' : 'Regenerative enneagram configuration'),
   }));
 
@@ -367,7 +482,8 @@ function buildSystem5(): SystemDefinition {
     centres,
     terms,
     triadicMirror: 2,
-    principle: 'Two Enneagrams: one Expressive (open), one Regenerative (closed). ' +
+    principle:
+      'Two Enneagrams: one Expressive (open), one Regenerative (closed). ' +
       'Knowledge differentiates into Somatic (sensation) and Autonomic (emotion/affect) — ' +
       'the older nervous system divisions. System 5 is to System 2 as System 4 is to System 1. ' +
       'The tetrad = orthogonal dyad pair. 4 tensor bundles × 3 dyadic edges each.',
@@ -391,7 +507,8 @@ function buildSystem6(): SystemDefinition {
       index: 2,
       name: 'Cerebral',
       altName: 'C₂:Cognition',
-      role: 'Cerebral/Neocortex — cognition, abstract reasoning, planning. ' +
+      role:
+        'Cerebral/Neocortex — cognition, abstract reasoning, planning. ' +
         'Appears for the first time at Sys6, requiring ≥6 layers (neurons) ' +
         'for full neocortical architecture.',
     },
@@ -428,10 +545,13 @@ function buildSystem6(): SystemDefinition {
     mode: (i < 24 ? 'E' : 'R') as 'E' | 'R',
     activeCentres: [1, 2, 3, 4, 5, 6],
     depth: parens.split('(').length - 1,
-    description: `T${i + 1}: System 6 term ${i + 1} of 48 — ` +
-      (i < 16 ? 'Means enneagram activity' :
-       i < 32 ? 'Goal enneagram activity' :
-       'Consequence enneagram activity'),
+    description:
+      `T${i + 1}: System 6 term ${i + 1} of 48 — ` +
+      (i < 16
+        ? 'Means enneagram activity'
+        : i < 32
+          ? 'Goal enneagram activity'
+          : 'Consequence enneagram activity'),
   }));
 
   return {
@@ -442,7 +562,8 @@ function buildSystem6(): SystemDefinition {
     centres,
     terms,
     triadicMirror: 3,
-    principle: 'Primary Activity of Enneagrams: 6 centres generate 48 terms. ' +
+    principle:
+      'Primary Activity of Enneagrams: 6 centres generate 48 terms. ' +
       'The Cerebral/Neocortex centre appears for the first time — requiring ≥6 layers ' +
       '(neurons) for full neocortical architecture. Knowledge fully differentiates into ' +
       'Cerebral (cognition), Somatic (sensation), and Autonomic (emotion/affect). ' +
@@ -492,7 +613,8 @@ export function verifyA000081Constraint(): {
   valid: boolean;
   results: Array<{ level: SystemLevel; expected: number; actual: number; valid: boolean }>;
 } {
-  const results: Array<{ level: SystemLevel; expected: number; actual: number; valid: boolean }> = [];
+  const results: Array<{ level: SystemLevel; expected: number; actual: number; valid: boolean }> =
+    [];
   let allValid = true;
 
   for (let n = 1; n <= 6; n++) {
@@ -519,17 +641,20 @@ export function verifyTriadicRecurrence(): {
     {
       lower: 1 as SystemLevel,
       upper: 4 as SystemLevel,
-      principle: 'Monad ↔ Enneagram: Sys1 (1 centre) mirrors in Sys4 (4 centres = 1 enneagram of 9 terms)',
+      principle:
+        'Monad ↔ Enneagram: Sys1 (1 centre) mirrors in Sys4 (4 centres = 1 enneagram of 9 terms)',
     },
     {
       lower: 2 as SystemLevel,
       upper: 5 as SystemLevel,
-      principle: 'Dyad E/R ↔ Dual Enneagram E/R: Sys2 (2 centres) mirrors in Sys5 (5 centres = 2 enneagrams)',
+      principle:
+        'Dyad E/R ↔ Dual Enneagram E/R: Sys2 (2 centres) mirrors in Sys5 (5 centres = 2 enneagrams)',
     },
     {
       lower: 3 as SystemLevel,
       upper: 6 as SystemLevel,
-      principle: 'Triadic Closure ↔ Triadic Enneagram Closure: Sys3 (3 centres) mirrors in Sys6 (6 centres = 3 enneagrams)',
+      principle:
+        'Triadic Closure ↔ Triadic Enneagram Closure: Sys3 (3 centres) mirrors in Sys6 (6 centres = 3 enneagrams)',
     },
   ];
 

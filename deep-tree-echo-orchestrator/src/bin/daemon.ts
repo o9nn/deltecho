@@ -9,85 +9,15 @@
  *   npx deep-tree-echo-daemon
  *   node dist/bin/daemon.js
  *
- * Environment variables:
- *   DEEP_TREE_ECHO_IPC_PATH - Unix socket path (default: /tmp/deep-tree-echo.sock)
- *   DEEP_TREE_ECHO_WEBHOOK_PORT - Webhook server port (default: 3000)
- *   DEEP_TREE_ECHO_ENABLE_DELTACHAT - Enable DeltaChat (default: true)
- *   DEEP_TREE_ECHO_ENABLE_DOVECOT - Enable Dovecot (default: true)
- *   DEEP_TREE_ECHO_ENABLE_DOVE9 - Enable Dove9 cognitive OS (default: true)
- *   DELTACHAT_RPC_SOCKET - DeltaChat RPC server socket path
+ * Environment variables are documented in .env.example.
  */
 
-import { Orchestrator, OrchestratorConfig } from '../orchestrator.js';
+import '../load-env.js';
+import { configFromEnv } from '../config-from-env.js';
+import { Orchestrator } from '../orchestrator.js';
 import { getLogger } from 'deep-tree-echo-core';
 
 const log = getLogger('deep-tree-echo-orchestrator/daemon');
-
-// Parse boolean environment variable
-function envBool(name: string, defaultValue: boolean): boolean {
-  const value = process.env[name];
-  if (value === undefined) return defaultValue;
-  return value.toLowerCase() !== 'false' && value !== '0';
-}
-
-// Parse number environment variable
-function envNumber(name: string, defaultValue: number): number {
-  const value = process.env[name];
-  if (value === undefined) return defaultValue;
-  const parsed = parseInt(value, 10);
-  return isNaN(parsed) ? defaultValue : parsed;
-}
-
-// Build configuration from environment
-function buildConfig(): Partial<OrchestratorConfig> {
-  return {
-    enableDeltaChat: envBool('DEEP_TREE_ECHO_ENABLE_DELTACHAT', true),
-    enableDovecot: envBool('DEEP_TREE_ECHO_ENABLE_DOVECOT', true),
-    enableIPC: envBool('DEEP_TREE_ECHO_ENABLE_IPC', true),
-    enableScheduler: envBool('DEEP_TREE_ECHO_ENABLE_SCHEDULER', true),
-    enableWebhooks: envBool('DEEP_TREE_ECHO_ENABLE_WEBHOOKS', true),
-    enableDove9: envBool('DEEP_TREE_ECHO_ENABLE_DOVE9', true),
-    processIncomingMessages: envBool('DEEP_TREE_ECHO_PROCESS_MESSAGES', true),
-    defaultAccountId: process.env.DEEP_TREE_ECHO_DEFAULT_ACCOUNT
-      ? parseInt(process.env.DEEP_TREE_ECHO_DEFAULT_ACCOUNT, 10)
-      : undefined,
-    deltachat: process.env.DELTACHAT_RPC_SOCKET
-      ? { socketPath: process.env.DELTACHAT_RPC_SOCKET }
-      : undefined,
-    dove9: {
-      enabled: envBool('DEEP_TREE_ECHO_ENABLE_DOVE9', true),
-      enableTriadicLoop: envBool('DEEP_TREE_ECHO_ENABLE_TRIADIC', true),
-    },
-    enableAutonomyPipeline: envBool('DEEP_TREE_ECHO_ENABLE_AUTONOMY', true),
-    enableCoreSelf: envBool('DEEP_TREE_ECHO_ENABLE_CORESELF', true),
-    autonomyPipeline: {
-      enablePerception: envBool('DEEP_TREE_ECHO_ENABLE_PERCEPTION', true),
-      enablePlanning: envBool('DEEP_TREE_ECHO_ENABLE_PLANNING', true),
-      enableExecution: envBool('DEEP_TREE_ECHO_ENABLE_EXECUTION', true),
-      enableVectorMemory: envBool('DEEP_TREE_ECHO_ENABLE_VECTOR_MEMORY', true),
-      enableConsolidation: envBool('DEEP_TREE_ECHO_ENABLE_CONSOLIDATION', true),
-      enableEchobeats: envBool('DEEP_TREE_ECHO_ENABLE_ECHOBEATS', true),
-      enableCoreSelf: envBool('DEEP_TREE_ECHO_ENABLE_CORESELF', true),
-      coreSelf: {
-        lucy: {
-          baseUrl: process.env.DEEP_TREE_ECHO_LUCY_ENDPOINT || 'http://localhost:8080',
-          modelName: process.env.DEEP_TREE_ECHO_LUCY_MODEL || 'lucy-dte',
-        },
-      },
-      storagePath: process.env.DEEP_TREE_ECHO_STORAGE_PATH || '/tmp/deep-tree-echo/memory',
-      planner: {
-        apiKey: process.env.DEEP_TREE_ECHO_LLM_API_KEY || process.env.OPENAI_API_KEY || '',
-        apiEndpoint: process.env.DEEP_TREE_ECHO_LLM_ENDPOINT || 'https://api.openai.com/v1/chat/completions',
-        model: process.env.DEEP_TREE_ECHO_LLM_MODEL || 'gpt-4o-mini',
-        provider: (process.env.DEEP_TREE_ECHO_LLM_PROVIDER as 'openai' | 'anthropic') || 'openai',
-      },
-      embedding: {
-        provider: (process.env.DEEP_TREE_ECHO_EMBEDDING_PROVIDER as 'openai' | 'ollama' | 'local') || 'local',
-        apiKey: process.env.DEEP_TREE_ECHO_EMBEDDING_API_KEY || process.env.OPENAI_API_KEY || '',
-      },
-    },
-  };
-}
 
 // Main daemon class
 class Daemon {
@@ -95,8 +25,7 @@ class Daemon {
   private shutdownInProgress = false;
 
   constructor() {
-    const config = buildConfig();
-    this.orchestrator = new Orchestrator(config);
+    this.orchestrator = new Orchestrator(configFromEnv());
   }
 
   async start(): Promise<void> {
@@ -146,19 +75,19 @@ class Daemon {
     // Handle SIGINT (Ctrl+C)
     process.on('SIGINT', () => {
       log.info('Received SIGINT signal');
-      this.shutdown();
+      void this.shutdown();
     });
 
     // Handle SIGTERM
     process.on('SIGTERM', () => {
       log.info('Received SIGTERM signal');
-      this.shutdown();
+      void this.shutdown();
     });
 
     // Handle uncaught exceptions
     process.on('uncaughtException', (error) => {
       log.error('Uncaught exception:', error);
-      this.shutdown(1);
+      void this.shutdown(1);
     });
 
     // Handle unhandled promise rejections
@@ -189,14 +118,12 @@ class Daemon {
 
 // Run the daemon
 async function main(): Promise<void> {
-  const daemon = new Daemon();
-
   try {
-    await daemon.start();
+    await new Daemon().start();
   } catch (error) {
     log.error('Failed to start daemon:', error);
     process.exit(1);
   }
 }
 
-main();
+void main();

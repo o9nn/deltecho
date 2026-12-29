@@ -6,7 +6,11 @@
  */
 
 import { describe, it, expect, beforeEach, afterEach, jest } from '@jest/globals';
-import { CognitiveTickProcessor, type CognitivePercept, type CognitiveGoal } from '../cognitive-tick-processor.js';
+import {
+  CognitiveTickProcessor,
+  type CognitivePercept,
+  type CognitiveGoal,
+} from '../cognitive-tick-processor.js';
 import { ProactivePhase } from '../proactive-loop.js';
 
 function makePercept(overrides: Partial<CognitivePercept> = {}): CognitivePercept {
@@ -91,10 +95,12 @@ describe('CognitiveTickProcessor', () => {
 
       await processor.processTick(ProactivePhase.PERCEIVE, 0);
       expect(handler).toHaveBeenCalledTimes(1);
-      expect(handler).toHaveBeenCalledWith(expect.objectContaining({
-        count: 2,
-        highestSalience: 0.9,
-      }));
+      expect(handler).toHaveBeenCalledWith(
+        expect.objectContaining({
+          count: 2,
+          highestSalience: 0.9,
+        })
+      );
     });
 
     it('should handle empty percept buffer gracefully', async () => {
@@ -112,11 +118,13 @@ describe('CognitiveTickProcessor', () => {
 
       await processor.processTick(ProactivePhase.REFLECT, 12);
       expect(handler).toHaveBeenCalledTimes(1);
-      expect(handler).toHaveBeenCalledWith(expect.objectContaining({
-        cognitiveLoad: expect.any(Number),
-        emotionalState: expect.any(Number),
-        memoryCoherence: expect.any(Number),
-      }));
+      expect(handler).toHaveBeenCalledWith(
+        expect.objectContaining({
+          cognitiveLoad: expect.any(Number),
+          emotionalState: expect.any(Number),
+          memoryCoherence: expect.any(Number),
+        })
+      );
     });
   });
 
@@ -152,7 +160,7 @@ describe('CognitiveTickProcessor', () => {
       await processor.processTick(ProactivePhase.PLAN, 12);
 
       const goals = processor.getGoals();
-      const activeOrPending = goals.filter(g => g.status === 'active' || g.status === 'pending');
+      const activeOrPending = goals.filter((g) => g.status === 'active' || g.status === 'pending');
       // Should not exceed maxActiveGoals (10)
       expect(activeOrPending.length).toBeLessThanOrEqual(10);
     });
@@ -160,7 +168,9 @@ describe('CognitiveTickProcessor', () => {
 
   describe('ACT Phase', () => {
     it('should execute goals with registered handlers', async () => {
-      const handler = async (_g: CognitiveGoal): Promise<Record<string, unknown>> => ({ success: true });
+      const handler = async (_g: CognitiveGoal): Promise<Record<string, unknown>> => ({
+        success: true,
+      });
       const spy = jest.fn(handler);
       processor.registerActionHandler('important', spy);
 
@@ -245,10 +255,12 @@ describe('CognitiveTickProcessor', () => {
       processor.on('integration_complete', handler);
 
       await processor.processTick(ProactivePhase.INTEGRATE, 48);
-      expect(handler).toHaveBeenCalledWith(expect.objectContaining({
-        memoriesStored: expect.any(Number),
-        totalMemories: expect.any(Number),
-      }));
+      expect(handler).toHaveBeenCalledWith(
+        expect.objectContaining({
+          memoriesStored: expect.any(Number),
+          totalMemories: expect.any(Number),
+        })
+      );
     });
 
     it('should consolidate high-salience memories', async () => {

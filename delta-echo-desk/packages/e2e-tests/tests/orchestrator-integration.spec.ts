@@ -366,8 +366,9 @@ test.describe('Orchestrator Integration', () => {
         if (!orchestrator) return null
         try {
           // Empty text and a bogus chat id should not throw.
-          await orchestrator.sendMessage(-1, '')
-          return true
+          const refused = await orchestrator.sendMessage(-1, '')
+          const next = await orchestrator.sendMessage(1, 'still there')
+          return !refused.sent && next.sent
         } catch {
           return false
         }

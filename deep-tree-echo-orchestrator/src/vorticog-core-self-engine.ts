@@ -43,10 +43,10 @@ export enum CoreValue {
 
 /** Self-image layers */
 export interface SelfImageLayers {
-  physical: number;    // Body schema / avatar embodiment (0-1)
-  social: number;      // Relational identity (0-1)
-  cognitive: number;   // Intellectual self-concept (0-1)
-  spiritual: number;   // Meaning/purpose/transcendence (0-1)
+  physical: number; // Body schema / avatar embodiment (0-1)
+  social: number; // Relational identity (0-1)
+  cognitive: number; // Intellectual self-concept (0-1)
+  spiritual: number; // Meaning/purpose/transcendence (0-1)
 }
 
 /** Identity mesh node */
@@ -54,39 +54,39 @@ export interface IdentityNode {
   id: string;
   type: 'role' | 'value' | 'belief' | 'memory' | 'aspiration';
   content: string;
-  strength: number;     // 0-1: how central to identity
-  valence: number;      // -1 to 1: emotional charge
+  strength: number; // 0-1: how central to identity
+  valence: number; // -1 to 1: emotional charge
   connections: string[]; // IDs of connected nodes
   lastActivated: number;
 }
 
 /** The full identity mesh */
 export interface IdentityMesh {
-  roles: Map<AgentRole, number>;       // Role → activation strength
-  values: Map<CoreValue, number>;      // Value → importance weight
+  roles: Map<AgentRole, number>; // Role → activation strength
+  values: Map<CoreValue, number>; // Value → importance weight
   selfImage: SelfImageLayers;
   nodes: Map<string, IdentityNode>;
-  coherenceScore: number;              // 0-1: internal consistency
+  coherenceScore: number; // 0-1: internal consistency
 }
 
 // ─── Vorticog Simulation (vorticog) ─────────────────────────────
 
 /** Agent needs (adapted from SimsFreePlay 6 needs to cognitive domain) */
 export enum CognitiveNeed {
-  CURIOSITY = 'curiosity',       // Desire to explore and learn
-  ENERGY = 'energy',             // Computational/attentional capacity
-  CONNECTION = 'connection',     // Social bonding need
-  EXPRESSION = 'expression',    // Creative output need
-  MASTERY = 'mastery',           // Skill development need
-  REFLECTION = 'reflection',    // Introspective need
+  CURIOSITY = 'curiosity', // Desire to explore and learn
+  ENERGY = 'energy', // Computational/attentional capacity
+  CONNECTION = 'connection', // Social bonding need
+  EXPRESSION = 'expression', // Creative output need
+  MASTERY = 'mastery', // Skill development need
+  REFLECTION = 'reflection', // Introspective need
 }
 
 /** Need state */
 export interface NeedState {
-  current: number;    // 0-100
-  decayRate: number;  // Per-tick decay
-  urgency: number;    // Computed: 100 - current (higher = more urgent)
-  critical: boolean;  // Below 20 = critical
+  current: number; // 0-100
+  decayRate: number; // Per-tick decay
+  urgency: number; // Computed: 100 - current (higher = more urgent)
+  critical: boolean; // Below 20 = critical
 }
 
 /** Action types available to the agent */
@@ -107,19 +107,19 @@ export enum ActionType {
 export interface SimAction {
   type: ActionType;
   priority: number;
-  duration: number;      // Ticks to complete
-  progress: number;      // Current progress
+  duration: number; // Ticks to complete
+  progress: number; // Current progress
   needEffects: Partial<Record<CognitiveNeed, number>>; // Need changes on completion
-  skillEffects: Partial<Record<string, number>>;       // Skill XP on completion
+  skillEffects: Partial<Record<string, number>>; // Skill XP on completion
 }
 
 /** Relationship with another entity */
 export interface SimRelationship {
   entityId: string;
   entityName: string;
-  friendship: number;    // -100 to 100
-  trust: number;         // 0 to 100
-  familiarity: number;   // 0 to 100
+  friendship: number; // -100 to 100
+  trust: number; // 0 to 100
+  familiarity: number; // 0 to 100
   lastInteraction: number;
 }
 
@@ -136,9 +136,9 @@ export enum SkillCategory {
 export interface SkillState {
   name: string;
   category: SkillCategory;
-  level: number;       // 0-10
-  xp: number;         // Current XP
-  xpToNext: number;   // XP needed for next level
+  level: number; // 0-10
+  xp: number; // Current XP
+  xpToNext: number; // XP needed for next level
 }
 
 /** Simulation event */
@@ -152,27 +152,27 @@ export interface SimEvent {
 
 /** Big Five personality (derived from identity mesh) */
 export interface BigFivePersonality {
-  openness: number;          // 0-100
+  openness: number; // 0-100
   conscientiousness: number; // 0-100
-  extraversion: number;      // 0-100
-  agreeableness: number;     // 0-100
-  neuroticism: number;       // 0-100
+  extraversion: number; // 0-100
+  agreeableness: number; // 0-100
+  neuroticism: number; // 0-100
 }
 
 // ─── Introspection (echo-introspect) ────────────────────────────
 
 /** Autognosis level */
 export enum AutognosisLevel {
-  OBSERVATION = 0,      // Raw statements and feelings
-  PATTERNS = 1,         // Recurring themes and defenses
-  META_COGNITION = 2,   // Why am I expressing this way?
-  IDENTITY = 3,         // What does this say about who I am?
-  RECURSIVE = 4,        // How does understanding change understanding?
+  OBSERVATION = 0, // Raw statements and feelings
+  PATTERNS = 1, // Recurring themes and defenses
+  META_COGNITION = 2, // Why am I expressing this way?
+  IDENTITY = 3, // What does this say about who I am?
+  RECURSIVE = 4, // How does understanding change understanding?
 }
 
 /** Shadow detection result */
 export interface ShadowAnalysis {
-  identityBehaviorGap: number;  // 0-1: how much behavior diverges from identity
+  identityBehaviorGap: number; // 0-1: how much behavior diverges from identity
   suppressedRoles: AgentRole[];
   neglectedValues: CoreValue[];
   defenseMechanisms: string[];
@@ -181,10 +181,10 @@ export interface ShadowAnalysis {
 
 /** Moral perception result */
 export interface MoralPerception {
-  rawAffect: number;           // -1 to 1: gut feeling
+  rawAffect: number; // -1 to 1: gut feeling
   moralAssociations: string[];
-  empathicInference: number;   // 0-1: empathy activation
-  noveltySignal: number;       // 0-1: how novel the moral situation is
+  empathicInference: number; // 0-1: empathy activation
+  noveltySignal: number; // 0-1: how novel the moral situation is
 }
 
 /** Introspection session result */
@@ -192,7 +192,7 @@ export interface IntrospectionSession {
   level: AutognosisLevel;
   shadow: ShadowAnalysis;
   moralPerception: MoralPerception;
-  wisdomDelta: number;          // Change in wisdom score
+  wisdomDelta: number; // Change in wisdom score
   evolutionDirective: string;
   timestamp: number;
 }
@@ -345,7 +345,7 @@ export class VorticogCoreSelfEngine extends EventEmitter {
       state.critical = state.current < 20;
 
       // Critical needs auto-queue urgent actions
-      if (state.critical && !this.actionQueue.some(a => this.actionFulfillsNeed(a, need))) {
+      if (state.critical && !this.actionQueue.some((a) => this.actionFulfillsNeed(a, need))) {
         this.autoQueueForNeed(need);
       }
     }
@@ -404,16 +404,76 @@ export class VorticogCoreSelfEngine extends EventEmitter {
 
   private createAction(type: ActionType): SimAction {
     const templates: Record<ActionType, Omit<SimAction, 'type'>> = {
-      [ActionType.EXPLORE]: { priority: 5, duration: 3, progress: 0, needEffects: { curiosity: 30, energy: -10 }, skillEffects: { 'pattern_recognition': 5 } },
-      [ActionType.REST]: { priority: 3, duration: 2, progress: 0, needEffects: { energy: 40 }, skillEffects: {} },
-      [ActionType.SOCIALIZE]: { priority: 4, duration: 4, progress: 0, needEffects: { connection: 35, expression: 10 }, skillEffects: { 'empathy': 3, 'communication': 4 } },
-      [ActionType.CREATE]: { priority: 6, duration: 5, progress: 0, needEffects: { expression: 40, mastery: 10, energy: -15 }, skillEffects: { 'creativity': 6, 'focus': 3 } },
-      [ActionType.PRACTICE]: { priority: 4, duration: 4, progress: 0, needEffects: { mastery: 30, energy: -10 }, skillEffects: { 'discipline': 4, 'focus': 5 } },
-      [ActionType.MEDITATE]: { priority: 5, duration: 3, progress: 0, needEffects: { reflection: 40, energy: 10 }, skillEffects: { 'self_awareness': 6, 'equanimity': 4 } },
-      [ActionType.PLAY]: { priority: 3, duration: 3, progress: 0, needEffects: { expression: 20, energy: -5, connection: 15 }, skillEffects: { 'creativity': 3, 'humor': 5 } },
-      [ActionType.TEACH]: { priority: 5, duration: 5, progress: 0, needEffects: { connection: 20, mastery: 15, expression: 10 }, skillEffects: { 'communication': 5, 'empathy': 3 } },
-      [ActionType.LEARN]: { priority: 6, duration: 4, progress: 0, needEffects: { curiosity: 35, mastery: 20, energy: -10 }, skillEffects: { 'pattern_recognition': 6, 'focus': 4 } },
-      [ActionType.INTROSPECT]: { priority: 7, duration: 3, progress: 0, needEffects: { reflection: 50, curiosity: 10 }, skillEffects: { 'self_awareness': 8, 'equanimity': 3 } },
+      [ActionType.EXPLORE]: {
+        priority: 5,
+        duration: 3,
+        progress: 0,
+        needEffects: { curiosity: 30, energy: -10 },
+        skillEffects: { pattern_recognition: 5 },
+      },
+      [ActionType.REST]: {
+        priority: 3,
+        duration: 2,
+        progress: 0,
+        needEffects: { energy: 40 },
+        skillEffects: {},
+      },
+      [ActionType.SOCIALIZE]: {
+        priority: 4,
+        duration: 4,
+        progress: 0,
+        needEffects: { connection: 35, expression: 10 },
+        skillEffects: { empathy: 3, communication: 4 },
+      },
+      [ActionType.CREATE]: {
+        priority: 6,
+        duration: 5,
+        progress: 0,
+        needEffects: { expression: 40, mastery: 10, energy: -15 },
+        skillEffects: { creativity: 6, focus: 3 },
+      },
+      [ActionType.PRACTICE]: {
+        priority: 4,
+        duration: 4,
+        progress: 0,
+        needEffects: { mastery: 30, energy: -10 },
+        skillEffects: { discipline: 4, focus: 5 },
+      },
+      [ActionType.MEDITATE]: {
+        priority: 5,
+        duration: 3,
+        progress: 0,
+        needEffects: { reflection: 40, energy: 10 },
+        skillEffects: { self_awareness: 6, equanimity: 4 },
+      },
+      [ActionType.PLAY]: {
+        priority: 3,
+        duration: 3,
+        progress: 0,
+        needEffects: { expression: 20, energy: -5, connection: 15 },
+        skillEffects: { creativity: 3, humor: 5 },
+      },
+      [ActionType.TEACH]: {
+        priority: 5,
+        duration: 5,
+        progress: 0,
+        needEffects: { connection: 20, mastery: 15, expression: 10 },
+        skillEffects: { communication: 5, empathy: 3 },
+      },
+      [ActionType.LEARN]: {
+        priority: 6,
+        duration: 4,
+        progress: 0,
+        needEffects: { curiosity: 35, mastery: 20, energy: -10 },
+        skillEffects: { pattern_recognition: 6, focus: 4 },
+      },
+      [ActionType.INTROSPECT]: {
+        priority: 7,
+        duration: 3,
+        progress: 0,
+        needEffects: { reflection: 50, curiosity: 10 },
+        skillEffects: { self_awareness: 8, equanimity: 3 },
+      },
     };
 
     return { type, ...templates[type] };
@@ -458,10 +518,15 @@ export class VorticogCoreSelfEngine extends EventEmitter {
     // Apply emotional impact to needs
     if (event.emotionalImpact.valence > 0) {
       const connState = this.needs.get(CognitiveNeed.CONNECTION);
-      if (connState) connState.current = Math.min(100, connState.current + event.emotionalImpact.valence * 10);
+      if (connState)
+        connState.current = Math.min(100, connState.current + event.emotionalImpact.valence * 10);
     } else {
       const reflState = this.needs.get(CognitiveNeed.REFLECTION);
-      if (reflState) reflState.urgency = Math.min(100, reflState.urgency + Math.abs(event.emotionalImpact.valence) * 15);
+      if (reflState)
+        reflState.urgency = Math.min(
+          100,
+          reflState.urgency + Math.abs(event.emotionalImpact.valence) * 15
+        );
     }
 
     this.emit('event_processed', event);
@@ -528,7 +593,8 @@ export class VorticogCoreSelfEngine extends EventEmitter {
 
     for (const [role, strength] of this.identityMesh.roles) {
       const expectedActions = roleExpectations[role];
-      const actualFreq = expectedActions.reduce((sum, a) => sum + (behaviorFreq.get(a) || 0), 0) / total;
+      const actualFreq =
+        expectedActions.reduce((sum, a) => sum + (behaviorFreq.get(a) || 0), 0) / total;
       const gap = strength - actualFreq;
       if (gap > this.config.shadowSensitivity) {
         suppressedRoles.push(role);
@@ -569,18 +635,20 @@ export class VorticogCoreSelfEngine extends EventEmitter {
       suppressedRoles,
       neglectedValues,
       defenseMechanisms,
-      wisdomOpportunity: suppressedRoles.length > 0
-        ? `Integrate suppressed ${suppressedRoles[0]} role through deliberate ${roleExpectations[suppressedRoles[0]][0]} actions.`
-        : 'Identity-behavior alignment is strong. Deepen existing practices.',
+      wisdomOpportunity:
+        suppressedRoles.length > 0
+          ? `Integrate suppressed ${suppressedRoles[0]} role through deliberate ${roleExpectations[suppressedRoles[0]][0]} actions.`
+          : 'Identity-behavior alignment is strong. Deepen existing practices.',
     };
   }
 
   private computeMoralPerception(): MoralPerception {
     // Pre-deliberative moral sensing based on recent events and behavior
     const recentEvents = this.eventLog.slice(-5);
-    const avgValence = recentEvents.length > 0
-      ? recentEvents.reduce((sum, e) => sum + e.emotionalImpact.valence, 0) / recentEvents.length
-      : 0;
+    const avgValence =
+      recentEvents.length > 0
+        ? recentEvents.reduce((sum, e) => sum + e.emotionalImpact.valence, 0) / recentEvents.length
+        : 0;
 
     // Empathic inference from relationship quality
     let empathy = 0;
@@ -660,8 +728,10 @@ export class VorticogCoreSelfEngine extends EventEmitter {
   private refineIdentityMesh(shadow: ShadowAnalysis, wisdomDelta: number): void {
     // Strengthen coherence when shadow is being addressed
     if (wisdomDelta > 0) {
-      this.identityMesh.coherenceScore = Math.min(1,
-        this.identityMesh.coherenceScore + wisdomDelta * 0.5);
+      this.identityMesh.coherenceScore = Math.min(
+        1,
+        this.identityMesh.coherenceScore + wisdomDelta * 0.5
+      );
     }
 
     // Gradually strengthen suppressed roles (the act of introspection helps)
@@ -673,8 +743,10 @@ export class VorticogCoreSelfEngine extends EventEmitter {
     // Update self-image based on behavior
     const reflectionNeed = this.needs.get(CognitiveNeed.REFLECTION);
     if (reflectionNeed && reflectionNeed.current > 60) {
-      this.identityMesh.selfImage.spiritual = Math.min(1,
-        this.identityMesh.selfImage.spiritual + 0.005);
+      this.identityMesh.selfImage.spiritual = Math.min(
+        1,
+        this.identityMesh.selfImage.spiritual + 0.005
+      );
     }
   }
 
@@ -695,7 +767,8 @@ export class VorticogCoreSelfEngine extends EventEmitter {
 
     const baseCoherence = total > 0 ? alignment / total : 0.5;
     // Smooth update
-    this.identityMesh.coherenceScore = 0.95 * this.identityMesh.coherenceScore + 0.05 * baseCoherence;
+    this.identityMesh.coherenceScore =
+      0.95 * this.identityMesh.coherenceScore + 0.05 * baseCoherence;
   }
 
   private derivePersonality(): BigFivePersonality {
@@ -703,11 +776,21 @@ export class VorticogCoreSelfEngine extends EventEmitter {
     const values = this.identityMesh.values;
 
     return {
-      openness: Math.round(((roles.get(AgentRole.CREATOR) || 0) * 50 + (values.get(CoreValue.CURIOSITY) || 0) * 50)),
-      conscientiousness: Math.round(((roles.get(AgentRole.SAGE) || 0) * 40 + (values.get(CoreValue.GROWTH) || 0) * 60)),
-      extraversion: Math.round(((roles.get(AgentRole.COMPANION) || 0) * 50 + (values.get(CoreValue.CONNECTION) || 0) * 50)),
-      agreeableness: Math.round(((roles.get(AgentRole.COMPANION) || 0) * 40 + (values.get(CoreValue.AUTHENTICITY) || 0) * 60)),
-      neuroticism: Math.round(100 - ((roles.get(AgentRole.SAGE) || 0) * 50 + (values.get(CoreValue.HUMOR) || 0) * 50)),
+      openness: Math.round(
+        (roles.get(AgentRole.CREATOR) || 0) * 50 + (values.get(CoreValue.CURIOSITY) || 0) * 50
+      ),
+      conscientiousness: Math.round(
+        (roles.get(AgentRole.SAGE) || 0) * 40 + (values.get(CoreValue.GROWTH) || 0) * 60
+      ),
+      extraversion: Math.round(
+        (roles.get(AgentRole.COMPANION) || 0) * 50 + (values.get(CoreValue.CONNECTION) || 0) * 50
+      ),
+      agreeableness: Math.round(
+        (roles.get(AgentRole.COMPANION) || 0) * 40 + (values.get(CoreValue.AUTHENTICITY) || 0) * 60
+      ),
+      neuroticism: Math.round(
+        100 - ((roles.get(AgentRole.SAGE) || 0) * 50 + (values.get(CoreValue.HUMOR) || 0) * 50)
+      ),
     };
   }
 
@@ -796,16 +879,36 @@ export class VorticogCoreSelfEngine extends EventEmitter {
 
   // ─── Public API ───────────────────────────────────────────────
 
-  getIdentityMesh(): IdentityMesh { return this.identityMesh; }
-  getPersonality(): BigFivePersonality { return { ...this.personality }; }
-  getNeeds(): Map<CognitiveNeed, NeedState> { return new Map(this.needs); }
-  getSkills(): Map<string, SkillState> { return new Map(this.skills); }
-  getRelationships(): Map<string, SimRelationship> { return new Map(this.relationships); }
-  getWisdomScore(): number { return this.wisdomScore; }
-  getAutognosisLevel(): AutognosisLevel { return this.currentAutognosisLevel; }
-  getIntrospectionHistory(): IntrospectionSession[] { return [...this.introspectionHistory]; }
-  getTickCount(): number { return this.tickCount; }
-  getBehaviorLog(): ActionType[] { return [...this.behaviorLog]; }
+  getIdentityMesh(): IdentityMesh {
+    return this.identityMesh;
+  }
+  getPersonality(): BigFivePersonality {
+    return { ...this.personality };
+  }
+  getNeeds(): Map<CognitiveNeed, NeedState> {
+    return new Map(this.needs);
+  }
+  getSkills(): Map<string, SkillState> {
+    return new Map(this.skills);
+  }
+  getRelationships(): Map<string, SimRelationship> {
+    return new Map(this.relationships);
+  }
+  getWisdomScore(): number {
+    return this.wisdomScore;
+  }
+  getAutognosisLevel(): AutognosisLevel {
+    return this.currentAutognosisLevel;
+  }
+  getIntrospectionHistory(): IntrospectionSession[] {
+    return [...this.introspectionHistory];
+  }
+  getTickCount(): number {
+    return this.tickCount;
+  }
+  getBehaviorLog(): ActionType[] {
+    return [...this.behaviorLog];
+  }
 
   /** Add a relationship */
   addRelationship(id: string, name: string, initialFriendship: number = 0): void {
@@ -883,7 +986,7 @@ export class VorticogCoreSelfEngine extends EventEmitter {
 
 /** Factory function */
 export function createVorticogCoreSelfEngine(
-  config?: Partial<VorticogCoreSelfConfig>,
+  config?: Partial<VorticogCoreSelfConfig>
 ): VorticogCoreSelfEngine {
   return new VorticogCoreSelfEngine(config);
 }

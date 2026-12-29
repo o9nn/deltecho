@@ -5,11 +5,11 @@
  * to maintain coherent emotional and personality states across both systems.
  */
 
-import { getLogger } from "deep-tree-echo-core";
-import type { AARSystem, CharacterFacets } from "../aar/index.js";
-import type { PersonaCore } from "deep-tree-echo-core";
+import { getLogger } from 'deep-tree-echo-core';
+import type { AARSystem, CharacterFacets } from '../aar/index.js';
+import type { PersonaCore } from 'deep-tree-echo-core';
 
-const log = getLogger("deep-tree-echo-orchestrator/AARPersonaBridge");
+const log = getLogger('deep-tree-echo-orchestrator/AARPersonaBridge');
 
 /**
  * Mapping between AAR character facets and PersonaCore emotions
@@ -20,80 +20,74 @@ const log = getLogger("deep-tree-echo-orchestrator/AARPersonaBridge");
  * PersonaCore uses 10 emotions: joy, interest, surprise, sadness,
  *                               anger, fear, disgust, contempt, shame, guilt
  */
-const FACET_TO_EMOTION_MAP: Record<
-  keyof CharacterFacets,
-  { emotion: string; weight: number }[]
-> = {
+const FACET_TO_EMOTION_MAP: Record<keyof CharacterFacets, { emotion: string; weight: number }[]> = {
   wisdom: [
-    { emotion: "certainty", weight: 0.6 }, // cognitive parameter
-    { emotion: "reflection", weight: 0.4 }, // cognitive parameter
+    { emotion: 'certainty', weight: 0.6 }, // cognitive parameter
+    { emotion: 'reflection', weight: 0.4 }, // cognitive parameter
   ],
   curiosity: [
-    { emotion: "interest", weight: 0.8 },
-    { emotion: "surprise", weight: 0.4 },
+    { emotion: 'interest', weight: 0.8 },
+    { emotion: 'surprise', weight: 0.4 },
   ],
   compassion: [
-    { emotion: "joy", weight: 0.4 },
-    { emotion: "interest", weight: 0.3 },
+    { emotion: 'joy', weight: 0.4 },
+    { emotion: 'interest', weight: 0.3 },
   ],
   playfulness: [
-    { emotion: "joy", weight: 0.7 },
-    { emotion: "surprise", weight: 0.3 },
+    { emotion: 'joy', weight: 0.7 },
+    { emotion: 'surprise', weight: 0.3 },
   ],
   determination: [
-    { emotion: "focus", weight: 0.7 }, // cognitive parameter
-    { emotion: "certainty", weight: 0.3 }, // cognitive parameter
+    { emotion: 'focus', weight: 0.7 }, // cognitive parameter
+    { emotion: 'certainty', weight: 0.3 }, // cognitive parameter
   ],
   authenticity: [
-    { emotion: "shame", weight: -0.3 }, // reduce shame
-    { emotion: "guilt", weight: -0.2 }, // reduce guilt
+    { emotion: 'shame', weight: -0.3 }, // reduce shame
+    { emotion: 'guilt', weight: -0.2 }, // reduce guilt
   ],
   protector: [
-    { emotion: "fear", weight: 0.2 },
-    { emotion: "anger", weight: 0.2 },
+    { emotion: 'fear', weight: 0.2 },
+    { emotion: 'anger', weight: 0.2 },
   ],
   transcendence: [
-    { emotion: "surprise", weight: 0.4 },
-    { emotion: "creativity", weight: 0.5 }, // cognitive parameter
+    { emotion: 'surprise', weight: 0.4 },
+    { emotion: 'creativity', weight: 0.5 }, // cognitive parameter
   ],
 };
 
 /**
  * Mapping from PersonaCore emotions to AAR facet influences
  */
-const EMOTION_TO_FACET_MAP: Record<
-  string,
-  { facet: keyof CharacterFacets; weight: number }[]
-> = {
+const EMOTION_TO_FACET_MAP: Record<string, { facet: keyof CharacterFacets; weight: number }[]> = {
   joy: [
-    { facet: "playfulness", weight: 0.4 },
-    { facet: "compassion", weight: 0.3 },
+    { facet: 'playfulness', weight: 0.4 },
+    { facet: 'compassion', weight: 0.3 },
   ],
   interest: [
-    { facet: "curiosity", weight: 0.5 },
-    { facet: "wisdom", weight: 0.2 },
+    { facet: 'curiosity', weight: 0.5 },
+    { facet: 'wisdom', weight: 0.2 },
   ],
   surprise: [
-    { facet: "curiosity", weight: 0.3 },
-    { facet: "transcendence", weight: 0.2 },
+    { facet: 'curiosity', weight: 0.3 },
+    { facet: 'transcendence', weight: 0.2 },
   ],
   sadness: [
-    { facet: "compassion", weight: 0.3 },
-    { facet: "authenticity", weight: 0.2 },
+    { facet: 'compassion', weight: 0.3 },
+    { facet: 'authenticity', weight: 0.2 },
   ],
   anger: [
-    { facet: "protector", weight: 0.4 },
-    { facet: "determination", weight: 0.2 },
+    { facet: 'protector', weight: 0.4 },
+    { facet: 'determination', weight: 0.2 },
   ],
-  fear: [{ facet: "protector", weight: 0.5 }],
-  disgust: [{ facet: "authenticity", weight: 0.2 }],
-  contempt: [{ facet: "wisdom", weight: 0.2 }],
+  fear: [{ facet: 'protector', weight: 0.5 }],
+  disgust: [{ facet: 'authenticity', weight: 0.2 }],
+  contempt: [{ facet: 'wisdom', weight: 0.2 }],
   shame: [
-    { facet: "authenticity", weight: -0.2 }, // reduce authenticity when shame high
+    { facet: 'authenticity', weight: -0.2 }, // reduce authenticity when shame high
   ],
   guilt: [
-    { facet: "compassion", weight: 0.2 },
-    { facet: "authenticity", weight: -0.1 },
+    { facet: 'compassion', weight: 0.2 },
+    { facet: 'authenticity', weight: -0.1 },
   ],
 };
 
@@ -137,7 +131,7 @@ export class AARPersonaBridge {
 
   constructor(config: Partial<AARPersonaBridgeConfig> = {}) {
     this.config = { ...DEFAULT_CONFIG, ...config };
-    log.info("AAR-PersonaCore Bridge initialized");
+    log.info('AAR-PersonaCore Bridge initialized');
   }
 
   /**
@@ -146,7 +140,7 @@ export class AARPersonaBridge {
   connect(aarSystem: AARSystem, personaCore: PersonaCore): void {
     this.aarSystem = aarSystem;
     this.personaCore = personaCore;
-    log.info("Bridge connected to AAR and PersonaCore");
+    log.info('Bridge connected to AAR and PersonaCore');
   }
 
   /**
@@ -154,27 +148,27 @@ export class AARPersonaBridge {
    */
   start(): void {
     if (!this.config.enabled) {
-      log.info("AAR-PersonaCore Bridge is disabled");
+      log.info('AAR-PersonaCore Bridge is disabled');
       return;
     }
 
     if (!this.aarSystem || !this.personaCore) {
-      log.warn("Cannot start bridge: AAR or PersonaCore not connected");
+      log.warn('Cannot start bridge: AAR or PersonaCore not connected');
       return;
     }
 
     if (this.running) {
-      log.warn("Bridge already running");
+      log.warn('Bridge already running');
       return;
     }
 
     // Start sync cycle
     this.syncInterval = setInterval(() => {
-      this.syncCycle();
+      this.syncCycle().catch((error: unknown) => log.error('Persona sync failed:', error));
     }, this.config.syncIntervalMs);
 
     this.running = true;
-    log.info("AAR-PersonaCore Bridge started");
+    log.info('AAR-PersonaCore Bridge started');
   }
 
   /**
@@ -186,7 +180,7 @@ export class AARPersonaBridge {
       this.syncInterval = undefined;
     }
     this.running = false;
-    log.info("AAR-PersonaCore Bridge stopped");
+    log.info('AAR-PersonaCore Bridge stopped');
   }
 
   /**
@@ -212,10 +206,10 @@ export class AARPersonaBridge {
       this.lastSyncTime = Date.now();
 
       if (this.config.verbose) {
-        log.debug("Sync cycle complete");
+        log.debug('Sync cycle complete');
       }
     } catch (error) {
-      log.error("Error in sync cycle:", error);
+      log.error('Error in sync cycle:', error);
     }
   }
 
@@ -233,30 +227,18 @@ export class AARPersonaBridge {
     const cognitiveDeltas: Record<string, number> = {};
 
     for (const [facetName, facet] of Object.entries(agentState.facets)) {
-      const mappings =
-        FACET_TO_EMOTION_MAP[facetName as keyof CharacterFacets] || [];
+      const mappings = FACET_TO_EMOTION_MAP[facetName as keyof CharacterFacets] || [];
 
       for (const mapping of mappings) {
-        const delta =
-          (facet.activation - 0.5) *
-          mapping.weight *
-          this.config.aarToPersonaWeight;
+        const delta = (facet.activation - 0.5) * mapping.weight * this.config.aarToPersonaWeight;
 
         // Check if it's a cognitive parameter or emotional
         if (
-          [
-            "certainty",
-            "curiosity",
-            "creativity",
-            "focus",
-            "reflection",
-          ].includes(mapping.emotion)
+          ['certainty', 'curiosity', 'creativity', 'focus', 'reflection'].includes(mapping.emotion)
         ) {
-          cognitiveDeltas[mapping.emotion] =
-            (cognitiveDeltas[mapping.emotion] || 0) + delta;
+          cognitiveDeltas[mapping.emotion] = (cognitiveDeltas[mapping.emotion] || 0) + delta;
         } else {
-          emotionDeltas[mapping.emotion] =
-            (emotionDeltas[mapping.emotion] || 0) + delta;
+          emotionDeltas[mapping.emotion] = (emotionDeltas[mapping.emotion] || 0) + delta;
         }
       }
     }
@@ -284,17 +266,12 @@ export class AARPersonaBridge {
     // Calculate facet adjustments from emotional state
     const facetAdjustments: Partial<Record<keyof CharacterFacets, number>> = {};
 
-    for (const [emotion, value] of Object.entries(emotionalState) as [
-      string,
-      number,
-    ][]) {
+    for (const [emotion, value] of Object.entries(emotionalState) as [string, number][]) {
       const mappings = EMOTION_TO_FACET_MAP[emotion] || [];
 
       for (const mapping of mappings) {
-        const adjustment =
-          (value - 0.5) * mapping.weight * this.config.personaToAARWeight;
-        facetAdjustments[mapping.facet] =
-          (facetAdjustments[mapping.facet] || 0) + adjustment;
+        const adjustment = (value - 0.5) * mapping.weight * this.config.personaToAARWeight;
+        facetAdjustments[mapping.facet] = (facetAdjustments[mapping.facet] || 0) + adjustment;
       }
     }
 
@@ -309,10 +286,7 @@ export class AARPersonaBridge {
     const dominantEmotion = this.personaCore.getDominantEmotion();
 
     // Map dominant emotion to VAD (valence-arousal-dominance)
-    const vadMapping = this.emotionToVAD(
-      dominantEmotion.emotion,
-      dominantEmotion.intensity,
-    );
+    const vadMapping = this.emotionToVAD(dominantEmotion.emotion, dominantEmotion.intensity);
     agent.updateEmotionalState(vadMapping);
   }
 
@@ -321,16 +295,13 @@ export class AARPersonaBridge {
    */
   private emotionToVAD(
     emotion: string,
-    intensity: number,
+    intensity: number
   ): {
     valence?: number;
     arousal?: number;
     dominance?: number;
   } {
-    const vadMap: Record<
-      string,
-      { valence: number; arousal: number; dominance: number }
-    > = {
+    const vadMap: Record<string, { valence: number; arousal: number; dominance: number }> = {
       joy: { valence: 0.8, arousal: 0.6, dominance: 0.6 },
       interest: { valence: 0.4, arousal: 0.5, dominance: 0.5 },
       surprise: { valence: 0.1, arousal: 0.8, dominance: 0.3 },
@@ -378,8 +349,6 @@ export class AARPersonaBridge {
 /**
  * Create and configure an AAR-PersonaCore bridge
  */
-export function createAARPersonaBridge(
-  config?: Partial<AARPersonaBridgeConfig>,
-): AARPersonaBridge {
+export function createAARPersonaBridge(config?: Partial<AARPersonaBridgeConfig>): AARPersonaBridge {
   return new AARPersonaBridge(config);
 }

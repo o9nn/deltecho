@@ -152,9 +152,24 @@ describe('S-Gram Periodic Sequences', () => {
     it('Sys4: pairs (1,8), (4,5), (2,7) all sum to 9', () => {
       const sgram = buildSGram(4)!;
       expect(sgram.complementaryPairs).toHaveLength(3);
-      expect(sgram.complementaryPairs[0]).toEqual({ index: 0, expressive: 1, regenerative: 8, sum: 9 });
-      expect(sgram.complementaryPairs[1]).toEqual({ index: 1, expressive: 4, regenerative: 5, sum: 9 });
-      expect(sgram.complementaryPairs[2]).toEqual({ index: 2, expressive: 2, regenerative: 7, sum: 9 });
+      expect(sgram.complementaryPairs[0]).toEqual({
+        index: 0,
+        expressive: 1,
+        regenerative: 8,
+        sum: 9,
+      });
+      expect(sgram.complementaryPairs[1]).toEqual({
+        index: 1,
+        expressive: 4,
+        regenerative: 5,
+        sum: 9,
+      });
+      expect(sgram.complementaryPairs[2]).toEqual({
+        index: 2,
+        expressive: 2,
+        regenerative: 7,
+        sum: 9,
+      });
     });
 
     it('Sys5: pairs (1,15), (5,11), (3,13) all sum to 16', () => {
@@ -203,7 +218,7 @@ describe('S-Gram Periodic Sequences', () => {
 
     it('Sys4 k-ads should have both E and R modes', () => {
       const sgram = buildSGram(4)!;
-      const modes = sgram.kads.map(k => k.mode);
+      const modes = sgram.kads.map((k) => k.mode);
       expect(modes).toContain('E');
       expect(modes).toContain('R');
     });
@@ -229,7 +244,7 @@ describe('S-Gram Periodic Sequences', () => {
   describe('recursive self-similarity', () => {
     it('Sys6: 1/3 = 7/21 — Sys3 reappears in Sys6', () => {
       const sgram = buildSGram(6)!;
-      const sys3sim = sgram.selfSimilarities.find(s => s.lowerLevel === 3);
+      const sys3sim = sgram.selfSimilarities.find((s) => s.lowerLevel === 3);
       expect(sys3sim).toBeDefined();
       expect(sys3sim!.exact).toBe(true);
       expect(sys3sim!.multiplier).toBe(7); // 21/3 = 7 = d(4)
@@ -237,7 +252,7 @@ describe('S-Gram Periodic Sequences', () => {
 
     it('Sys6: 1/7 = 3/21 — Sys4 reappears in Sys6', () => {
       const sgram = buildSGram(6)!;
-      const sys4sim = sgram.selfSimilarities.find(s => s.lowerLevel === 4);
+      const sys4sim = sgram.selfSimilarities.find((s) => s.lowerLevel === 4);
       expect(sys4sim).toBeDefined();
       expect(sys4sim!.exact).toBe(true);
       expect(sys4sim!.multiplier).toBe(3); // 21/7 = 3 = d(3)
@@ -248,8 +263,8 @@ describe('S-Gram Periodic Sequences', () => {
       expect(rel.sys3_d).toBe(3);
       expect(rel.sys4_d).toBe(7);
       expect(rel.sys6_d).toBe(21);
-      expect(rel.ratio_6_3).toBe(7);  // 21/3 = 7 = d(4)
-      expect(rel.ratio_6_4).toBe(3);  // 21/7 = 3 = d(3)
+      expect(rel.ratio_6_3).toBe(7); // 21/3 = 7 = d(4)
+      expect(rel.ratio_6_4).toBe(3); // 21/7 = 3 = d(3)
       expect(rel.sys3_reappears).toBe(true);
       expect(rel.sys4_reappears).toBe(true);
     });

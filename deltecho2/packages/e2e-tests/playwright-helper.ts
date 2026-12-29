@@ -1,18 +1,46 @@
 import { BrowserContext, expect, Page } from '@playwright/test'
 
-// Chatmail account URI used for profile onboarding.
-//
-// The pinned Delta Chat core (v1.159.x) requires the relay's HTTPS `/new`
-// endpoint in a DCACCOUNT URI. Newer cores also accept `dcaccount:<domain>`,
-// but that form is deliberately avoided until the bundled core is upgraded.
-// The local HTTP form remains available only for explicit harness tests.
-const useLiveChatmail = process.env.E2E_LIVE_CHATMAIL === '1'
-const liveChatmailDomain =
-  process.env.DC_CHATMAIL_DOMAIN ?? 'ci-chatmail.testrun.org'
+/**
+ * What a new profile scans to get an account.
+ *
+ * - by default, a code of the mock service. It hands out accounts, but does not
+ *   transport mail
+ * - with E2E_LIVE_CHATMAIL=1, one of a public chatmail server. The pinned Delta
+ *   Chat core (v1.159.x) requires the server's HTTPS `/new` endpoint in it
+ * - with E2E_MAIL_SERVER set to the query of a DCLOGIN code, an account of its
+ *   own on that server. tests/live-mail/run.sh app-suites does this
+ */
+export function accountUri(): string {
+  const {
+    E2E_LIVE_CHATMAIL,
+    E2E_MAIL_SERVER,
+    DC_CHATMAIL_DOMAIN = 'ci-chatmail.testrun.org',
+    MOCK_CHATMAIL_PORT = '4650',
+  } = process.env
+  if (E2E_MAIL_SERVER) {
+    return `dclogin:${crypto.randomUUID()}@localhost.test?${E2E_MAIL_SERVER}`
+  }
+  return E2E_LIVE_CHATMAIL === '1'
+    ? `dcaccount:https://${DC_CHATMAIL_DOMAIN}/new`
+    : `dcaccount:http://localhost:${MOCK_CHATMAIL_PORT}/new`
+}
 
-export const chatmailAccountUri = useLiveChatmail
-  ? `dcaccount:https://${liveChatmailDomain}/new`
-  : `dcaccount:http://localhost:${process.env.MOCK_CHATMAIL_PORT ?? 4650}/new`
+/**
+ * The local mail server cannot be found from the address, so enter it in the
+ * form for manual credentials. Does nothing for other servers.
+ */
+export async function fillInMailServer(page: Page): Promise<void> {
+  if (!process.env.E2E_MAIL_SERVER) return
+  const server = new URLSearchParams(process.env.E2E_MAIL_SERVER)
+  const withoutEncryption = 'plain'
+  await page.locator('#show-advanced-button').click()
+  await page.locator('#imapServer').fill(server.get('ih') ?? '')
+  await page.locator('#imapPort').fill(server.get('ip') ?? '')
+  await page.locator('#imapSecurity').selectOption(withoutEncryption)
+  await page.locator('#smtpServer').fill(server.get('sh') ?? '')
+  await page.locator('#smtpPort').fill(server.get('sp') ?? '')
+  await page.locator('#smtpSecurity').selectOption(withoutEncryption)
+}
 
 export const userNames = ['Alice', 'Bob', 'Chris', 'Denis', 'Eve']
 
@@ -109,7 +137,7 @@ export async function createNewProfile(
 
   await page.evaluate(
     accountUri => navigator.clipboard.writeText(accountUri),
-    chatmailAccountUri
+    accountUri()
   )
   await clickThroughTestIds(page, [
     'other-login-button',

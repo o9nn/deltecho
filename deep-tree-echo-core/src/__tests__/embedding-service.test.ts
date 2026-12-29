@@ -29,7 +29,7 @@ describe('EmbeddingService', () => {
     it('should produce zero vector for empty text', async () => {
       const embedding = await service.embed('');
       expect(embedding).toHaveLength(128);
-      expect(embedding.every(v => v === 0)).toBe(true);
+      expect(embedding.every((v) => v === 0)).toBe(true);
     });
 
     it('should produce deterministic embeddings', async () => {
@@ -98,13 +98,13 @@ describe('EmbeddingService', () => {
       const texts = ['hello', 'world', 'test'];
       const embeddings = await service.embedBatch(texts);
       expect(embeddings).toHaveLength(3);
-      embeddings.forEach(e => expect(e).toHaveLength(128));
+      embeddings.forEach((e) => expect(e).toHaveLength(128));
     });
 
     it('should produce same results as individual embedding', async () => {
       const texts = ['alpha', 'beta'];
       const batch = await service.embedBatch(texts);
-      const individual = await Promise.all(texts.map(t => service.embed(t)));
+      const individual = await Promise.all(texts.map((t) => service.embed(t)));
       expect(batch).toEqual(individual);
     });
   });
@@ -122,7 +122,11 @@ describe('EmbeddingService', () => {
     });
 
     it('should work without cache', async () => {
-      const service = new EmbeddingService({ provider: 'local', dimension: 64, enableCache: false });
+      const service = new EmbeddingService({
+        provider: 'local',
+        dimension: 64,
+        enableCache: false,
+      });
       const e1 = await service.embed('no cache');
       const e2 = await service.embed('no cache');
       expect(e1).toEqual(e2);

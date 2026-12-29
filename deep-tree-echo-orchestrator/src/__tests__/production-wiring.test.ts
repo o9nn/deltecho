@@ -75,7 +75,9 @@ describe('ProductionOrchestrationWiring', () => {
 
     it('should emit production_ready event', async () => {
       let readyEmitted = false;
-      wiring.on('production_ready', () => { readyEmitted = true; });
+      wiring.on('production_ready', () => {
+        readyEmitted = true;
+      });
 
       await wiring.start();
       expect(readyEmitted).toBe(true);
@@ -99,7 +101,7 @@ describe('ProductionOrchestrationWiring', () => {
     it('should register infrastructure components', async () => {
       await wiring.start();
       const status = wiring.getStatus();
-      const names = status.components.map(c => c.name);
+      const names = status.components.map((c) => c.name);
 
       expect(names).toContain('Lucy VM (llama.cpp)');
       expect(names).toContain('Persistent Storage');
@@ -108,7 +110,7 @@ describe('ProductionOrchestrationWiring', () => {
     it('should register cognitive components', async () => {
       await wiring.start();
       const status = wiring.getStatus();
-      const names = status.components.map(c => c.name);
+      const names = status.components.map((c) => c.name);
 
       expect(names).toContain('CoreSelf Engine');
       expect(names).toContain('Echobeats (3-stream)');
@@ -118,7 +120,7 @@ describe('ProductionOrchestrationWiring', () => {
     it('should register autonomy components', async () => {
       await wiring.start();
       const status = wiring.getStatus();
-      const names = status.components.map(c => c.name);
+      const names = status.components.map((c) => c.name);
 
       expect(names).toContain('DeltaChat Daemon');
       expect(names).toContain('Autonomy Pipeline');
@@ -130,7 +132,7 @@ describe('ProductionOrchestrationWiring', () => {
     it('should register feedback loop wiring', async () => {
       await wiring.start();
       const status = wiring.getStatus();
-      const names = status.components.map(c => c.name);
+      const names = status.components.map((c) => c.name);
 
       expect(names).toContain('Feedback Loop Wiring');
     });
@@ -158,7 +160,9 @@ describe('ProductionOrchestrationWiring', () => {
       await wiring.start();
 
       let updateEmitted = false;
-      wiring.on('component_updated', () => { updateEmitted = true; });
+      wiring.on('component_updated', () => {
+        updateEmitted = true;
+      });
 
       wiring.updateComponent('coreSelf', {
         healthy: true,
@@ -172,7 +176,9 @@ describe('ProductionOrchestrationWiring', () => {
       await wiring.start();
 
       let updateEmitted = false;
-      wiring.on('component_updated', () => { updateEmitted = true; });
+      wiring.on('component_updated', () => {
+        updateEmitted = true;
+      });
 
       wiring.updateComponent('nonexistent', { healthy: false });
       expect(updateEmitted).toBe(false);
@@ -232,7 +238,7 @@ describe('ProductionOrchestrationWiring', () => {
 
       await minimalWiring.start();
       const status = minimalWiring.getStatus();
-      const names = status.components.map(c => c.name);
+      const names = status.components.map((c) => c.name);
 
       expect(names).toContain('CoreSelf Engine');
       expect(names).toContain('Echobeats (3-stream)');

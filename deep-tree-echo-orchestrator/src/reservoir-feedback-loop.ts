@@ -81,11 +81,7 @@ export interface FeedbackLoopMetrics {
   isRunning: boolean;
 }
 
-export type FeedbackLoopEvent =
-  | 'feedback_received'
-  | 'batch_update'
-  | 'state_persisted'
-  | 'error';
+export type FeedbackLoopEvent = 'feedback_received' | 'batch_update' | 'state_persisted' | 'error';
 
 // ─── Default Configuration ─────────────────────────────────────────────
 
@@ -154,11 +150,15 @@ export class ReservoirFeedbackLoop extends EventEmitter {
     // Start persistence timer
     if (this.config.enablePersistence && this.config.persistPath) {
       this.persistTimer = setInterval(() => {
-        this.persistState();
+        this.persistState().catch((error: unknown) =>
+          log.error('Saving the reservoir failed:', error)
+        );
       }, this.config.persistIntervalMs);
     }
 
-    log.info(`ReservoirFeedbackLoop started (dim=${this.config.reservoirDim}, out=${this.config.outputDim})`);
+    log.info(
+      `ReservoirFeedbackLoop started (dim=${this.config.reservoirDim}, out=${this.config.outputDim})`
+    );
   }
 
   /**
@@ -225,7 +225,7 @@ export class ReservoirFeedbackLoop extends EventEmitter {
     processId: string,
     status: 'completed' | 'failed' | 'evicted',
     quality: number,
-    reservoirState?: Float64Array,
+    reservoirState?: Float64Array
   ): void {
     const rewardMap: Record<string, number> = {
       completed: quality,
@@ -264,7 +264,7 @@ export class ReservoirFeedbackLoop extends EventEmitter {
   submitSelfModFeedback(
     applied: boolean,
     coherenceDelta: number,
-    reservoirState?: Float64Array,
+    reservoirState?: Float64Array
   ): void {
     // Positive if modification improved coherence, negative if it degraded
     const reward = applied ? coherenceDelta * 2 : -0.1;
@@ -338,8 +338,8 @@ export class ReservoirFeedbackLoop extends EventEmitter {
 
       log.info(
         `Batch update: ${updatesApplied}/${events.length} events → ` +
-        `err=${this.learner.getAvgPredictionError().toFixed(4)}, ` +
-        `‖W‖=${this.learner.getWeightNorm().toFixed(4)}`
+          `err=${this.learner.getAvgPredictionError().toFixed(4)}, ` +
+          `‖W‖=${this.learner.getWeightNorm().toFixed(4)}`
       );
     }
   }
@@ -423,7 +423,9 @@ export class ReservoirFeedbackLoop extends EventEmitter {
       };
 
       this.learner.deserialize(state);
-      log.info(`Restored learner state: ${state.totalUpdates} updates, err=${state.avgPredictionError.toFixed(4)}`);
+      log.info(
+        `Restored learner state: ${state.totalUpdates} updates, err=${state.avgPredictionError.toFixed(4)}`
+      );
       return true;
     } catch (err) {
       log.warn(`Failed to restore state: ${err instanceof Error ? err.message : String(err)}`);

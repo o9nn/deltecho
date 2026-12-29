@@ -87,7 +87,7 @@ export function useScriptLoader(overrides?: {
       pixiLive2D: overrides?.pixiLive2D ?? DEFAULT_URLS.pixiLive2D,
     };
 
-    (async () => {
+    void (async () => {
       try {
         // Order matters: cubismcore → pixi → pixi-live2d-display
         await loadScript(urls.cubismCore);

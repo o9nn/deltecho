@@ -193,13 +193,23 @@ const THREAD_PERMUTATIONS: ThreadPermutation[] = [
  */
 const TRIAD_MP1: TriadConfig = {
   id: 'MP1',
-  sequence: [[1, 2, 3], [1, 2, 4], [1, 3, 4], [2, 3, 4]],
+  sequence: [
+    [1, 2, 3],
+    [1, 2, 4],
+    [1, 3, 4],
+    [2, 3, 4],
+  ],
   currentIndex: 0,
 };
 
 const TRIAD_MP2: TriadConfig = {
   id: 'MP2',
-  sequence: [[1, 3, 4], [2, 3, 4], [1, 2, 3], [1, 2, 4]],
+  sequence: [
+    [1, 3, 4],
+    [2, 3, 4],
+    [1, 2, 3],
+    [1, 2, 4],
+  ],
   currentIndex: 0,
 };
 
@@ -357,10 +367,13 @@ export class EchoAgentLoop extends EventEmitter {
       this.emit('cognitive_percept', percept);
     });
 
-    this.cognitiveProcessor.on('goal_completed', (data: { goalId: string; result: Record<string, unknown> }) => {
-      this.metrics.cognitiveGoalsCompleted++;
-      this.emit('cognitive_goal_completed', data);
-    });
+    this.cognitiveProcessor.on(
+      'goal_completed',
+      (data: { goalId: string; result: Record<string, unknown> }) => {
+        this.metrics.cognitiveGoalsCompleted++;
+        this.emit('cognitive_goal_completed', data);
+      }
+    );
 
     this.cognitiveProcessor.on('goal_failed', (data: { goalId: string; error: string }) => {
       this.metrics.cognitiveGoalsFailed++;
@@ -407,11 +420,15 @@ export class EchoAgentLoop extends EventEmitter {
     }
 
     log.info('Starting Echo Agent Loop');
-    log.info(`Grand cycle: ${GRAND_CYCLE_LENGTH} steps ` +
-      `(Dove9: ${DOVE9_CYCLE_LENGTH}, Sys6: ${SYS6_CYCLE_LENGTH})`);
+    log.info(
+      `Grand cycle: ${GRAND_CYCLE_LENGTH} steps ` +
+        `(Dove9: ${DOVE9_CYCLE_LENGTH}, Sys6: ${SYS6_CYCLE_LENGTH})`
+    );
     log.info(`Step duration: ${this.config.stepDurationMs}ms`);
     log.info(`Cosmic Order: ${this.config.enableCosmicOrder ? 'enabled (sys1-6)' : 'disabled'}`);
-    log.info(`Cognitive Processing: ${this.config.enableCognitiveProcessing ? 'enabled' : 'disabled'}`);
+    log.info(
+      `Cognitive Processing: ${this.config.enableCognitiveProcessing ? 'enabled' : 'disabled'}`
+    );
 
     this.running = true;
 
@@ -438,7 +455,7 @@ export class EchoAgentLoop extends EventEmitter {
         if (this.tickOverruns % 10 === 0) {
           log.warn(
             `Echo agent loop tick overrun: ${this.tickOverruns} skipped ticks ` +
-            `(last tick start: ${Date.now() - this.lastTickStart}ms ago)`
+              `(last tick start: ${Date.now() - this.lastTickStart}ms ago)`
           );
         }
         return;
@@ -482,8 +499,10 @@ export class EchoAgentLoop extends EventEmitter {
     await this.proactiveLoop.stop();
     this.running = false;
 
-    log.info(`Echo Agent Loop stopped. Grand cycles: ${this.metrics.grandCycles}, ` +
-      `Total steps: ${this.metrics.totalSteps}`);
+    log.info(
+      `Echo Agent Loop stopped. Grand cycles: ${this.metrics.grandCycles}, ` +
+        `Total steps: ${this.metrics.totalSteps}`
+    );
   }
 
   /**
@@ -547,9 +566,11 @@ export class EchoAgentLoop extends EventEmitter {
       const renegotiationEvent = this.salienceLandscape.advanceStep(this.grandCycleState.step);
       this.grandCycleState.salienceLandscape = {
         totalEntries: renegotiationEvent.topEntries.length,
-        averageSalience: renegotiationEvent.topEntries.length > 0
-          ? renegotiationEvent.topEntries.reduce((a, e) => a + e.salience, 0) / renegotiationEvent.topEntries.length
-          : 0,
+        averageSalience:
+          renegotiationEvent.topEntries.length > 0
+            ? renegotiationEvent.topEntries.reduce((a, e) => a + e.salience, 0) /
+              renegotiationEvent.topEntries.length
+            : 0,
         isPivotalRR: renegotiationEvent.isPivotalRR,
         isTPoint: renegotiationEvent.isTPoint,
       };
@@ -629,8 +650,7 @@ export class EchoAgentLoop extends EventEmitter {
     if (this.grandCycleState.step % 10 === 0) {
       this.currentPermutationIndex =
         (this.currentPermutationIndex + 1) % THREAD_PERMUTATIONS.length;
-      this.grandCycleState.threadPermutation =
-        THREAD_PERMUTATIONS[this.currentPermutationIndex];
+      this.grandCycleState.threadPermutation = THREAD_PERMUTATIONS[this.currentPermutationIndex];
       this.metrics.threadSwitches++;
 
       this.emit('thread_switch', {
@@ -677,15 +697,19 @@ export class EchoAgentLoop extends EventEmitter {
 
     // Weighted components of autonomy
     const cycleMaturity = Math.min(1, this.metrics.grandCycles / 100);
-    const goalCompletion = proactiveState.goalsCompleted > 0
-      ? proactiveState.goalsCompleted / (proactiveState.goalsCompleted + proactiveState.goalsActive + 1)
-      : 0;
-    const feedbackBalance = this.metrics.feedForwardCycles > 0
-      ? Math.min(1, this.metrics.feedBackCycles / this.metrics.feedForwardCycles)
-      : 0;
-    const threadUtilization = this.metrics.threadSwitches > 0
-      ? Math.min(1, this.metrics.threadSwitches / (this.metrics.grandCycles * 6 + 1))
-      : 0;
+    const goalCompletion =
+      proactiveState.goalsCompleted > 0
+        ? proactiveState.goalsCompleted /
+          (proactiveState.goalsCompleted + proactiveState.goalsActive + 1)
+        : 0;
+    const feedbackBalance =
+      this.metrics.feedForwardCycles > 0
+        ? Math.min(1, this.metrics.feedBackCycles / this.metrics.feedForwardCycles)
+        : 0;
+    const threadUtilization =
+      this.metrics.threadSwitches > 0
+        ? Math.min(1, this.metrics.threadSwitches / (this.metrics.grandCycles * 6 + 1))
+        : 0;
 
     // Tree-polytope structural integrity
     const structuralIntegrity = this.treePolytopeKernel.computeIntegrity();
@@ -694,21 +718,23 @@ export class EchoAgentLoop extends EventEmitter {
     let cognitiveDepth = 0;
     if (this.cognitiveProcessor) {
       const cogState = this.cognitiveProcessor.getState();
-      const memoryRatio = cogState.episodicMemories > 0
-        ? cogState.consolidatedMemories / cogState.episodicMemories
-        : 0;
-      const goalEfficiency = this.metrics.cognitiveGoalsCompleted > 0
-        ? this.metrics.cognitiveGoalsCompleted /
-          (this.metrics.cognitiveGoalsCompleted + this.metrics.cognitiveGoalsFailed + 1)
-        : 0;
+      const memoryRatio =
+        cogState.episodicMemories > 0
+          ? cogState.consolidatedMemories / cogState.episodicMemories
+          : 0;
+      const goalEfficiency =
+        this.metrics.cognitiveGoalsCompleted > 0
+          ? this.metrics.cognitiveGoalsCompleted /
+            (this.metrics.cognitiveGoalsCompleted + this.metrics.cognitiveGoalsFailed + 1)
+          : 0;
       cognitiveDepth = memoryRatio * 0.5 + goalEfficiency * 0.5;
     }
 
     this.metrics.autonomyScore =
-      cycleMaturity * 0.20 +
-      goalCompletion * 0.20 +
-      feedbackBalance * 0.10 +
-      threadUtilization * 0.10 +
+      cycleMaturity * 0.2 +
+      goalCompletion * 0.2 +
+      feedbackBalance * 0.1 +
+      threadUtilization * 0.1 +
       structuralIntegrity * 0.15 +
       cognitiveDepth * 0.25;
   }
@@ -732,10 +758,16 @@ export class EchoAgentLoop extends EventEmitter {
     if (this.cognitiveProcessor) {
       this.cognitiveProcessor.injectPercept({
         id: `stim_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
-        source: stimulus.type === 'message' ? 'message' :
-                stimulus.type === 'schedule' ? 'schedule' : 'internal',
-        content: typeof stimulus.data === 'string' ? stimulus.data :
-                 JSON.stringify(stimulus.data).slice(0, 500),
+        source:
+          stimulus.type === 'message'
+            ? 'message'
+            : stimulus.type === 'schedule'
+              ? 'schedule'
+              : 'internal',
+        content:
+          typeof stimulus.data === 'string'
+            ? stimulus.data
+            : JSON.stringify(stimulus.data).slice(0, 500),
         salience: stimulus.priority ?? 0.5,
         emotionalValence: 0,
         timestamp: Date.now(),

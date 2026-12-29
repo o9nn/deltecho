@@ -10,7 +10,6 @@
  * - Reproducibility (same personality = same MLP)
  */
 
-
 import {
   IdentityCoreMLP,
   createIdentityCoreMLP,

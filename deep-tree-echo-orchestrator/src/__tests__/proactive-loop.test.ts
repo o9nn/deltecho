@@ -5,16 +5,8 @@
  * PERCEIVE → REFLECT → PLAN → ACT → INTEGRATE
  */
 import { describe, it, expect, beforeEach, afterEach } from '@jest/globals';
-import {
-  ProactiveLoop,
-  ProactivePhase,
-  OntogeneticStage,
-} from '../proactive-loop.js';
-import type {
-  EnvironmentStimulus,
-  ActionResult,
-  ProactiveLoopEvent,
-} from '../proactive-loop.js';
+import { ProactiveLoop, ProactivePhase, OntogeneticStage } from '../proactive-loop.js';
+import type { EnvironmentStimulus, ActionResult, ProactiveLoopEvent } from '../proactive-loop.js';
 
 describe('ProactiveLoop', () => {
   let loop: ProactiveLoop;
@@ -71,7 +63,7 @@ describe('ProactiveLoop', () => {
       await loop.start();
 
       // Wait for at least one complete cycle
-      await new Promise(resolve => setTimeout(resolve, 120));
+      await new Promise((resolve) => setTimeout(resolve, 120));
       await loop.stop();
 
       // Should have transitioned through all 5 phases
@@ -86,11 +78,15 @@ describe('ProactiveLoop', () => {
       let cycleStarted = false;
       let cycleCompleted = false;
 
-      loop.on('cycle_start', () => { cycleStarted = true; });
-      loop.on('cycle_complete', () => { cycleCompleted = true; });
+      loop.on('cycle_start', () => {
+        cycleStarted = true;
+      });
+      loop.on('cycle_complete', () => {
+        cycleCompleted = true;
+      });
 
       await loop.start();
-      await new Promise(resolve => setTimeout(resolve, 120));
+      await new Promise((resolve) => setTimeout(resolve, 120));
       await loop.stop();
 
       expect(cycleStarted).toBe(true);
@@ -99,7 +95,7 @@ describe('ProactiveLoop', () => {
 
     it('should increment cycle counter', async () => {
       await loop.start();
-      await new Promise(resolve => setTimeout(resolve, 200));
+      await new Promise((resolve) => setTimeout(resolve, 200));
       await loop.stop();
 
       const state = loop.getState();
@@ -109,7 +105,7 @@ describe('ProactiveLoop', () => {
 
     it('should calculate average cycle time', async () => {
       await loop.start();
-      await new Promise(resolve => setTimeout(resolve, 300));
+      await new Promise((resolve) => setTimeout(resolve, 300));
       await loop.stop();
 
       const state = loop.getState();
@@ -125,17 +121,19 @@ describe('ProactiveLoop', () => {
 
       loop.registerPerceptionHandler(async () => {
         handlerCalled = true;
-        return [{
-          type: 'system',
-          source: 'test',
-          priority: 5,
-          data: { test: true },
-          timestamp: Date.now(),
-        }];
+        return [
+          {
+            type: 'system',
+            source: 'test',
+            priority: 5,
+            data: { test: true },
+            timestamp: Date.now(),
+          },
+        ];
       });
 
       await loop.start();
-      await new Promise(resolve => setTimeout(resolve, 120));
+      await new Promise((resolve) => setTimeout(resolve, 120));
       await loop.stop();
 
       expect(handlerCalled).toBe(true);
@@ -170,7 +168,7 @@ describe('ProactiveLoop', () => {
       ]);
 
       await loop.start();
-      await new Promise(resolve => setTimeout(resolve, 120));
+      await new Promise((resolve) => setTimeout(resolve, 120));
       await loop.stop();
 
       const state = loop.getState();
@@ -189,7 +187,7 @@ describe('ProactiveLoop', () => {
       });
 
       await loop.start();
-      await new Promise(resolve => setTimeout(resolve, 120));
+      await new Promise((resolve) => setTimeout(resolve, 120));
       await loop.stop();
 
       expect(reflectionResult).not.toBeNull();
@@ -212,11 +210,11 @@ describe('ProactiveLoop', () => {
       });
 
       await loop.start();
-      await new Promise(resolve => setTimeout(resolve, 120));
+      await new Promise((resolve) => setTimeout(resolve, 120));
       await loop.stop();
 
       // With no active goals, should suggest exploratory mode
-      expect(insights.some(i => i.includes('exploratory') || i.includes('capacity'))).toBe(true);
+      expect(insights.some((i) => i.includes('exploratory') || i.includes('capacity'))).toBe(true);
     });
   });
 
@@ -228,16 +226,18 @@ describe('ProactiveLoop', () => {
         goalCreated = true;
       });
 
-      loop.registerPerceptionHandler(async () => [{
-        type: 'message',
-        source: 'test',
-        priority: 8, // Above threshold of 7
-        data: { urgent: true },
-        timestamp: Date.now(),
-      }]);
+      loop.registerPerceptionHandler(async () => [
+        {
+          type: 'message',
+          source: 'test',
+          priority: 8, // Above threshold of 7
+          data: { urgent: true },
+          timestamp: Date.now(),
+        },
+      ]);
 
       await loop.start();
-      await new Promise(resolve => setTimeout(resolve, 120));
+      await new Promise((resolve) => setTimeout(resolve, 120));
       await loop.stop();
 
       expect(goalCreated).toBe(true);
@@ -245,21 +245,23 @@ describe('ProactiveLoop', () => {
     });
 
     it('should not create goals from low-priority stimuli', async () => {
-      loop.registerPerceptionHandler(async () => [{
-        type: 'system',
-        source: 'test',
-        priority: 3, // Below threshold of 7
-        data: {},
-        timestamp: Date.now(),
-      }]);
+      loop.registerPerceptionHandler(async () => [
+        {
+          type: 'system',
+          source: 'test',
+          priority: 3, // Below threshold of 7
+          data: {},
+          timestamp: Date.now(),
+        },
+      ]);
 
       await loop.start();
-      await new Promise(resolve => setTimeout(resolve, 120));
+      await new Promise((resolve) => setTimeout(resolve, 120));
       await loop.stop();
 
       // Only goals from high-priority stimuli should be created
       const goals = loop.getGoals();
-      expect(goals.every(g => g.priority >= 7 || g.priority === 5)).toBe(true);
+      expect(goals.every((g) => g.priority >= 7 || g.priority === 5)).toBe(true);
     });
 
     it('should allow manual goal creation', () => {
@@ -290,7 +292,7 @@ describe('ProactiveLoop', () => {
       loop.createGoal('test action handler', 9);
 
       await loop.start();
-      await new Promise(resolve => setTimeout(resolve, 200));
+      await new Promise((resolve) => setTimeout(resolve, 200));
       await loop.stop();
 
       expect(actionExecuted).toBe(true);
@@ -308,7 +310,7 @@ describe('ProactiveLoop', () => {
       loop.createGoal('test execution', 9);
 
       await loop.start();
-      await new Promise(resolve => setTimeout(resolve, 200));
+      await new Promise((resolve) => setTimeout(resolve, 200));
       await loop.stop();
 
       expect(actionResult).not.toBeNull();
@@ -327,7 +329,7 @@ describe('ProactiveLoop', () => {
       loop.createGoal('complete this task', 9);
 
       await loop.start();
-      await new Promise(resolve => setTimeout(resolve, 200));
+      await new Promise((resolve) => setTimeout(resolve, 200));
       await loop.stop();
 
       const state = loop.getState();
@@ -346,7 +348,7 @@ describe('ProactiveLoop', () => {
       });
 
       await loop.start();
-      await new Promise(resolve => setTimeout(resolve, 120));
+      await new Promise((resolve) => setTimeout(resolve, 120));
       await loop.stop();
 
       expect(integrationResult).not.toBeNull();
@@ -365,7 +367,7 @@ describe('ProactiveLoop', () => {
 
     it('should calculate ontogenetic progress', async () => {
       await loop.start();
-      await new Promise(resolve => setTimeout(resolve, 200));
+      await new Promise((resolve) => setTimeout(resolve, 200));
       await loop.stop();
 
       // Progress should be > 0 after some cycles
@@ -383,7 +385,7 @@ describe('ProactiveLoop', () => {
       });
 
       await loop.start();
-      await new Promise(resolve => setTimeout(resolve, 400));
+      await new Promise((resolve) => setTimeout(resolve, 400));
       await loop.stop();
 
       expect(idleEntered).toBe(true);
@@ -399,7 +401,7 @@ describe('ProactiveLoop', () => {
       });
 
       await loop.start();
-      await new Promise(resolve => setTimeout(resolve, 200));
+      await new Promise((resolve) => setTimeout(resolve, 200));
       await loop.stop();
 
       expect(telemetryCount).toBeGreaterThan(0);

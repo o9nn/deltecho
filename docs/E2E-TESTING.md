@@ -16,13 +16,14 @@ together, how to run them locally, and how to add a new suite.
 
 The harness (`cognitive-harness/harness.ts`) is bundled by esbuild
 (`bin/build-cognitive-harness.mjs`) and served by a tiny static server
-(`bin/serve-cognitive-harness.mjs`). It boots the real browser-safe
-`CognitiveOrchestrator` from the app's frontend `CognitiveBridge`, a
-deterministic Dove9 triadic runtime (12 steps, 3 streams, 120° phase
-offset), a Sys6 triality bridge, a localStorage-backed memory store, an
-in-process mock orchestrator (IPC / scheduler / webhooks / DeltaChat
-facade), and deterministic app-chrome DOM fixtures (account sidebar, chat
-list, composer, Deep Tree Echo bot panel, settings, AI Companion Hub).
+(`bin/serve-cognitive-harness.mjs`). `cognitive-harness/real-modules.ts` runs
+the real Dove9 engine, Sys6 engine and memory stores in the browser, and
+`backend-hooks.ts` the real model services. The server starts the real
+orchestrator (`tests/cognitive-harness/backend.mjs` in the root), so run
+`pnpm build` first. The page, the language model and the mail server are
+stand-ins, and so are a few things that the specs expect but the software does
+not have. The header of `harness.ts` lists them all. To test the apps and real
+mail, see `tests/live-mail`.
 
 All of this is exposed through `window.__*` hooks
 (`__deepTreeEchoState`, `__deepTreeEchoMemory`, `__dove9`, `__sys6Bridge`,

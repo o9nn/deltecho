@@ -160,7 +160,7 @@ describe('Anthropic Provider', () => {
     const unconfiguredProvider = createProvider('anthropic', '');
     const messages: ChatMessage[] = [{ role: 'user', content: 'Hello' }];
     const config: CompletionConfig = {
-      model: 'claude-3-opus-20240229',
+      model: 'claude-opus-5-6',
     };
 
     await expect(unconfiguredProvider?.complete(messages, config)).rejects.toThrow(
@@ -173,7 +173,7 @@ describe('Anthropic Provider', () => {
 
     expect(models).toBeDefined();
     expect(models?.length).toBeGreaterThan(0);
-    expect(models).toContain('claude-3-opus-20240229');
+    expect(models).toContain('claude-opus-5-6');
   });
 });
 

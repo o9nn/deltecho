@@ -72,7 +72,12 @@ export class FileSystemStorage implements MemoryStorage {
       return data;
     } catch (error: unknown) {
       // File not found is expected for first-time loads
-      if (error && typeof error === 'object' && 'code' in error && (error as { code: string }).code === 'ENOENT') {
+      if (
+        error &&
+        typeof error === 'object' &&
+        'code' in error &&
+        (error as { code: string }).code === 'ENOENT'
+      ) {
         return undefined;
       }
       log.error(`Failed to load key "${key}":`, error);
@@ -125,8 +130,8 @@ export class FileSystemStorage implements MemoryStorage {
       const fs = await import('node:fs/promises');
       const files = await fs.readdir(this.storagePath);
       return files
-        .filter(f => f.endsWith(this.extension))
-        .map(f => f.slice(0, -this.extension.length));
+        .filter((f) => f.endsWith(this.extension))
+        .map((f) => f.slice(0, -this.extension.length));
     } catch {
       return [];
     }
@@ -141,9 +146,7 @@ export class FileSystemStorage implements MemoryStorage {
     try {
       const fs = await import('node:fs/promises');
       const files = await fs.readdir(this.storagePath);
-      await Promise.all(
-        files.map(f => fs.unlink(`${this.storagePath}/${f}`).catch(() => {}))
-      );
+      await Promise.all(files.map((f) => fs.unlink(`${this.storagePath}/${f}`).catch(() => {})));
     } catch {
       // Ignore
     }

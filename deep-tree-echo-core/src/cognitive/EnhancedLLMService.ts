@@ -8,6 +8,14 @@
  * - Local models via Ollama
  */
 
+import { modelFetch } from './providers/model-fetch.js';
+import {
+  AnthropicMessage,
+  anthropicHeaders,
+  anthropicMaxTokens,
+  anthropicText,
+} from './providers/anthropic-wire.js';
+
 export interface LLMConfig {
   provider: 'openai' | 'anthropic' | 'openrouter' | 'ollama';
   apiKey?: string;
@@ -34,6 +42,53 @@ export interface LLMResponse {
   finishReason?: string;
 }
 
+const PROVIDER_NAMES: Record<LLMConfig['provider'], string> = {
+  openai: 'OpenAI',
+  anthropic: 'Anthropic',
+  openrouter: 'OpenRouter',
+  ollama: 'Ollama',
+};
+
+/**
+ * One event of a streamed reply, in any of the supported providers' formats
+ */
+interface StreamEvent {
+  choices?: Array<{ delta?: { content?: string } }>;
+  delta?: { type?: string; text?: string };
+  message?: { content?: unknown };
+  error?: { message?: string } | string;
+}
+
+function streamedText(event: StreamEvent): string {
+  if (event.error) {
+    const { error } = event;
+    throw new Error(`Stream failed: ${typeof error === 'string' ? error : error.message}`);
+  }
+  if (event.choices) return event.choices[0]?.delta?.content ?? '';
+  if (event.delta) return event.delta.text ?? '';
+  // Anthropic's message_start also has a `message`, whose content is an array
+  return typeof event.message?.content === 'string' ? event.message.content : '';
+}
+
+async function* readLines(response: Response): AsyncGenerator<string> {
+  if (!response.body) throw new Error('Response has no body to stream');
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = '';
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      buffer += done ? decoder.decode() : decoder.decode(value, { stream: true });
+      const lines = buffer.split(/\r?\n/);
+      buffer = done ? '' : lines.pop()!;
+      yield* lines.filter(Boolean);
+      if (done) return;
+    }
+  } finally {
+    await reader.cancel().catch(() => undefined);
+  }
+}
+
 /**
  * Enhanced LLM Service with multiple provider support
  */
@@ -50,61 +105,97 @@ export class EnhancedLLMService {
   }
 
   /**
-   * Generate a completion from the LLM
+   * Build the HTTP request for the configured provider
    */
-  async complete(messages: LLMMessage[]): Promise<LLMResponse> {
-    switch (this.config.provider) {
+  private buildRequest(
+    messages: LLMMessage[],
+    stream: boolean
+  ): { url: string; init: RequestInit } {
+    const { provider, apiKey, baseURL, model, temperature, maxTokens } = this.config;
+
+    const post = (url: string, headers: Record<string, string>, body: object) => ({
+      url,
+      init: { method: 'POST', headers, body: JSON.stringify(body) },
+    });
+    const openAICompatible = (url: string, headers: Record<string, string> = {}) =>
+      post(
+        url,
+        { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}`, ...headers },
+        { model, messages, temperature, max_tokens: maxTokens, ...(stream && { stream }) }
+      );
+
+    if (provider !== 'ollama' && !apiKey) {
+      throw new Error(`${PROVIDER_NAMES[provider] ?? provider} API key is required`);
+    }
+
+    switch (provider) {
       case 'openai':
-        return this.completeOpenAI(messages);
-      case 'anthropic':
-        return this.completeAnthropic(messages);
+        return openAICompatible(baseURL || 'https://api.openai.com/v1/chat/completions');
       case 'openrouter':
-        return this.completeOpenRouter(messages);
+        return openAICompatible(baseURL || 'https://openrouter.ai/api/v1/chat/completions', {
+          'HTTP-Referer': 'https://deltecho.ai',
+          'X-Title': 'Deltecho',
+        });
+      case 'anthropic':
+        return post(baseURL || 'https://api.anthropic.com/v1/messages', anthropicHeaders(apiKey!), {
+          model,
+          max_tokens: anthropicMaxTokens(maxTokens ?? 2000),
+          system: messages.find((m) => m.role === 'system')?.content,
+          messages: messages.filter((m) => m.role !== 'system'),
+          ...(stream && { stream }),
+        });
       case 'ollama':
-        return this.completeOllama(messages);
+        return post(
+          `${baseURL || 'http://localhost:11434'}/api/chat`,
+          { 'Content-Type': 'application/json' },
+          { model, messages, stream, options: { temperature, num_predict: maxTokens } }
+        );
       default:
-        throw new Error(`Unsupported provider: ${this.config.provider}`);
+        throw new Error(`Unsupported provider: ${provider}`);
     }
   }
 
-  /**
-   * OpenAI completion
-   */
-  private async completeOpenAI(messages: LLMMessage[]): Promise<LLMResponse> {
-    if (!this.config.apiKey) {
-      throw new Error('OpenAI API key is required');
-    }
-
-    const response = await fetch(
-      this.config.baseURL || 'https://api.openai.com/v1/chat/completions',
-      {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${this.config.apiKey}`,
-        },
-        body: JSON.stringify({
-          model: this.config.model,
-          messages,
-          temperature: this.config.temperature,
-          max_tokens: this.config.maxTokens,
-        }),
-      }
-    );
-
+  private async send(messages: LLMMessage[], stream: boolean): Promise<Response> {
+    const { url, init } = this.buildRequest(messages, stream);
+    const response = await modelFetch(url, init, stream ? { timeoutMs: 0 } : {});
     if (!response.ok) {
       const error = await response.text();
-      throw new Error(`OpenAI API error: ${error}`);
+      throw new Error(`${PROVIDER_NAMES[this.config.provider]} API error: ${error}`);
+    }
+    return response;
+  }
+
+  /**
+   * Generate a completion from the LLM
+   */
+  async complete(messages: LLMMessage[]): Promise<LLMResponse> {
+    const response = await this.send(messages, false);
+
+    if (this.config.provider === 'anthropic') {
+      const data = (await response.json()) as AnthropicMessage & { model: string };
+      const promptTokens = data.usage?.input_tokens ?? 0;
+      const completionTokens = data.usage?.output_tokens ?? 0;
+      return {
+        content: anthropicText(data),
+        usage: { promptTokens, completionTokens, totalTokens: promptTokens + completionTokens },
+        model: data.model,
+        finishReason: data.stop_reason ?? undefined,
+      };
+    }
+
+    if (this.config.provider === 'ollama') {
+      const data = (await response.json()) as { message: { content: string } };
+      return { content: data.message.content, model: this.config.model, finishReason: 'stop' };
     }
 
     const data = (await response.json()) as {
       choices: Array<{ message: { content: string }; finish_reason: string }>;
-      usage: { prompt_tokens: number; completion_tokens: number; total_tokens: number };
+      usage?: { prompt_tokens: number; completion_tokens: number; total_tokens: number };
       model: string;
     };
     return {
       content: data.choices[0].message.content,
-      usage: {
+      usage: data.usage && {
         promptTokens: data.usage.prompt_tokens,
         completionTokens: data.usage.completion_tokens,
         totalTokens: data.usage.total_tokens,
@@ -115,155 +206,23 @@ export class EnhancedLLMService {
   }
 
   /**
-   * Anthropic Claude completion
-   */
-  private async completeAnthropic(messages: LLMMessage[]): Promise<LLMResponse> {
-    if (!this.config.apiKey) {
-      throw new Error('Anthropic API key is required');
-    }
-
-    // Convert messages format for Anthropic
-    const systemMessage = messages.find((m) => m.role === 'system');
-    const conversationMessages = messages.filter((m) => m.role !== 'system');
-
-    const response = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-api-key': this.config.apiKey,
-        'anthropic-version': '2023-06-01',
-      },
-      body: JSON.stringify({
-        model: this.config.model,
-        max_tokens: this.config.maxTokens,
-        temperature: this.config.temperature,
-        system: systemMessage?.content,
-        messages: conversationMessages,
-      }),
-    });
-
-    if (!response.ok) {
-      const error = await response.text();
-      throw new Error(`Anthropic API error: ${error}`);
-    }
-
-    const data = (await response.json()) as {
-      content: Array<{ text: string }>;
-      usage: { input_tokens: number; output_tokens: number };
-      model: string;
-      stop_reason: string;
-    };
-    return {
-      content: data.content[0].text,
-      usage: {
-        promptTokens: data.usage.input_tokens,
-        completionTokens: data.usage.output_tokens,
-        totalTokens: data.usage.input_tokens + data.usage.output_tokens,
-      },
-      model: data.model,
-      finishReason: data.stop_reason,
-    };
-  }
-
-  /**
-   * OpenRouter completion (unified API for multiple models)
-   */
-  private async completeOpenRouter(messages: LLMMessage[]): Promise<LLMResponse> {
-    if (!this.config.apiKey) {
-      throw new Error('OpenRouter API key is required');
-    }
-
-    const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${this.config.apiKey}`,
-        'HTTP-Referer': 'https://deltecho.ai',
-        'X-Title': 'Deltecho',
-      },
-      body: JSON.stringify({
-        model: this.config.model,
-        messages,
-        temperature: this.config.temperature,
-        max_tokens: this.config.maxTokens,
-      }),
-    });
-
-    if (!response.ok) {
-      const error = await response.text();
-      throw new Error(`OpenRouter API error: ${error}`);
-    }
-
-    const data = (await response.json()) as {
-      choices: Array<{ message: { content: string }; finish_reason: string }>;
-      usage?: { prompt_tokens: number; completion_tokens: number; total_tokens: number };
-      model: string;
-    };
-    return {
-      content: data.choices[0].message.content,
-      usage: data.usage
-        ? {
-            promptTokens: data.usage.prompt_tokens,
-            completionTokens: data.usage.completion_tokens,
-            totalTokens: data.usage.total_tokens,
-          }
-        : undefined,
-      model: data.model,
-      finishReason: data.choices[0].finish_reason,
-    };
-  }
-
-  /**
-   * Ollama local model completion
-   */
-  private async completeOllama(messages: LLMMessage[]): Promise<LLMResponse> {
-    const baseURL = this.config.baseURL || 'http://localhost:11434';
-
-    const response = await fetch(`${baseURL}/api/chat`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        model: this.config.model,
-        messages,
-        stream: false,
-        options: {
-          temperature: this.config.temperature,
-          num_predict: this.config.maxTokens,
-        },
-      }),
-    });
-
-    if (!response.ok) {
-      const error = await response.text();
-      throw new Error(`Ollama API error: ${error}`);
-    }
-
-    const data = (await response.json()) as {
-      message: { content: string };
-    };
-    return {
-      content: data.message.content,
-      model: this.config.model,
-      finishReason: 'stop',
-    };
-  }
-
-  /**
-   * Streaming completion (for supported providers)
+   * Yield the reply piece by piece as the provider produces it. With streaming
+   * turned off in the configuration the whole reply arrives as one piece.
    */
   async *completeStream(messages: LLMMessage[]): AsyncGenerator<string> {
     if (!this.config.streaming) {
-      const response = await this.complete(messages);
-      yield response.content;
+      yield (await this.complete(messages)).content;
       return;
     }
 
-    // Streaming implementation would go here
-    // For now, fall back to non-streaming
-    const response = await this.complete(messages);
-    yield response.content;
+    const response = await this.send(messages, true);
+    for await (const line of readLines(response)) {
+      // Ollama sends one JSON object per line, the others server-sent events
+      const json = this.config.provider === 'ollama' ? line : line.match(/^data:\s*(\{.*)$/)?.[1];
+      if (!json) continue;
+      const text = streamedText(JSON.parse(json));
+      if (text) yield text;
+    }
   }
 
   /**

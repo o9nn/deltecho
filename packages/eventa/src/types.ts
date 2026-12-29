@@ -5,7 +5,7 @@
 /**
  * Unique identifier for event types
  */
-export type EventId = string & { readonly __brand: "EventId" };
+export type EventId = string & { readonly __brand: 'EventId' };
 
 /**
  * Event definition structure
@@ -18,10 +18,7 @@ export interface EventDefinition<TPayload = unknown> {
 /**
  * RPC/Invoke event definition with request and response types
  */
-export interface InvokeEventDefinition<
-  TResponse = unknown,
-  TRequest = unknown,
-> {
+export interface InvokeEventDefinition<TResponse = unknown, TRequest = unknown> {
   readonly id: EventId;
   readonly __response?: TResponse;
   readonly __request?: TRequest;
@@ -40,16 +37,14 @@ export interface EventEnvelope<T = unknown> {
 /**
  * Event listener callback type
  */
-export type EventListener<T> = (
-  envelope: EventEnvelope<T>,
-) => void | Promise<void>;
+export type EventListener<T> = (envelope: EventEnvelope<T>) => void | Promise<void>;
 
 /**
  * Invoke handler function type
  */
 export type InvokeHandler<TResponse, TRequest> = (
   request: TRequest,
-  envelope: EventEnvelope<TRequest>,
+  envelope: EventEnvelope<TRequest>
 ) => TResponse | Promise<TResponse>;
 
 /**
@@ -58,7 +53,7 @@ export type InvokeHandler<TResponse, TRequest> = (
 export type StreamHandler<TResponse, TRequest> = (
   request: TRequest,
   envelope: EventEnvelope<TRequest>,
-  emit: (response: TResponse) => void,
+  emit: (response: TResponse) => void
 ) => void | Promise<void>;
 
 /**
@@ -94,12 +89,12 @@ export interface PendingCall<T = unknown> {
  */
 export interface WireMessage {
   type:
-    | "event"
-    | "invoke-request"
-    | "invoke-response"
-    | "invoke-error"
-    | "stream-data"
-    | "stream-end";
+    | 'event'
+    | 'invoke-request'
+    | 'invoke-response'
+    | 'invoke-error'
+    | 'stream-data'
+    | 'stream-end';
   eventId: string;
   correlationId: string;
   payload: unknown;

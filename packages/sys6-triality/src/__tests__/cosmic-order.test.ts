@@ -136,9 +136,7 @@ describe('Cosmic Order — sys1-6 hierarchical composition', () => {
 
     it('Sys5 should NOT have Cerebral centre', () => {
       const def = getSystemDefinition(5);
-      const hasCerebral = def.centres.some(c =>
-        c.name.toLowerCase().includes('cerebral')
-      );
+      const hasCerebral = def.centres.some((c) => c.name.toLowerCase().includes('cerebral'));
       expect(hasCerebral).toBe(false);
     });
 
@@ -163,19 +161,19 @@ describe('Cosmic Order — sys1-6 hierarchical composition', () => {
       // Sys3-4: single undifferentiated Knowledge
       const sys3 = getSystemDefinition(3);
       const sys4 = getSystemDefinition(4);
-      expect(sys3.centres.filter(c => c.name === 'Knowledge')).toHaveLength(1);
-      expect(sys4.centres.filter(c => c.name === 'Knowledge')).toHaveLength(1);
+      expect(sys3.centres.filter((c) => c.name === 'Knowledge')).toHaveLength(1);
+      expect(sys4.centres.filter((c) => c.name === 'Knowledge')).toHaveLength(1);
 
       // Sys5: splits into Somatic + Autonomic (2 knowledge centres)
       const sys5 = getSystemDefinition(5);
-      const knowledgeCentres5 = sys5.centres.filter(c =>
+      const knowledgeCentres5 = sys5.centres.filter((c) =>
         ['Somatic', 'Autonomic'].includes(c.name)
       );
       expect(knowledgeCentres5).toHaveLength(2);
 
       // Sys6: adds Cerebral (3 knowledge centres)
       const sys6 = getSystemDefinition(6);
-      const knowledgeCentres6 = sys6.centres.filter(c =>
+      const knowledgeCentres6 = sys6.centres.filter((c) =>
         ['Cerebral', 'Somatic', 'Autonomic'].includes(c.name)
       );
       expect(knowledgeCentres6).toHaveLength(3);

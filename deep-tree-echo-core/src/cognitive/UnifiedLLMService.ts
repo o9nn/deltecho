@@ -9,6 +9,7 @@
  * functionality is production-ready with actual API integrations.
  */
 
+import { CognitiveFunctionType as CognitiveFunction } from './LLMService.js';
 import { getLogger } from '../utils/logger.js';
 import {
   LLMProvider,
@@ -22,24 +23,7 @@ import {
 
 const log = getLogger('deep-tree-echo-core/cognitive/UnifiedLLMService');
 
-/**
- * Cognitive function types aligned with triadic architecture
- */
-export enum CognitiveFunction {
-  // Core triadic functions (3 concurrent streams)
-  COGNITIVE_CORE = 'cognitive_core', // Logical reasoning, planning
-  AFFECTIVE_CORE = 'affective_core', // Emotional processing
-  RELEVANCE_CORE = 'relevance_core', // Integration and salience
-
-  // Memory functions
-  SEMANTIC_MEMORY = 'semantic_memory', // Factual knowledge
-  EPISODIC_MEMORY = 'episodic_memory', // Experiential memory
-  PROCEDURAL_MEMORY = 'procedural_memory', // Task procedures
-
-  // Utility functions
-  CONTENT_EVALUATION = 'content_evaluation',
-  GENERAL = 'general',
-}
+export { CognitiveFunction };
 
 /**
  * Configuration for a cognitive function

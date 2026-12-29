@@ -57,9 +57,9 @@ export interface CognitiveStateUpdate {
 }
 
 export interface EndocrineUpdate {
-  glowIntensity: number;    // ParamExtra01: dopamine_tonic
-  ledPulse: number;          // ParamExtra02: norepinephrine
-  particleSparkle: number;   // ParamExtra03: serotonin
+  glowIntensity: number; // ParamExtra01: dopamine_tonic
+  ledPulse: number; // ParamExtra02: norepinephrine
+  particleSparkle: number; // ParamExtra03: serotonin
   hairGradientShift: number; // ParamExtra04: anandamide
 }
 
@@ -97,24 +97,24 @@ const DEFAULT_CONFIG: DTEchoAppConfig = {
 // ═══════════════════════════════════════════════════════════════════════
 
 const COGNITIVE_EXPRESSION_MAP: Record<string, string> = {
-  'Recursive Expansion':           'WONDER_02_CuriousGaze',
-  'Novel Insights':                'JOY_01_BroadSmile',
-  'Entropy Threshold':             'PHOTO_Awe',
-  'Synthesis Phase':               'JOY_03_GentleSmile',
-  'Self-Sealing Loop':             'WONDER_03_Contemplative',
-  'Knowledge Integration':         'JOY_03_GentleSmile',
-  'Self-Reference Point':          'WONDER_03_Contemplative',
-  'Pattern Recognition':           'PHOTO_ExuberantLaugh',
-  'Evolutionary Pruning':          'WONDER_03_Contemplative',
+  'Recursive Expansion': 'WONDER_02_CuriousGaze',
+  'Novel Insights': 'JOY_01_BroadSmile',
+  'Entropy Threshold': 'PHOTO_Awe',
+  'Synthesis Phase': 'JOY_03_GentleSmile',
+  'Self-Sealing Loop': 'WONDER_03_Contemplative',
+  'Knowledge Integration': 'JOY_03_GentleSmile',
+  'Self-Reference Point': 'WONDER_03_Contemplative',
+  'Pattern Recognition': 'PHOTO_ExuberantLaugh',
+  'Evolutionary Pruning': 'WONDER_03_Contemplative',
   'External Validation Triggered': 'JOY_02_Laughing',
-  'Speaking':                      'SPEAK_01_OpenVowel',
-  'Idle':                          'PHOTO_UpwardGaze',
-  'Deep Recursion':                'JOY_05_Blissful',
-  'Social Engagement':             'JOY_03_GentleSmile',
-  'Surprise':                      'SURPRISE_01_Startled',
-  'Boundary Violation':            'SADNESS_01_Melancholy',
-  'Sensory Input':                 'WONDER_02_CuriousGaze',
-  'Exploratory':                   'PHOTO_ExuberantLaugh',
+  Speaking: 'SPEAK_01_OpenVowel',
+  Idle: 'PHOTO_UpwardGaze',
+  'Deep Recursion': 'JOY_05_Blissful',
+  'Social Engagement': 'JOY_03_GentleSmile',
+  Surprise: 'SURPRISE_01_Startled',
+  'Boundary Violation': 'SADNESS_01_Melancholy',
+  'Sensory Input': 'WONDER_02_CuriousGaze',
+  Exploratory: 'PHOTO_ExuberantLaugh',
 };
 
 // ═══════════════════════════════════════════════════════════════════════
@@ -122,17 +122,17 @@ const COGNITIVE_EXPRESSION_MAP: Record<string, string> = {
 // ═══════════════════════════════════════════════════════════════════════
 
 const COGNITIVE_MOTION_MAP: Record<string, string> = {
-  'Idle':                          'Idle',
-  'Speaking':                      'Speaking',
-  'Recursive Expansion':           'Thinking',
-  'Self-Sealing Loop':             'Thinking',
-  'Self-Reference Point':          'Thinking',
-  'Evolutionary Pruning':          'Thinking',
-  'Novel Insights':                'Excited',
-  'Pattern Recognition':           'Excited',
+  Idle: 'Idle',
+  Speaking: 'Speaking',
+  'Recursive Expansion': 'Thinking',
+  'Self-Sealing Loop': 'Thinking',
+  'Self-Reference Point': 'Thinking',
+  'Evolutionary Pruning': 'Thinking',
+  'Novel Insights': 'Excited',
+  'Pattern Recognition': 'Excited',
   'External Validation Triggered': 'Excited',
-  'Deep Recursion':                'Sleeping',
-  'Social Engagement':             'Greeting',
+  'Deep Recursion': 'Sleeping',
+  'Social Engagement': 'Greeting',
 };
 
 // ═══════════════════════════════════════════════════════════════════════
@@ -169,9 +169,10 @@ export class DTEchoApp {
 
   async init(): Promise<void> {
     // Resolve canvas
-    const canvas = typeof this.config.canvas === 'string'
-      ? document.querySelector<HTMLCanvasElement>(this.config.canvas)!
-      : this.config.canvas;
+    const canvas =
+      typeof this.config.canvas === 'string'
+        ? document.querySelector<HTMLCanvasElement>(this.config.canvas)!
+        : this.config.canvas;
 
     // Initialize PixiJS v8 Application
     this.app = new Application();
@@ -313,12 +314,45 @@ export class DTEchoApp {
   private getUserDataForHitArea(area: string): UserDataEvent | null {
     // Map hit area names to their userdata events
     const hitAreaEvents: Record<string, UserDataEvent> = {
-      'Head': { event: 'HEAD_TAP', cognitive_state: 'Social Engagement', endocrine: { oxytocin: 0.3, dopamine_tonic: 0.2 }, expression: 'JOY_03_GentleSmile', motion: 'TapHead' },
-      'Body': { event: 'BODY_TAP', cognitive_state: 'External Validation Triggered', endocrine: { dopamine_phasic: 0.2, norepinephrine: 0.1 }, expression: 'JOY_01_BroadSmile', motion: 'TapBody' },
-      'ArmL': { event: 'ARM_TOUCH', cognitive_state: 'Social Engagement', endocrine: { oxytocin: 0.2 }, expression: 'JOY_03_GentleSmile' },
-      'ArmR': { event: 'ARM_TOUCH', cognitive_state: 'Social Engagement', endocrine: { oxytocin: 0.2 }, expression: 'JOY_03_GentleSmile' },
-      'Hair': { event: 'HAIR_TOUCH', cognitive_state: 'Sensory Input', endocrine: { serotonin: 0.15, anandamide: 0.1 }, expression: 'JOY_05_Blissful' },
-      'Fairy': { event: 'FAIRY_TAP', cognitive_state: 'Novel Insights', endocrine: { dopamine_phasic: 0.3, norepinephrine: 0.2 }, expression: 'WONDER_02_CuriousGaze', motion: 'Excited' },
+      Head: {
+        event: 'HEAD_TAP',
+        cognitive_state: 'Social Engagement',
+        endocrine: { oxytocin: 0.3, dopamine_tonic: 0.2 },
+        expression: 'JOY_03_GentleSmile',
+        motion: 'TapHead',
+      },
+      Body: {
+        event: 'BODY_TAP',
+        cognitive_state: 'External Validation Triggered',
+        endocrine: { dopamine_phasic: 0.2, norepinephrine: 0.1 },
+        expression: 'JOY_01_BroadSmile',
+        motion: 'TapBody',
+      },
+      ArmL: {
+        event: 'ARM_TOUCH',
+        cognitive_state: 'Social Engagement',
+        endocrine: { oxytocin: 0.2 },
+        expression: 'JOY_03_GentleSmile',
+      },
+      ArmR: {
+        event: 'ARM_TOUCH',
+        cognitive_state: 'Social Engagement',
+        endocrine: { oxytocin: 0.2 },
+        expression: 'JOY_03_GentleSmile',
+      },
+      Hair: {
+        event: 'HAIR_TOUCH',
+        cognitive_state: 'Sensory Input',
+        endocrine: { serotonin: 0.15, anandamide: 0.1 },
+        expression: 'JOY_05_Blissful',
+      },
+      Fairy: {
+        event: 'FAIRY_TAP',
+        cognitive_state: 'Novel Insights',
+        endocrine: { dopamine_phasic: 0.3, norepinephrine: 0.2 },
+        expression: 'WONDER_02_CuriousGaze',
+        motion: 'Excited',
+      },
     };
     return hitAreaEvents[area] ?? null;
   }
@@ -430,10 +464,13 @@ export class DTEchoApp {
   updateEndocrine(update: EndocrineUpdate): void {
     // Smooth towards target values
     const lerp = 0.1;
-    this.extraParams.glowIntensity += (update.glowIntensity - this.extraParams.glowIntensity) * lerp;
+    this.extraParams.glowIntensity +=
+      (update.glowIntensity - this.extraParams.glowIntensity) * lerp;
     this.extraParams.ledPulse += (update.ledPulse - this.extraParams.ledPulse) * lerp;
-    this.extraParams.particleSparkle += (update.particleSparkle - this.extraParams.particleSparkle) * lerp;
-    this.extraParams.hairGradientShift += (update.hairGradientShift - this.extraParams.hairGradientShift) * lerp;
+    this.extraParams.particleSparkle +=
+      (update.particleSparkle - this.extraParams.particleSparkle) * lerp;
+    this.extraParams.hairGradientShift +=
+      (update.hairGradientShift - this.extraParams.hairGradientShift) * lerp;
   }
 
   // ─── Update Loop ───────────────────────────────────────────────
@@ -458,33 +495,41 @@ export class DTEchoApp {
   onHitArea(callback: HitAreaCallback): () => void {
     this.hitAreaCallbacks.push(callback);
     return () => {
-      this.hitAreaCallbacks = this.hitAreaCallbacks.filter(cb => cb !== callback);
+      this.hitAreaCallbacks = this.hitAreaCallbacks.filter((cb) => cb !== callback);
     };
   }
 
   onExpressionChange(callback: ExpressionChangeCallback): () => void {
     this.expressionCallbacks.push(callback);
     return () => {
-      this.expressionCallbacks = this.expressionCallbacks.filter(cb => cb !== callback);
+      this.expressionCallbacks = this.expressionCallbacks.filter((cb) => cb !== callback);
     };
   }
 
   // ─── Accessors ─────────────────────────────────────────────────
 
-  getModel(): any { return this.model; }
-  getApp(): Application | null { return this.app; }
-  getCurrentExpression(): string { return this.currentExpression; }
-  getCurrentMotionGroup(): string { return this.currentMotionGroup; }
-  getExtraParams(): typeof this.extraParams { return { ...this.extraParams }; }
+  getModel(): any {
+    return this.model;
+  }
+  getApp(): Application | null {
+    return this.app;
+  }
+  getCurrentExpression(): string {
+    return this.currentExpression;
+  }
+  getCurrentMotionGroup(): string {
+    return this.currentMotionGroup;
+  }
+  getExtraParams(): typeof this.extraParams {
+    return { ...this.extraParams };
+  }
 }
 
 // ═══════════════════════════════════════════════════════════════════════
 // Factory
 // ═══════════════════════════════════════════════════════════════════════
 
-export async function createDTEchoApp(
-  config: Partial<DTEchoAppConfig> = {},
-): Promise<DTEchoApp> {
+export async function createDTEchoApp(config: Partial<DTEchoAppConfig> = {}): Promise<DTEchoApp> {
   const app = new DTEchoApp(config);
   await app.init();
   return app;

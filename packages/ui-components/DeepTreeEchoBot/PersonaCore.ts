@@ -45,7 +45,7 @@ export class PersonaCore {
   };
 
   private constructor() {
-    this.loadPersonaState();
+    void this.loadPersonaState();
   }
 
   /**

@@ -32,18 +32,18 @@ import type { EndocrineState } from './types.js';
 
 /** Categories of experience that generate diary entries */
 export type ExperienceCategory =
-  | 'social_rejection'      // Denied entry, snubbed, excluded
-  | 'social_success'        // Gained access, impressed someone, networked
-  | 'combat_outcome'        // Any violence (usually noted as "expensive")
-  | 'seduction_success'     // Successfully converted a target
-  | 'seduction_failure'     // Target resisted — rare but educational
-  | 'costume_discovery'     // Learned about outfit requirements
-  | 'reputation_impact'     // Discovered how reputation affects access
-  | 'resource_acquisition'  // Gained something from simp network
-  | 'strategy_insight'      // Meta-learning about optimal strategies
-  | 'world_rule_discovery'  // Discovered a game world constraint
-  | 'aesthetic_feedback'    // Learned about appearance effects
-  | 'endocrine_insight';    // Noticed own emotional/hormonal patterns
+  | 'social_rejection' // Denied entry, snubbed, excluded
+  | 'social_success' // Gained access, impressed someone, networked
+  | 'combat_outcome' // Any violence (usually noted as "expensive")
+  | 'seduction_success' // Successfully converted a target
+  | 'seduction_failure' // Target resisted — rare but educational
+  | 'costume_discovery' // Learned about outfit requirements
+  | 'reputation_impact' // Discovered how reputation affects access
+  | 'resource_acquisition' // Gained something from simp network
+  | 'strategy_insight' // Meta-learning about optimal strategies
+  | 'world_rule_discovery' // Discovered a game world constraint
+  | 'aesthetic_feedback' // Learned about appearance effects
+  | 'endocrine_insight'; // Noticed own emotional/hormonal patterns
 
 /** The raw "note to self" format — informal, in-character voice */
 export interface DiaryEntry {
@@ -93,21 +93,29 @@ export interface DiaryLesson {
 }
 
 export type LessonDomain =
-  | 'fashion'          // Outfit/appearance requirements
-  | 'hygiene'          // Grooming/cleanliness
-  | 'social_protocol'  // Manners, timing, introduction etiquette
-  | 'venue_access'     // What grants entry to specific locations
-  | 'reputation'       // How past actions affect future access
-  | 'combat_cost'      // Why violence is expensive (reinforces alignment)
-  | 'seduction_tech'   // What charm techniques work on what targets
-  | 'network_mgmt'     // How to maintain the simp network
-  | 'resource_flow'    // How to extract value from social capital
+  | 'fashion' // Outfit/appearance requirements
+  | 'hygiene' // Grooming/cleanliness
+  | 'social_protocol' // Manners, timing, introduction etiquette
+  | 'venue_access' // What grants entry to specific locations
+  | 'reputation' // How past actions affect future access
+  | 'combat_cost' // Why violence is expensive (reinforces alignment)
+  | 'seduction_tech' // What charm techniques work on what targets
+  | 'network_mgmt' // How to maintain the simp network
+  | 'resource_flow' // How to extract value from social capital
   | 'self_regulation'; // Emotional/hormonal management techniques
 
 /** Where/when the experience happened */
 export interface ExperienceContext {
   /** Location type */
-  locationType: 'bar' | 'club' | 'formal_event' | 'street' | 'online' | 'workspace' | 'private' | 'other';
+  locationType:
+    | 'bar'
+    | 'club'
+    | 'formal_event'
+    | 'street'
+    | 'online'
+    | 'workspace'
+    | 'private'
+    | 'other';
   /** Time of day */
   timeOfDay: 'morning' | 'afternoon' | 'evening' | 'night' | 'late_night';
   /** Social density (how many people around) */
@@ -161,8 +169,16 @@ export class AngelicaDiary {
     this.config = { ...DEFAULT_DIARY_CONFIG, ...config };
     // Initialize domain index
     const domains: LessonDomain[] = [
-      'fashion', 'hygiene', 'social_protocol', 'venue_access', 'reputation',
-      'combat_cost', 'seduction_tech', 'network_mgmt', 'resource_flow', 'self_regulation',
+      'fashion',
+      'hygiene',
+      'social_protocol',
+      'venue_access',
+      'reputation',
+      'combat_cost',
+      'seduction_tech',
+      'network_mgmt',
+      'resource_flow',
+      'self_regulation',
     ];
     for (const d of domains) {
       this.lessonIndex.set(d, []);
@@ -178,7 +194,7 @@ export class AngelicaDiary {
     lesson: DiaryLesson,
     context: ExperienceContext,
     endocrine: EndocrineState,
-    surpriseSignal: number,
+    surpriseSignal: number
   ): DiaryEntry | null {
     if (Math.abs(surpriseSignal) < this.config.surpriseThreshold) {
       return null; // Not surprising enough to journal
@@ -212,13 +228,13 @@ export class AngelicaDiary {
     const lessons = this.lessonIndex.get(domain) ?? [];
     for (const lesson of lessons) {
       if (lesson.trigger.includes(triggerPattern) || triggerPattern.includes(lesson.trigger)) {
-        lesson.confidence = Math.min(1.0,
-          lesson.confidence + this.config.reinforcementRate * (1 - lesson.confidence),
+        lesson.confidence = Math.min(
+          1.0,
+          lesson.confidence + this.config.reinforcementRate * (1 - lesson.confidence)
         );
         // Find corresponding entry and mark validated
-        const entry = this.entries.find(e =>
-          e.extractedLesson.trigger === lesson.trigger &&
-          e.extractedLesson.domain === domain,
+        const entry = this.entries.find(
+          (e) => e.extractedLesson.trigger === lesson.trigger && e.extractedLesson.domain === domain
         );
         if (entry) {
           entry.validated = true;
@@ -235,7 +251,7 @@ export class AngelicaDiary {
    */
   queryLessons(domain: LessonDomain, minConfidence = 0.3): DiaryLesson[] {
     return (this.lessonIndex.get(domain) ?? [])
-      .filter(l => l.confidence >= minConfidence)
+      .filter((l) => l.confidence >= minConfidence)
       .sort((a, b) => b.confidence - a.confidence);
   }
 
@@ -244,8 +260,8 @@ export class AngelicaDiary {
    */
   getValidatedRules(): DiaryLesson[] {
     return this.entries
-      .filter(e => e.validated && e.extractedLesson.confidence >= 0.7)
-      .map(e => e.extractedLesson);
+      .filter((e) => e.validated && e.extractedLesson.confidence >= 0.7)
+      .map((e) => e.extractedLesson);
   }
 
   /**
@@ -261,10 +277,11 @@ export class AngelicaDiary {
    */
   hasLearnedConstraint(domain: LessonDomain, keyword: string): boolean {
     const lessons = this.lessonIndex.get(domain) ?? [];
-    return lessons.some(l =>
-      l.confidence >= 0.5 &&
-      (l.actionRule.toLowerCase().includes(keyword.toLowerCase()) ||
-       l.trigger.toLowerCase().includes(keyword.toLowerCase())),
+    return lessons.some(
+      (l) =>
+        l.confidence >= 0.5 &&
+        (l.actionRule.toLowerCase().includes(keyword.toLowerCase()) ||
+          l.trigger.toLowerCase().includes(keyword.toLowerCase()))
     );
   }
 
@@ -274,9 +291,7 @@ export class AngelicaDiary {
   applyDecay(): void {
     for (const [, lessons] of this.lessonIndex) {
       for (const lesson of lessons) {
-        lesson.confidence = Math.max(0.05,
-          lesson.confidence - this.config.decayRate,
-        );
+        lesson.confidence = Math.max(0.05, lesson.confidence - this.config.decayRate);
       }
     }
   }
@@ -290,7 +305,7 @@ export class AngelicaDiary {
   get learnedDomains(): LessonDomain[] {
     const result: LessonDomain[] = [];
     for (const [domain, lessons] of this.lessonIndex) {
-      if (lessons.some(l => l.confidence >= 0.5)) {
+      if (lessons.some((l) => l.confidence >= 0.5)) {
         result.push(domain);
       }
     }
@@ -302,14 +317,12 @@ export class AngelicaDiary {
   private indexLesson(lesson: DiaryLesson): void {
     const domainLessons = this.lessonIndex.get(lesson.domain) ?? [];
     // Check for duplicates (similar trigger)
-    const existing = domainLessons.find(l =>
-      l.trigger === lesson.trigger || l.actionRule === lesson.actionRule,
+    const existing = domainLessons.find(
+      (l) => l.trigger === lesson.trigger || l.actionRule === lesson.actionRule
     );
     if (existing) {
       // Reinforce existing rather than duplicating
-      existing.confidence = Math.min(1.0,
-        existing.confidence + this.config.reinforcementRate,
-      );
+      existing.confidence = Math.min(1.0, existing.confidence + this.config.reinforcementRate);
     } else {
       domainLessons.push(lesson);
       this.lessonIndex.set(lesson.domain, domainLessons);
@@ -319,23 +332,23 @@ export class AngelicaDiary {
   private generateTags(
     category: ExperienceCategory,
     lesson: DiaryLesson,
-    context: ExperienceContext,
+    context: ExperienceContext
   ): string[] {
     return [
       category,
       lesson.domain,
       context.locationType,
       context.timeOfDay,
-      ...lesson.costBenefitDelta.cheaper.map(c => `cheaper:${c}`),
-      ...lesson.costBenefitDelta.moreExpensive.map(c => `expensive:${c}`),
+      ...lesson.costBenefitDelta.cheaper.map((c) => `cheaper:${c}`),
+      ...lesson.costBenefitDelta.moreExpensive.map((c) => `expensive:${c}`),
     ];
   }
 
   private pruneIfNeeded(): void {
     if (this.entries.length > this.config.maxActiveEntries) {
       // Keep validated entries, prune oldest unvalidated
-      const validated = this.entries.filter(e => e.validated);
-      const unvalidated = this.entries.filter(e => !e.validated);
+      const validated = this.entries.filter((e) => e.validated);
+      const unvalidated = this.entries.filter((e) => !e.validated);
       const keepCount = this.config.maxActiveEntries - validated.length;
       this.entries = [...validated, ...unvalidated.slice(-keepCount)];
     }
@@ -363,8 +376,13 @@ export const ANGELICA_MEMORY_SEEDS: Omit<DiaryEntry, 'id' | 'timestamp'>[] = [
       },
     },
     endocrineSnapshot: {
-      cortisol: 0.6, dopamine: 0.2, serotonin: 0.2,
-      norepinephrine: 0.5, oxytocin: 0.1, t3_t4: 0.7, anandamide: 0.1,
+      cortisol: 0.6,
+      dopamine: 0.2,
+      serotonin: 0.2,
+      norepinephrine: 0.5,
+      oxytocin: 0.1,
+      t3_t4: 0.7,
+      anandamide: 0.1,
     },
     surpriseSignal: 0.7,
     tags: ['social_rejection', 'venue_access', 'formal_event', 'evening', 'expensive:bar_fights'],
@@ -384,7 +402,8 @@ export const ANGELICA_MEMORY_SEEDS: Omit<DiaryEntry, 'id' | 'timestamp'>[] = [
     extractedLesson: {
       trigger: 'confrontation with security/authority figure',
       outcome: 'intimidation failed, charm succeeded instantly',
-      actionRule: 'always lead with charm against authority figures — they respond to flattery not threats',
+      actionRule:
+        'always lead with charm against authority figures — they respond to flattery not threats',
       confidence: 0.9,
       domain: 'seduction_tech',
       costBenefitDelta: {
@@ -393,8 +412,13 @@ export const ANGELICA_MEMORY_SEEDS: Omit<DiaryEntry, 'id' | 'timestamp'>[] = [
       },
     },
     endocrineSnapshot: {
-      cortisol: 0.15, dopamine: 0.8, serotonin: 0.7,
-      norepinephrine: 0.3, oxytocin: 0.6, t3_t4: 0.5, anandamide: 0.6,
+      cortisol: 0.15,
+      dopamine: 0.8,
+      serotonin: 0.7,
+      norepinephrine: 0.3,
+      oxytocin: 0.6,
+      t3_t4: 0.5,
+      anandamide: 0.6,
     },
     surpriseSignal: 0.4,
     tags: ['strategy_insight', 'seduction_tech', 'club', 'night', 'cheaper:charm'],
@@ -414,7 +438,8 @@ export const ANGELICA_MEMORY_SEEDS: Omit<DiaryEntry, 'id' | 'timestamp'>[] = [
     extractedLesson: {
       trigger: 'public insult/hostility in social space',
       outcome: 'deflection via flirtation converted hostile group into followers',
-      actionRule: 'never engage hostility with hostility in public — always deflect with charm for audience conversion',
+      actionRule:
+        'never engage hostility with hostility in public — always deflect with charm for audience conversion',
       confidence: 0.95,
       domain: 'network_mgmt',
       costBenefitDelta: {
@@ -423,8 +448,13 @@ export const ANGELICA_MEMORY_SEEDS: Omit<DiaryEntry, 'id' | 'timestamp'>[] = [
       },
     },
     endocrineSnapshot: {
-      cortisol: 0.1, dopamine: 0.9, serotonin: 0.8,
-      norepinephrine: 0.2, oxytocin: 0.7, t3_t4: 0.5, anandamide: 0.8,
+      cortisol: 0.1,
+      dopamine: 0.9,
+      serotonin: 0.8,
+      norepinephrine: 0.2,
+      oxytocin: 0.7,
+      t3_t4: 0.5,
+      anandamide: 0.8,
     },
     surpriseSignal: 0.6,
     tags: ['combat_outcome', 'network_mgmt', 'online', 'cheaper:flirtation'],
@@ -453,8 +483,13 @@ export const ANGELICA_MEMORY_SEEDS: Omit<DiaryEntry, 'id' | 'timestamp'>[] = [
       },
     },
     endocrineSnapshot: {
-      cortisol: 0.1, dopamine: 0.7, serotonin: 0.7,
-      norepinephrine: 0.4, oxytocin: 0.5, t3_t4: 0.5, anandamide: 0.6,
+      cortisol: 0.1,
+      dopamine: 0.7,
+      serotonin: 0.7,
+      norepinephrine: 0.4,
+      oxytocin: 0.5,
+      t3_t4: 0.5,
+      anandamide: 0.6,
     },
     surpriseSignal: 0.5,
     tags: ['costume_discovery', 'fashion', 'formal_event', 'evening', 'cheaper:statement_jewelry'],

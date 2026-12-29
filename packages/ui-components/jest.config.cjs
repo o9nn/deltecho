@@ -1,3 +1,5 @@
+const tsconfig = require('./tsconfig.json');
+
 /** @type {import('jest').Config} */
 module.exports = {
   preset: 'ts-jest/presets/default-esm',
@@ -5,20 +7,24 @@ module.exports = {
   rootDir: '.',
   moduleNameMapper: {
     '^(\\.{1,2}/.*)\\.js$': '$1',
+    '^deep-tree-echo-core/dist/(.*)\\.js$': '<rootDir>/../../deep-tree-echo-core/src/$1.ts',
     '^@deltecho/cognitive$': '<rootDir>/../cognitive/index.ts',
     '^@deltecho/shared$': '<rootDir>/../shared/src/index.ts',
     '\\.(css|less|scss|sass)$': 'identity-obj-proxy',
   },
   transform: {
-    // DeepTreeEchoBot.tsx shares its basename with DeepTreeEchoBot.ts, so the
-    // program-based ts-jest compiler cannot emit it (output collision). Compile
-    // this one file with a transpile-only transformer instead.
-    '/DeepTreeEchoBot/DeepTreeEchoBot\\.tsx$': '<rootDir>/jest.transpile-tsx.cjs',
+    // These .tsx files share their basenames with .ts siblings, so the
+    // program-based ts-jest compiler cannot emit them (output path collision).
+    // Compile them with a transpile-only transformer instead.
+    '/DeepTreeEchoBot/(?:__tests__/DeepTreeEchoBot\\.test|DeepTreeEchoBot)\\.tsx$':
+      '<rootDir>/jest.transpile-tsx.cjs',
     '^.+\\.tsx?$': [
       'ts-jest',
       {
         useESM: true,
-        tsconfig: './tsconfig.json',
+        // The mapper above runs sibling packages from source, which lives
+        // outside this package's own rootDir.
+        tsconfig: { ...tsconfig.compilerOptions, rootDir: '../..' },
       },
     ],
   },

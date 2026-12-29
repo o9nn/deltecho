@@ -1,32 +1,89 @@
 /**
  * MOSES - Meta-Optimizing Semantic Evolutionary Search
  *
- * MOSES is an evolutionary algorithm for program learning. It evolves
- * programs represented as trees to solve problems by optimizing a fitness
- * function. This is implemented as a kernel service for AGI learning.
+ * MOSES learns programs from examples. It keeps several populations, called
+ * demes, of boolean expressions, improves each by selection, crossover and
+ * mutation, and lets good programs move between them. Programs are reduced to a
+ * normal form, so that a population holds different ideas rather than different
+ * spellings of one.
  */
 
-import { Atom, AtomSpace, AtomType } from '../atomspace/AtomSpace.js';
+import { Atom, AtomSpace } from '../atomspace/AtomSpace.js';
 import { getLogger } from '../utils/logger.js';
+import {
+  complexity,
+  evaluate,
+  format,
+  normalize,
+  parse,
+  replace,
+  subexpressions,
+  type Expression,
+  type Inputs,
+} from './expression.js';
 
 const logger = getLogger('MOSES');
 
-export interface Program {
+export interface ProgramCandidate {
   id: string;
-  tree: Atom;
+  /** A boolean expression, such as `x AND NOT y` */
+  program: string;
   fitness: number;
-  generation: number;
+  complexity: number;
+}
+
+export type Program = ProgramCandidate;
+
+export interface TestCase {
+  inputs: Inputs;
+  expected: unknown;
+}
+
+export interface Deme {
+  id: string;
+  population: ProgramCandidate[];
 }
 
 export interface MOSESConfig {
   populationSize: number;
   maxGenerations: number;
+  /** Chance that an offspring is mutated */
   mutationRate: number;
+  /** Chance that an offspring has two parents */
   crossoverRate: number;
+  /** Share of a population that is carried over unchanged */
   elitismRate: number;
+  /** Fitness that one unit of complexity costs when programs compete */
+  complexityPenalty: number;
+  /** Populations evolved side by side */
+  demes: number;
+  /** Source of randomness, from 0 up to 1. Provide one for repeatable runs. */
+  random: () => number;
 }
 
-export type FitnessFunction = (program: Program) => number;
+export interface OptimizeOptions {
+  testCases: TestCase[];
+  populationSize?: number;
+  generations?: number;
+  mutationRate?: number;
+  /** Record the best fitness of each generation */
+  trackProgress?: boolean;
+}
+
+export interface OptimizeResult {
+  bestProgram: ProgramCandidate;
+  /** Share of the test cases that the best program answers correctly */
+  bestFitness: number;
+  generations: number;
+  fitnessHistory?: number[];
+}
+
+/** Scores a program from 0 (useless) to 1 (perfect) */
+export type FitnessFunction = (program: ProgramCandidate) => number;
+
+const TOURNAMENT_SIZE = 3;
+const MAX_COMPLEXITY = 60;
+const GENERATIONS_BETWEEN_MIGRATIONS = 5;
 
 /**
  * MOSES - Evolutionary program learning at the kernel level
@@ -34,395 +91,332 @@ export type FitnessFunction = (program: Program) => number;
 export class MOSES {
   private atomSpace: AtomSpace;
   private config: MOSESConfig;
-  private population: Program[];
-  private generation: number;
-  private nextProgramId: number;
+  private population: ProgramCandidate[] = [];
+  private generation = 0;
+  private nextId = 1;
+  private variables = ['x', 'y'];
+  /** Parsing dominates evaluation, and good programs are evaluated repeatedly */
+  private parsed: Map<string, Expression> = new Map();
 
   constructor(atomSpace: AtomSpace, config: Partial<MOSESConfig> = {}) {
     this.atomSpace = atomSpace;
     this.config = {
-      populationSize: config.populationSize || 100,
-      maxGenerations: config.maxGenerations || 50,
-      mutationRate: config.mutationRate || 0.1,
-      crossoverRate: config.crossoverRate || 0.7,
-      elitismRate: config.elitismRate || 0.1,
+      populationSize: 100,
+      maxGenerations: 50,
+      mutationRate: 0.3,
+      crossoverRate: 0.7,
+      elitismRate: 0.1,
+      complexityPenalty: 0.001,
+      demes: 3,
+      random: Math.random,
+      ...config,
     };
-    this.population = [];
-    this.generation = 0;
-    this.nextProgramId = 1;
+  }
+
+  // ─── Learning ───────────────────────────────────────────────
+
+  /**
+   * Learn a program that gives the expected answers
+   */
+  optimize(options: OptimizeOptions): OptimizeResult {
+    const { testCases, trackProgress } = options;
+    if (testCases.length === 0) {
+      throw new Error('MOSES needs at least one test case to learn from');
+    }
+    this.variables = [...new Set(testCases.flatMap(({ inputs }) => Object.keys(inputs)))];
+    if (this.variables.length === 0) this.variables = ['x'];
+
+    return this.search(
+      (candidate) => this.evaluateFitness(candidate, testCases),
+      {
+        populationSize: options.populationSize ?? this.config.populationSize,
+        maxGenerations: options.generations ?? this.config.maxGenerations,
+        mutationRate: options.mutationRate ?? this.config.mutationRate,
+      },
+      trackProgress
+    );
   }
 
   /**
-   * Initialize population with random programs
+   * Learn a program that scores well by any measure
+   *
+   * @param variables names the programs may refer to
    */
-  initializePopulation(): void {
-    this.population = [];
+  run(fitness: FitnessFunction, variables: string[] = this.variables): ProgramCandidate {
+    this.variables = variables;
+    return this.search(fitness, this.config).bestProgram;
+  }
 
-    for (let i = 0; i < this.config.populationSize; i++) {
-      const program = this.createRandomProgram();
-      this.population.push(program);
+  private search(
+    fitness: FitnessFunction,
+    settings: Pick<MOSESConfig, 'populationSize' | 'maxGenerations' | 'mutationRate'>,
+    trackProgress = false
+  ): OptimizeResult {
+    const history: number[] = [];
+    const size = Math.max(2, Math.ceil(settings.populationSize / this.config.demes));
+    let demes = this.createDemes(this.config.demes);
+    for (const deme of demes) {
+      deme.population = this.rank(this.generateInitialPopulation(size), fitness);
     }
 
-    logger.info(`Initialized population: ${this.population.length} programs`);
-  }
+    for (this.generation = 0; ; this.generation++) {
+      this.population = demes.flatMap((deme) => deme.population).sort(this.byMerit);
+      history.push(this.population[0].fitness);
+      if (this.population[0].fitness >= 1 || this.generation >= settings.maxGenerations) break;
 
-  /**
-   * Create a random program
-   */
-  private createRandomProgram(): Program {
-    // Create a simple random program tree
-    const tree = this.atomSpace.addLink('ExecutionLink', [
-      this.atomSpace.addNode('PredicateNode', `pred_${Math.random()}`).id,
-      this.atomSpace.addLink('ListLink', [this.atomSpace.addNode('VariableNode', '$X').id]).id,
-    ]);
+      if (this.generation > 0 && this.generation % GENERATIONS_BETWEEN_MIGRATIONS === 0) {
+        this.migrate(demes, this.config.elitismRate);
+      }
+      demes = demes.map((deme) => ({
+        ...deme,
+        population: this.rank(this.nextGeneration(deme.population, size, settings), fitness),
+      }));
+    }
 
+    const [bestProgram] = this.population;
+    logger.debug(
+      `Learned ${bestProgram.program} (fitness ${bestProgram.fitness.toFixed(3)}) in ${this.generation} generations`
+    );
     return {
-      id: `prog_${this.nextProgramId++}`,
-      tree,
-      fitness: 0,
-      generation: this.generation,
+      bestProgram,
+      bestFitness: bestProgram.fitness,
+      generations: this.generation,
+      ...(trackProgress && { fitnessHistory: history }),
     };
   }
 
-  /**
-   * Evolve the population for one generation
-   */
-  evolve(fitnessFunc: FitnessFunction): Program[] {
-    // Evaluate fitness
-    for (const program of this.population) {
-      program.fitness = fitnessFunc(program);
-    }
+  private nextGeneration(
+    population: ProgramCandidate[],
+    size: number,
+    { mutationRate }: { mutationRate: number }
+  ): ProgramCandidate[] {
+    const elite = population.slice(0, Math.max(1, Math.floor(size * this.config.elitismRate)));
+    const next = new Map(elite.map((candidate) => [candidate.program, candidate]));
 
-    // Sort by fitness
-    this.population.sort((a, b) => b.fitness - a.fitness);
-
-    logger.debug(`Generation ${this.generation}: Best fitness = ${this.population[0].fitness}`);
-
-    // Create next generation
-    const nextGen: Program[] = [];
-
-    // Elitism - keep best programs
-    const eliteCount = Math.floor(this.config.populationSize * this.config.elitismRate);
-    for (let i = 0; i < eliteCount; i++) {
-      nextGen.push(this.population[i]);
-    }
-
-    // Generate rest of population
-    while (nextGen.length < this.config.populationSize) {
-      if (Math.random() < this.config.crossoverRate) {
-        // Crossover
-        const parent1 = this.tournamentSelect();
-        const parent2 = this.tournamentSelect();
-        const child = this.crossover(parent1, parent2);
-        nextGen.push(child);
-      } else {
-        // Mutation
-        const parent = this.tournamentSelect();
-        const child = this.mutate(parent);
-        nextGen.push(child);
-      }
-    }
-
-    this.population = nextGen;
-    this.generation++;
-
-    return this.getBestPrograms(5);
-  }
-
-  /**
-   * Tournament selection
-   */
-  private tournamentSelect(): Program {
-    const tournamentSize = 3;
-    const tournament: Program[] = [];
-
-    for (let i = 0; i < tournamentSize; i++) {
-      const idx = Math.floor(Math.random() * this.population.length);
-      tournament.push(this.population[idx]);
-    }
-
-    return tournament.reduce((best, curr) => (curr.fitness > best.fitness ? curr : best));
-  }
-
-  // Node types for type checking
-  private readonly NODE_TYPES: AtomType[] = [
-    'ConceptNode',
-    'PredicateNode',
-    'VariableNode',
-    'NumberNode',
-  ];
-  private readonly LINK_TYPES: AtomType[] = [
-    'ListLink',
-    'InheritanceLink',
-    'SimilarityLink',
-    'ImplicationLink',
-    'EvaluationLink',
-    'ExecutionLink',
-  ];
-
-  /**
-   * Check if an atom type is a node type
-   */
-  private isNodeType(type: AtomType): boolean {
-    return this.NODE_TYPES.includes(type);
-  }
-
-  /**
-   * Check if an atom type is a link type
-   */
-  private isLinkType(type: AtomType): boolean {
-    return this.LINK_TYPES.includes(type);
-  }
-
-  /**
-   * Crossover two programs using subtree exchange
-   * Combines genetic material from both parents by swapping subtrees
-   */
-  private crossover(parent1: Program, parent2: Program): Program {
-    // Get the tree structures from both parents
-    const tree1 = parent1.tree;
-    const tree2 = parent2.tree;
-
-    // Create a new child program tree by combining parent structures
-    const childTree = this.performSubtreeCrossover(tree1, tree2);
-
-    return {
-      id: `prog_${this.nextProgramId++}`,
-      tree: childTree,
-      fitness: 0, // Will be evaluated by fitness function
-      generation: this.generation,
-    };
-  }
-
-  /**
-   * Perform subtree crossover between two atom trees
-   */
-  private performSubtreeCrossover(tree1: Atom, tree2: Atom): Atom {
-    // If both are links, we can exchange subtrees
-    if (this.isLinkType(tree1.type) && this.isLinkType(tree2.type)) {
-      const outgoing1 = tree1.outgoing || [];
-      const outgoing2 = tree2.outgoing || [];
-
-      // Randomly select crossover point
-      const crossoverPoint = Math.random();
-
-      if (crossoverPoint < 0.5 && outgoing1.length > 0 && outgoing2.length > 0) {
-        // Exchange a random subtree from parent2 into parent1's structure
-        const idx1 = Math.floor(Math.random() * outgoing1.length);
-        const idx2 = Math.floor(Math.random() * outgoing2.length);
-
-        // Create new outgoing array with swapped subtree
-        const newOutgoing = [...outgoing1];
-        const subtree2 = this.atomSpace.getAtom(outgoing2[idx2]);
-
-        if (subtree2) {
-          // Clone the subtree from parent2 into the child
-          const clonedSubtree = this.cloneSubtree(subtree2);
-          newOutgoing[idx1] = clonedSubtree.id;
-        }
-
-        return this.atomSpace.addLink(tree1.type, newOutgoing);
-      }
-    }
-
-    // Default: clone tree1 with slight variation
-    return this.cloneSubtree(tree1);
-  }
-
-  /**
-   * Clone a subtree into a new structure
-   */
-  private cloneSubtree(atom: Atom): Atom {
-    if (this.isNodeType(atom.type)) {
-      // For nodes, create a new node with same type but potentially modified name
-      const baseName = atom.name || 'node';
-      const variation = Math.random() < 0.1 ? `_v${Math.floor(Math.random() * 100)}` : '';
-      return this.atomSpace.addNode(atom.type, baseName + variation);
-    } else {
-      // For links, recursively clone outgoing atoms
-      const outgoing = atom.outgoing || [];
-      const newOutgoing = outgoing.map((id) => {
-        const child = this.atomSpace.getAtom(id);
-        if (child) {
-          return this.cloneSubtree(child).id;
-        }
-        return id;
-      });
-      return this.atomSpace.addLink(atom.type, newOutgoing);
-    }
-  }
-
-  /**
-   * Mutate a program using various mutation operators
-   */
-  private mutate(program: Program): Program {
-    const tree = program.tree;
-    const mutatedTree = this.performMutation(tree);
-
-    return {
-      id: `prog_${this.nextProgramId++}`,
-      tree: mutatedTree,
-      fitness: 0, // Will be evaluated by fitness function
-      generation: this.generation,
-    };
-  }
-
-  /**
-   * Perform mutation on an atom tree
-   */
-  private performMutation(atom: Atom): Atom {
-    const mutationType = Math.random();
-
-    if (mutationType < 0.3) {
-      // Point mutation: modify a node value
-      return this.pointMutation(atom);
-    } else if (mutationType < 0.6) {
-      // Subtree mutation: replace a subtree with a new random one
-      return this.subtreeMutation(atom);
-    } else if (mutationType < 0.8) {
-      // Insertion mutation: add a new node
-      return this.insertionMutation(atom);
-    } else {
-      // Deletion mutation: remove a subtree (with protection)
-      return this.deletionMutation(atom);
-    }
-  }
-
-  /**
-   * Point mutation: modify node values slightly
-   */
-  private pointMutation(atom: Atom): Atom {
-    if (this.isNodeType(atom.type)) {
-      // Mutate the node name
-      const baseName = atom.name || 'node';
-      const mutationSuffix = `_m${Math.floor(Math.random() * 1000)}`;
-      return this.atomSpace.addNode(atom.type, baseName + mutationSuffix);
-    } else {
-      // For links, mutate a random child
-      const outgoing = atom.outgoing || [];
-      if (outgoing.length > 0) {
-        const idx = Math.floor(Math.random() * outgoing.length);
-        const child = this.atomSpace.getAtom(outgoing[idx]);
-        if (child) {
-          const newOutgoing = [...outgoing];
-          newOutgoing[idx] = this.pointMutation(child).id;
-          return this.atomSpace.addLink(atom.type, newOutgoing);
-        }
-      }
-      return atom;
-    }
-  }
-
-  /**
-   * Subtree mutation: replace a subtree with a new random one
-   */
-  private subtreeMutation(atom: Atom): Atom {
-    if (this.isLinkType(atom.type)) {
-      const outgoing = atom.outgoing || [];
-      if (outgoing.length > 0 && Math.random() < 0.5) {
-        // Replace a random subtree
-        const idx = Math.floor(Math.random() * outgoing.length);
-        const newSubtree = this.createRandomSubtree(2);
-        const newOutgoing = [...outgoing];
-        newOutgoing[idx] = newSubtree.id;
-        return this.atomSpace.addLink(atom.type, newOutgoing);
-      }
-    }
-    // Create entirely new structure
-    return this.createRandomSubtree(3);
-  }
-
-  /**
-   * Insertion mutation: add a new node to the tree
-   */
-  private insertionMutation(atom: Atom): Atom {
-    if (this.isLinkType(atom.type)) {
-      const outgoing = atom.outgoing || [];
-      const newNode = this.atomSpace.addNode(
-        'VariableNode',
-        `$V${Math.floor(Math.random() * 100)}`
+    // A small space may not hold enough different programs to fill a population
+    for (let attempt = 0; next.size < size && attempt < size * 4; attempt++) {
+      const [parent, other] = this.selectParents(population, 2);
+      const child = this.mutate(
+        this.config.random() < this.config.crossoverRate ? this.crossover(parent, other) : parent,
+        mutationRate
       );
-      const newOutgoing = [...outgoing, newNode.id];
-      return this.atomSpace.addLink(atom.type, newOutgoing);
+      if (!next.has(child.program)) next.set(child.program, child);
     }
-    // Wrap node in a link
-    return this.atomSpace.addLink('ListLink', [atom.id]);
+    return [...next.values()];
+  }
+
+  private rank(population: ProgramCandidate[], fitness: FitnessFunction): ProgramCandidate[] {
+    return population
+      .map((candidate) => ({ ...candidate, fitness: fitness(candidate) }))
+      .sort(this.byMerit);
+  }
+
+  /** Best first: by fitness less the cost of complexity */
+  private byMerit = (a: ProgramCandidate, b: ProgramCandidate): number =>
+    this.adjustForComplexity(b.fitness, b.complexity) -
+    this.adjustForComplexity(a.fitness, a.complexity);
+
+  // ─── Fitness ────────────────────────────────────────────────
+
+  /**
+   * The share of test cases that a program answers correctly
+   */
+  evaluateFitness(candidate: ProgramCandidate, testCases: TestCase[]): number {
+    if (testCases.length === 0) return 0;
+    const expression = this.expressionOf(candidate);
+    const correct = testCases.filter(
+      ({ inputs, expected }) => evaluate(expression, inputs) === Boolean(expected)
+    );
+    return correct.length / testCases.length;
   }
 
   /**
-   * Deletion mutation: remove a subtree (with minimum structure protection)
+   * Fitness less the cost of complexity, so that the simpler of two equally good
+   * programs wins
    */
-  private deletionMutation(atom: Atom): Atom {
-    if (this.isLinkType(atom.type)) {
-      const outgoing = atom.outgoing || [];
-      if (outgoing.length > 1) {
-        // Remove a random child (keep at least one)
-        const idx = Math.floor(Math.random() * outgoing.length);
-        const newOutgoing = outgoing.filter((_, i) => i !== idx);
-        return this.atomSpace.addLink(atom.type, newOutgoing);
-      }
-    }
-    // Cannot delete from node or single-child link, return as-is
-    return atom;
+  adjustForComplexity(fitness: number, programComplexity: number): number {
+    return Math.max(0, fitness - programComplexity * this.config.complexityPenalty);
+  }
+
+  computeComplexity(program: string): number {
+    return complexity(parse(program));
   }
 
   /**
-   * Create a random subtree of specified depth
+   * Reduce a program to its normal form. Programs that differ only in the order
+   * or repetition of operands, or in how negation is written, become equal.
    */
-  private createRandomSubtree(maxDepth: number): Atom {
-    if (maxDepth <= 0 || Math.random() < 0.3) {
-      // Create a leaf node
-      const nodeTypes: AtomType[] = ['VariableNode', 'ConceptNode', 'NumberNode'];
-      const nodeType = nodeTypes[Math.floor(Math.random() * nodeTypes.length)];
-      const value =
-        nodeType === 'NumberNode'
-          ? String(Math.floor(Math.random() * 100))
-          : `$X${Math.floor(Math.random() * 50)}`;
-      return this.atomSpace.addNode(nodeType, value);
-    } else {
-      // Create a link with children
-      const linkTypes: AtomType[] = ['ListLink', 'EvaluationLink', 'ExecutionLink'];
-      const linkType = linkTypes[Math.floor(Math.random() * linkTypes.length)];
-      const numChildren = 1 + Math.floor(Math.random() * 3);
-      const children: string[] = [];
+  normalizeProgram(program: string): string {
+    return format(normalize(parse(program)));
+  }
 
-      for (let i = 0; i < numChildren; i++) {
-        const child = this.createRandomSubtree(maxDepth - 1);
-        children.push(child.id);
-      }
+  // ─── Variation ──────────────────────────────────────────────
 
-      return this.atomSpace.addLink(linkType, children);
-    }
+  generateInitialPopulation(size: number): ProgramCandidate[] {
+    return Array.from({ length: size }, () => this.candidate(this.randomExpression(3)));
   }
 
   /**
-   * Get best programs
+   * Put a random part of one parent in the place of a random part of the other
    */
-  getBestPrograms(count: number): Program[] {
-    return this.population.sort((a, b) => b.fitness - a.fitness).slice(0, count);
+  crossover(parent1: ProgramCandidate, parent2: ProgramCandidate): ProgramCandidate {
+    const receiver = this.expressionOf(parent1);
+    const child = replace(
+      receiver,
+      this.pick(subexpressions(receiver)),
+      this.pick(subexpressions(this.expressionOf(parent2)))
+    );
+    return this.candidate(child);
   }
 
   /**
-   * Run complete evolution
+   * Copy a program, with the given chance of a random change
    */
-  run(fitnessFunc: FitnessFunction): Program {
-    this.initializePopulation();
+  mutate(original: ProgramCandidate, rate: number = this.config.mutationRate): ProgramCandidate {
+    const expression = this.expressionOf(original);
+    if (this.config.random() >= rate) return this.candidate(expression);
 
-    for (let i = 0; i < this.config.maxGenerations; i++) {
-      this.evolve(fitnessFunc);
-
-      const best = this.population[0];
-
-      // Early stopping if fitness threshold reached
-      if (best.fitness > 0.99) {
-        logger.info(`Converged at generation ${i}`);
-        break;
-      }
+    const target = this.pick(subexpressions(expression));
+    const changes: Array<() => Expression> = [
+      () => this.randomExpression(2),
+      () => ({ op: 'NOT', args: [target] }),
+      () => ({ op: this.pick(['AND', 'OR'] as const), args: [target, this.randomVariable()] }),
+    ];
+    if (target.op === 'AND' || target.op === 'OR') {
+      const { op, args } = target;
+      const dropped = this.pick(args);
+      changes.push(
+        () => ({ op: op === 'AND' ? 'OR' : 'AND', args }),
+        () => ({ op, args: args.filter((arg) => arg !== dropped) })
+      );
     }
+    return this.candidate(replace(expression, target, this.pick(changes)()));
+  }
 
-    const best = this.population[0];
-    logger.info(`Evolution complete. Best fitness: ${best.fitness}`);
-    return best;
+  /**
+   * Choose parents by tournament: the best of a few picked at random
+   */
+  selectParents(population: ProgramCandidate[], count: number): ProgramCandidate[] {
+    if (population.length === 0) return [];
+    return Array.from({ length: count }, () =>
+      Array.from({ length: TOURNAMENT_SIZE }, () => this.pick(population)).reduce(
+        (best, challenger) => (this.byMerit(challenger, best) < 0 ? challenger : best)
+      )
+    );
+  }
+
+  private randomExpression(depth: number): Expression {
+    if (depth <= 0 || this.config.random() < 0.3) {
+      const variable = this.randomVariable();
+      return this.config.random() < 0.3 ? { op: 'NOT', args: [variable] } : variable;
+    }
+    return {
+      op: this.pick(['AND', 'OR'] as const),
+      args: [this.randomExpression(depth - 1), this.randomExpression(depth - 1)],
+    };
+  }
+
+  private randomVariable(): Expression {
+    return { op: 'VAR', name: this.pick(this.variables) };
+  }
+
+  private pick<T>(items: readonly T[]): T {
+    return items[Math.floor(this.config.random() * items.length)];
+  }
+
+  private expressionOf(candidate: ProgramCandidate): Expression {
+    const known = this.parsed.get(candidate.program);
+    if (known) return known;
+    const expression = parse(candidate.program);
+    if (this.parsed.size > 10_000) this.parsed.clear();
+    this.parsed.set(candidate.program, expression);
+    return expression;
+  }
+
+  private candidate(expression: Expression): ProgramCandidate {
+    let reduced = normalize(expression);
+    // Recombination tends to grow programs without improving them
+    if (complexity(reduced) > MAX_COMPLEXITY) {
+      reduced = this.pick(
+        subexpressions(reduced).filter((part) => complexity(part) <= MAX_COMPLEXITY)
+      );
+    }
+    return {
+      id: `prog_${this.nextId++}`,
+      program: format(reduced),
+      fitness: 0,
+      complexity: complexity(reduced),
+    };
+  }
+
+  // ─── Demes ──────────────────────────────────────────────────
+
+  createDemes(count: number): Deme[] {
+    return Array.from({ length: count }, (_, i) => ({ id: `deme_${i + 1}`, population: [] }));
+  }
+
+  /**
+   * Copy the best programs of each deme into the next, replacing its worst.
+   * Population sizes do not change.
+   *
+   * @param rate share of each population that is copied
+   */
+  migrate(demes: Deme[], rate: number): void {
+    if (demes.length < 2) return;
+
+    const migrants = demes.map(({ population }) =>
+      [...population].sort(this.byMerit).slice(0, Math.ceil(population.length * rate))
+    );
+    demes.forEach((deme, i) => {
+      const arriving = migrants[(i + demes.length - 1) % demes.length].slice(
+        0,
+        deme.population.length
+      );
+      const staying = [...deme.population]
+        .sort(this.byMerit)
+        .slice(0, deme.population.length - arriving.length);
+      deme.population = [...staying, ...arriving].sort(this.byMerit);
+    });
+  }
+
+  // ─── Results ────────────────────────────────────────────────
+
+  /**
+   * The best programs of the last run, best first
+   */
+  getBestPrograms(count: number): ProgramCandidate[] {
+    return this.population.slice(0, count);
+  }
+
+  /**
+   * Record a program in the AtomSpace, so that other processes can reason about it
+   *
+   * @param name what the program computes
+   * @returns a link from the name to the program, as true as the program is fit
+   */
+  store(name: string, candidate: ProgramCandidate): Atom {
+    return this.atomSpace.addLink(
+      'ExecutionLink',
+      [
+        this.atomSpace.addNode('PredicateNode', name).id,
+        this.toAtom(this.expressionOf(candidate)).id,
+      ],
+      { strength: candidate.fitness }
+    );
+  }
+
+  private toAtom(expression: Expression): Atom {
+    switch (expression.op) {
+      case 'VAR':
+        return this.atomSpace.addNode('VariableNode', expression.name);
+      case 'CONST':
+        return this.atomSpace.addNode('ConceptNode', format(expression));
+      default:
+        return this.atomSpace.addLink('ListLink', [
+          this.atomSpace.addNode('PredicateNode', expression.op).id,
+          ...(expression.args as Expression[]).map((arg) => this.toAtom(arg).id),
+        ]);
+    }
   }
 
   /**
@@ -434,13 +428,12 @@ export class MOSES {
     avgFitness: number;
     bestFitness: number;
   } {
-    const sum = this.population.reduce((s, p) => s + p.fitness, 0);
-
+    const size = this.population.length;
     return {
       generation: this.generation,
-      populationSize: this.population.length,
-      avgFitness: this.population.length > 0 ? sum / this.population.length : 0,
-      bestFitness: this.population.length > 0 ? this.population[0].fitness : 0,
+      populationSize: size,
+      avgFitness: size ? this.population.reduce((sum, p) => sum + p.fitness, 0) / size : 0,
+      bestFitness: this.population[0]?.fitness ?? 0,
     };
   }
 }

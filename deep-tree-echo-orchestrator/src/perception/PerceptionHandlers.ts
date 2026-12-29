@@ -69,7 +69,8 @@ export class PerceptionHandlers extends EventEmitter {
   private intervals: ReturnType<typeof setInterval>[] = [];
   private perceptCallback: PerceptCallback | null = null;
   private perceptCount: number = 0;
-  private lastSystemState: { cpuUsage: number; memoryUsage: number; diskUsage: number } | null = null;
+  private lastSystemState: { cpuUsage: number; memoryUsage: number; diskUsage: number } | null =
+    null;
 
   constructor(config?: Partial<PerceptionHandlerConfig>) {
     super();
@@ -117,7 +118,11 @@ export class PerceptionHandlers extends EventEmitter {
 
     // Close filesystem watchers
     for (const watcher of this.watchers) {
-      try { watcher.close(); } catch { /* ignore */ }
+      try {
+        watcher.close();
+      } catch {
+        /* ignore */
+      }
     }
     this.watchers = [];
 
@@ -180,11 +185,12 @@ export class PerceptionHandlers extends EventEmitter {
 
         // CPU usage (average across cores)
         const cpus = os.cpus();
-        const cpuUsage = cpus.reduce((acc, cpu) => {
-          const total = Object.values(cpu.times).reduce((a, b) => a + b, 0);
-          const idle = cpu.times.idle;
-          return acc + (1 - idle / total);
-        }, 0) / cpus.length;
+        const cpuUsage =
+          cpus.reduce((acc, cpu) => {
+            const total = Object.values(cpu.times).reduce((a, b) => a + b, 0);
+            const idle = cpu.times.idle;
+            return acc + (1 - idle / total);
+          }, 0) / cpus.length;
 
         // Memory usage
         const totalMem = os.totalmem();
@@ -197,7 +203,7 @@ export class PerceptionHandlers extends EventEmitter {
           const { exec } = await import('node:child_process');
           const { promisify } = await import('node:util');
           const execAsync = promisify(exec);
-          const { stdout } = await execAsync("df / --output=pcent | tail -1");
+          const { stdout } = await execAsync('df / --output=pcent | tail -1');
           diskUsage = parseInt(stdout.trim().replace('%', '')) / 100;
         } catch {
           diskUsage = 0;
@@ -206,7 +212,8 @@ export class PerceptionHandlers extends EventEmitter {
         const currentState = { cpuUsage, memoryUsage, diskUsage };
 
         // Only emit percept if there's a significant change or resource pressure
-        const significantChange = !this.lastSystemState ||
+        const significantChange =
+          !this.lastSystemState ||
           Math.abs(cpuUsage - this.lastSystemState.cpuUsage) > 0.2 ||
           Math.abs(memoryUsage - this.lastSystemState.memoryUsage) > 0.1;
 
@@ -236,7 +243,7 @@ export class PerceptionHandlers extends EventEmitter {
     };
 
     // Initial scan
-    scan();
+    void scan();
     // Periodic scan
     const interval = setInterval(scan, this.config.systemMonitorInterval);
     this.intervals.push(interval);
@@ -314,7 +321,7 @@ export class PerceptionHandlers extends EventEmitter {
     };
 
     // Initial scan
-    scan();
+    void scan();
     // Periodic scan
     const interval = setInterval(scan, this.config.gitScanInterval);
     this.intervals.push(interval);

@@ -10,22 +10,6 @@
       "import": "./dist/index.js",
       "types": "./dist/index.d.ts"
     },
-    "./llm": {
-      "import": "./dist/llm/index.js",
-      "types": "./dist/llm/index.d.ts"
-    },
-    "./memory": {
-      "import": "./dist/memory/index.js",
-      "types": "./dist/memory/index.d.ts"
-    },
-    "./personality": {
-      "import": "./dist/personality/index.js",
-      "types": "./dist/personality/index.d.ts"
-    },
-    "./triadic": {
-      "import": "./dist/triadic/index.js",
-      "types": "./dist/triadic/index.d.ts"
-    },
     "./types": {
       "import": "./dist/types/index.js",
       "types": "./dist/types/index.d.ts"
@@ -62,6 +46,8 @@
     }
   },
   "devDependencies": {
+    "@deltecho/sys6-triality": "workspace:*",
+    "@jest/globals": "^29.7.0",
     "@types/jest": "^29.5.14",
     "@types/node": "^20.19.27",
     "jest": "^29.7.0",

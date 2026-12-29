@@ -47,6 +47,7 @@
     "@deltecho/cognitive": "workspace:*",
     "@deltecho/shared": "workspace:*",
     "@types/three": "^0.182.0",
+    "deep-tree-echo-core": "workspace:*",
     "lucide-react": "^0.562.0",
     "three": "^0.182.0",
     "three-spritetext": "^1.10.0"

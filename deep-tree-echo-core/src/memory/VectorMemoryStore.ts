@@ -76,10 +76,7 @@ export class VectorMemoryStore {
   private saveTimer: ReturnType<typeof setTimeout> | null = null;
   private loadPromise: Promise<void>;
 
-  constructor(
-    storage?: MemoryStorage,
-    config?: Partial<VectorMemoryStoreConfig>
-  ) {
+  constructor(storage?: MemoryStorage, config?: Partial<VectorMemoryStoreConfig>) {
     this.storage = storage || new InMemoryStorage();
     this.config = { ...DEFAULT_CONFIG, ...config } as Required<VectorMemoryStoreConfig>;
     this.embeddingService = new EmbeddingService(this.config.embedding);
@@ -175,8 +172,9 @@ export class VectorMemoryStore {
   /**
    * Retrieve recent memories as formatted strings
    */
-  public retrieveRecentMemories(count: number = 10): string[] {
+  public retrieveRecentMemories(count: number = 10, chatId?: number): string[] {
     return this.memories
+      .filter((mem) => chatId === undefined || mem.chatId === chatId)
       .sort((a, b) => b.timestamp - a.timestamp)
       .slice(0, count)
       .map((mem) => `[${new Date(mem.timestamp).toLocaleString()}] ${mem.sender}: ${mem.text}`);
@@ -195,7 +193,7 @@ export class VectorMemoryStore {
    * Get recent reflections
    */
   public getRecentReflections(count: number = 5): ReflectionMemory[] {
-    return this.reflections.sort((a, b) => b.timestamp - a.timestamp).slice(0, count);
+    return [...this.reflections].sort((a, b) => b.timestamp - a.timestamp).slice(0, count);
   }
 
   /**
@@ -217,9 +215,9 @@ export class VectorMemoryStore {
   }
 
   public async clearChatMemories(chatId: number): Promise<void> {
-    const removed = this.memories.filter(m => m.chatId === chatId);
-    removed.forEach(m => this.vectorIndex.delete(m.id));
-    this.memories = this.memories.filter(m => m.chatId !== chatId);
+    const removed = this.memories.filter((m) => m.chatId === chatId);
+    removed.forEach((m) => this.vectorIndex.delete(m.id));
+    this.memories = this.memories.filter((m) => m.chatId !== chatId);
     await this.saveMemories();
     log.info(`Cleared memories for chat ${chatId}`);
   }
@@ -232,15 +230,23 @@ export class VectorMemoryStore {
    * This is the core autonomy upgrade — real cosine similarity over
    * dense vector embeddings instead of TF-IDF keyword matching.
    */
-  public async searchMemories(query: string, limit: number = 5): Promise<Memory[]> {
-    const results = await this.searchMemoriesWithScores(query, limit);
-    return results.map(r => r.memory);
+  public async searchMemories(
+    query: string,
+    limit: number = 5,
+    chatId?: number
+  ): Promise<Memory[]> {
+    const results = await this.searchMemoriesWithScores(query, limit, chatId);
+    return results.map((r) => r.memory);
   }
 
   /**
    * Semantic search with similarity scores
    */
-  public async searchMemoriesWithScores(query: string, limit: number = 5): Promise<VectorSearchResult[]> {
+  public async searchMemoriesWithScores(
+    query: string,
+    limit: number = 5,
+    chatId?: number
+  ): Promise<VectorSearchResult[]> {
     if (this.memories.length === 0) return [];
 
     // Embed the query
@@ -250,6 +256,7 @@ export class VectorMemoryStore {
     const scored: VectorSearchResult[] = [];
 
     for (const memory of this.memories) {
+      if (chatId !== undefined && memory.chatId !== chatId) continue;
       const memoryEmbedding = this.vectorIndex.get(memory.id) || memory.embedding || [];
 
       if (memoryEmbedding.length === 0) continue;
@@ -263,39 +270,38 @@ export class VectorMemoryStore {
       const recencyBoost = Math.exp(-ageInDays / 30);
 
       // Combined score
-      const score = similarity * this.config.similarityWeight +
-                    recencyBoost * (1 - this.config.similarityWeight);
+      const score =
+        similarity * this.config.similarityWeight +
+        recencyBoost * (1 - this.config.similarityWeight);
 
       scored.push({ memory, similarity, score });
     }
 
-    return scored
-      .sort((a, b) => b.score - a.score)
-      .slice(0, limit);
+    return scored.sort((a, b) => b.score - a.score).slice(0, limit);
   }
 
   /**
    * Find memories similar to a given memory
    */
   public async findSimilarMemories(memoryId: string, threshold: number = 0.5): Promise<Memory[]> {
-    const target = this.memories.find(m => m.id === memoryId);
+    const target = this.memories.find((m) => m.id === memoryId);
     if (!target) return [];
 
     const targetEmbedding = this.vectorIndex.get(memoryId) || target.embedding || [];
     if (targetEmbedding.length === 0) return [];
 
     return this.memories
-      .filter(m => m.id !== memoryId)
-      .map(m => ({
+      .filter((m) => m.id !== memoryId)
+      .map((m) => ({
         memory: m,
         similarity: EmbeddingService.cosineSimilarity(
           targetEmbedding,
           this.vectorIndex.get(m.id) || m.embedding || []
         ),
       }))
-      .filter(r => r.similarity >= threshold)
+      .filter((r) => r.similarity >= threshold)
       .sort((a, b) => b.similarity - a.similarity)
-      .map(r => r.memory);
+      .map((r) => r.memory);
   }
 
   // ─── Statistics ───────────────────────────────────────────────
@@ -340,7 +346,9 @@ export class VectorMemoryStore {
               this.vectorIndex.set(mem.id, mem.embedding);
             }
           }
-          log.info(`Loaded ${this.memories.length} memories (${this.vectorIndex.size} with embeddings)`);
+          log.info(
+            `Loaded ${this.memories.length} memories (${this.vectorIndex.size} with embeddings)`
+          );
         } catch (error) {
           log.error('Failed to parse memories:', error);
           this.memories = [];
@@ -374,7 +382,9 @@ export class VectorMemoryStore {
       await this.storage.save('vectorMemoryStore_reflections', JSON.stringify(trimmedReflections));
 
       this.dirty = false;
-      log.info(`Saved ${trimmedMemories.length} memories, ${trimmedReflections.length} reflections`);
+      log.info(
+        `Saved ${trimmedMemories.length} memories, ${trimmedReflections.length} reflections`
+      );
     } catch (error) {
       log.error('Failed to save memories:', error);
     }

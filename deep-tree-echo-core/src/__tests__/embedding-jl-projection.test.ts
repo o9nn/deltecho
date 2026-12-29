@@ -16,7 +16,7 @@ describe('EmbeddingService - JL Random Projection', () => {
     it('should produce zero vector for empty text', async () => {
       const embedding = await service.embed('');
       expect(embedding).toHaveLength(384);
-      expect(embedding.every(v => v === 0)).toBe(true);
+      expect(embedding.every((v) => v === 0)).toBe(true);
     });
 
     it('should produce L2-normalized vectors', async () => {
@@ -126,7 +126,7 @@ describe('EmbeddingService - JL Random Projection', () => {
     it('should produce same results as individual embedding', async () => {
       const texts = ['alpha', 'beta', 'gamma'];
       const batch = await service.embedBatch(texts);
-      const individual = await Promise.all(texts.map(t => service.embed(t)));
+      const individual = await Promise.all(texts.map((t) => service.embed(t)));
 
       for (let i = 0; i < texts.length; i++) {
         expect(batch[i]).toEqual(individual[i]);

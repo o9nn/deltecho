@@ -8,12 +8,12 @@
 // Export base types and utilities
 export {
   LLMProvider,
-  ChatMessage,
-  MessageRole,
-  CompletionConfig,
-  CompletionResponse,
-  StreamChunk,
-  ProviderHealth,
+  type ChatMessage,
+  type MessageRole,
+  type CompletionConfig,
+  type CompletionResponse,
+  type StreamChunk,
+  type ProviderHealth,
   registerProvider,
   createProvider,
   getRegisteredProviders,
@@ -21,9 +21,18 @@ export {
 } from './LLMProvider.js';
 
 // Import providers to register them
-import './OpenAIProvider';
-import './AnthropicProvider';
+import './OpenAIProvider.js';
+import './AnthropicProvider.js';
 
 // Export provider classes for direct use
 export { OpenAIProvider } from './OpenAIProvider.js';
 export { AnthropicProvider } from './AnthropicProvider.js';
+export {
+  DEFAULT_ANTHROPIC_MODEL,
+  ModelRefusalError,
+  anthropicHeaders,
+  anthropicMaxTokens,
+  anthropicText,
+  type AnthropicMessage,
+} from './anthropic-wire.js';
+export { MODEL_RETRIES, MODEL_TIMEOUT_MS, modelFetch } from './model-fetch.js';

@@ -135,7 +135,12 @@ describe('OnlineReservoirLearner', () => {
     });
 
     it('should handle different feedback sources', () => {
-      const sources: FeedbackSignal['source'][] = ['user', 'self-evaluation', 'coherence', 'reservoir'];
+      const sources: FeedbackSignal['source'][] = [
+        'user',
+        'self-evaluation',
+        'coherence',
+        'reservoir',
+      ];
 
       for (const source of sources) {
         const update = learner.update(makeFeedback({ source }));

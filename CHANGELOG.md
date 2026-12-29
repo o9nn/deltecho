@@ -9,6 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+#### Working end to end
+
+- `tests/live-mail`: people talk to Deep Tree Echo over a real mail server, as a daemon and inside each desktop app (browser and Electron)
+- `.env.example` documents every setting of the daemon, which now reads `.env`. A single `Dockerfile` and `docker-compose.yml` in the root replace the four that differed
+- The reasoning kernel is implemented: AtomSpace, pattern matching with variables, PLN, MOSES, OpenPsi, attention allocation and multi-node coordination
+- Settings for the model of the desktop bot, and working `/search` and `/screenshot` commands
+- `DEEP_TREE_ECHO_TIER_MODE=DOVE9` answers chats through the triadic loop of Dove9
+- Requests to a model are repeated when it is busy or unreachable for a moment, and end after five minutes
+- `pnpm pack:desktop` makes installers of the desktop apps, which releases now contain
+
 #### Desktop Full-Feature Port (from deltecho-chat & delovecho)
 
 - **AICompanionHub in deltecho2** - Ported the complete AI Companion Hub subsystem from delta-echo-desk into the production desktop app: hub UI, companion creator/controller, ConnectorRegistry with six platform connectors (Claude, ChatGPT, Character.AI, Copilot, Deep Tree Echo, base), memory persistence layer, memory visualization, AINeighborhoodDashboard screen, AINavigation, and AICompanionSettings, wired into ScreenController, MainScreen, and Settings
@@ -25,8 +35,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **ScientificGenius UI in deltecho2** - Scientific dashboard and knowledge-graph visualization (browser-safe canvas force-graph), exposed as a Scientific Cortex screen with navbar access, backed by the AgentToolExecutor knowledge tools
 - **Inferno Kernel wired into deltecho2** - New InfernoKernelService (lazy singleton over InfernoKernel/AtomSpace/PLN/AttentionAllocation) with an Inferno Kernel status tab in the Deep Tree Echo settings screen; the kernel package is now a frontend workspace dependency
 
+### Changed
+
+- Claude: `claude-opus-5-6` replaces retired models everywhere. `ANTHROPIC_MODEL` chooses another
+- The planner's tools (shell, files, requests) are off unless `DEEP_TREE_ECHO_ENABLE_TOOLS=true`, and `bin/deltecho-bot.ts` only gives its shell to `ALLOWED_ADDRESSES`
+- Unasked thinking makes at most one model call in 15 minutes (`DEEP_TREE_ECHO_THINKING_INTERVAL_MS`)
+- The desktop apps may connect to `api.anthropic.com`, `api.openai.com` and this computer, and still to nothing else
+- `pnpm build` compiles the packages first and then the desktop apps, one at a time
+- CI fails when type checks, package tests or desktop builds fail; most of these were only warnings
+
+### Removed
+
+- `packages/inferno-kernel` in deltecho2 is now an alias of `@deltecho/reasoning`
+- The orchestrator's second, unused daemon
+- The compiled files of `delta-echo-desk`, which put an outdated app in place on every checkout
+- Releases for 32-bit Windows
+
 ### Security
 
+- What one person says to the bot no longer reaches others through shared histories, memories or cached replies
+- Dependencies: 284 known vulnerabilities down to 63, almost all in build tools. Electron 41 replaces 39
 - Escaped user-supplied search queries before RegExp construction in DeepTreeEchoChatManager (regex injection/ReDoS)
 - Rejected shell metacharacters in AgentToolExecutor's command allowlist (prefix-anchored patterns were bypassable via command chaining)
 - Replaced Math.random()-based identifier generation with crypto.randomUUID() across AICompanionHub, connectors, and proactive messaging
@@ -37,6 +65,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Language model calls returned canned text, or failed, in core, the daemon, the CLI, the bot and the desktop apps
+- The daemon did not start, receive messages, or remember across restarts
+- The desktop bot could not be turned on, reach a model, or save its settings in the browser edition
+- `delta-echo-desk` was packaged with an outdated frontend
+- The `dove9` package answered every message with the same canned sentence, never told the model what the person wrote, and put messages from its first moment through no stream at all
+- The daemon ran a placeholder for Dove9 that only counted steps. It runs the `dove9` package now
+- A message that failed in Dove9 kept its place for good, so that it stopped answering after enough of them
+- "Latest" memories were the oldest ones when several were stored within a millisecond
+- One client that did not hang up kept the daemon from stopping
+- `VectorMemoryStore` crashed in browsers
+- Webhooks: signatures were checked on a rewritten body, and several allowed origins did not work
+- Saved AI companions were restored in an endless loop
+- The examples and the LLM API reference described an API that did not exist
 - Deflaked ConversationTrainingGenerator: output dir is re-created at write time so concurrent test cleanup can't race createWriteStream into ENOENT
 - Repaired all 8 pre-existing failing test suites (5 in @deltecho/ui-components rewritten against current component APIs under the ESM jest preset; 3 in deltecho2 frontend incl. deterministic RAGMemoryStore ordering and named-export imports)
 - Resolved duplicate `@types/react` resolution across the workspace (packageExtensions for lucide-react/next-themes/sonner, React types pinned for both desktop apps, react/react-dom paths dedupe for dtecho-nakama-airi)

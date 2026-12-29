@@ -109,9 +109,11 @@ describe('Live2DDTEchoExpressionEngine', () => {
       const handler = jest.fn<any>();
       engine.on('expression_change', handler);
       engine.tick(0.1, DTECognitiveState.ENTROPY_THRESHOLD);
-      expect(handler).toHaveBeenCalledWith(expect.objectContaining({
-        to: DTEExpression.PHOTO_AWE,
-      }));
+      expect(handler).toHaveBeenCalledWith(
+        expect.objectContaining({
+          to: DTEExpression.PHOTO_AWE,
+        })
+      );
     });
 
     it('should emit transition_complete event', () => {
@@ -119,9 +121,11 @@ describe('Live2DDTEchoExpressionEngine', () => {
       engine.on('transition_complete', handler);
       engine.tick(0.1, DTECognitiveState.NOVEL_INSIGHTS);
       for (let i = 0; i < 20; i++) engine.tick(0.1);
-      expect(handler).toHaveBeenCalledWith(expect.objectContaining({
-        expression: DTEExpression.JOY_01_BROAD_SMILE,
-      }));
+      expect(handler).toHaveBeenCalledWith(
+        expect.objectContaining({
+          expression: DTEExpression.JOY_01_BROAD_SMILE,
+        })
+      );
     });
 
     it('should allow direct expression setting', () => {
@@ -194,8 +198,8 @@ describe('Live2DDTEchoExpressionEngine', () => {
       engine.setExpression(DTEExpression.JOY_01_BROAD_SMILE);
       for (let i = 0; i < 20; i++) engine.tick(0.1);
       const facs = engine.getFACS();
-      const au6 = facs.find(f => f.au === 6);
-      const au12 = facs.find(f => f.au === 12);
+      const au6 = facs.find((f) => f.au === 6);
+      const au12 = facs.find((f) => f.au === 12);
       expect(au6).toBeDefined();
       expect(au12).toBeDefined();
       expect(au6!.intensity).toBe(FACSIntensity.SEVERE);
@@ -205,7 +209,7 @@ describe('Live2DDTEchoExpressionEngine', () => {
       engine.setExpression(DTEExpression.PHOTO_AWE);
       for (let i = 0; i < 20; i++) engine.tick(0.1);
       const facs = engine.getFACS();
-      const au5 = facs.find(f => f.au === 5);
+      const au5 = facs.find((f) => f.au === 5);
       expect(au5).toBeDefined();
       expect(au5!.intensity).toBe(FACSIntensity.SEVERE);
     });
@@ -260,7 +264,7 @@ describe('Live2DDTEchoExpressionEngine', () => {
     });
 
     it('should find best expression for current hormone state', () => {
-      engine.injectHormoneEvent({ norepinephrine: 0.70, dopaminePhasic: 0.55 });
+      engine.injectHormoneEvent({ norepinephrine: 0.7, dopaminePhasic: 0.55 });
       const best = engine.findBestExpressionForHormones();
       // Should match PHOTO_Awe (NE=0.70, DA(p)=0.55)
       expect(best).toBe(DTEExpression.PHOTO_AWE);
@@ -331,8 +335,10 @@ describe('Live2DDTEchoExpressionEngine', () => {
       const lowResult = lowAmp.tick(0.05);
       const highResult = highAmp.tick(0.05);
 
-      const lowMag = Math.abs(lowResult.microExpressionOffset.x) + Math.abs(lowResult.microExpressionOffset.y);
-      const highMag = Math.abs(highResult.microExpressionOffset.x) + Math.abs(highResult.microExpressionOffset.y);
+      const lowMag =
+        Math.abs(lowResult.microExpressionOffset.x) + Math.abs(lowResult.microExpressionOffset.y);
+      const highMag =
+        Math.abs(highResult.microExpressionOffset.x) + Math.abs(highResult.microExpressionOffset.y);
 
       expect(highMag).toBeGreaterThan(lowMag);
     });

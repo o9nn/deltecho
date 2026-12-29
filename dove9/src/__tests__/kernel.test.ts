@@ -31,73 +31,47 @@ import {
 } from '../types/index.js';
 import { MailFlag } from '../types/mail.js';
 
-/**
- * Mock LLM Service for testing
- */
+/** The model, memory and persona that the processor works with */
 class MockLLMService implements LLMServiceInterface {
-  async complete(prompt: string): Promise<string> {
-    return `Response to: ${prompt.substring(0, 50)}...`;
+  completions: string[] = [];
+
+  async generateResponse(prompt: string): Promise<string> {
+    const response = `Response to: ${prompt.substring(0, 50)}...`;
+    this.completions.push(response);
+    return response;
   }
 
-  async completeWithContext(prompt: string, _context: string[]): Promise<string> {
-    return `Contextual response to: ${prompt.substring(0, 50)}...`;
+  async generateParallelResponse(prompt: string): Promise<{ integratedResponse: string }> {
+    return { integratedResponse: await this.generateResponse(prompt) };
   }
 }
 
-/**
- * Mock Memory Store for testing
- */
 class MockMemoryStore implements MemoryStoreInterface {
-  private memories: Map<string, string[]> = new Map();
+  memories: string[] = [];
 
-  async store(key: string, value: string): Promise<void> {
-    const existing = this.memories.get(key) || [];
-    existing.push(value);
-    this.memories.set(key, existing);
+  async storeMemory({ text }: { text: string }): Promise<void> {
+    this.memories.push(text);
   }
 
-  async retrieve(key: string): Promise<string[]> {
-    return this.memories.get(key) || [];
+  retrieveRecentMemories(count: number): string[] {
+    return this.memories.slice(-count);
   }
 
-  async search(query: string): Promise<string[]> {
-    const results: string[] = [];
-    for (const values of this.memories.values()) {
-      for (const value of values) {
-        if (value.includes(query)) {
-          results.push(value);
-        }
-      }
-    }
-    return results;
-  }
-
-  async clear(): Promise<void> {
-    this.memories.clear();
+  async retrieveRelevantMemories(query: string, count: number): Promise<string[]> {
+    return this.memories.filter((memory) => memory.includes(query)).slice(-count);
   }
 }
 
-/**
- * Mock Persona Core for testing
- */
 class MockPersonaCore implements PersonaCoreInterface {
-  private traits: Map<string, number> = new Map([
-    ['curiosity', 0.8],
-    ['helpfulness', 0.9],
-    ['creativity', 0.7],
-  ]);
-
-  getTrait(name: string): number {
-    return this.traits.get(name) || 0.5;
+  getPersonality(): string {
+    return 'Curious and helpful';
   }
 
-  setTrait(name: string, value: number): void {
-    this.traits.set(name, Math.max(0, Math.min(1, value)));
+  getDominantEmotion(): { emotion: string; intensity: number } {
+    return { emotion: 'interest', intensity: 0.6 };
   }
 
-  getPersonality(): Record<string, number> {
-    return Object.fromEntries(this.traits);
-  }
+  async updateEmotionalState(): Promise<void> {}
 }
 
 /**
@@ -605,7 +579,7 @@ describe('Mail Protocol Integration', () => {
 
     it('should create process from mail message', () => {
       kernel.enableMailProtocol();
-      
+
       const mail = {
         messageId: '<test123@example.com>',
         from: 'sender@example.com',
@@ -619,7 +593,7 @@ describe('Mail Protocol Integration', () => {
       };
 
       const process = kernel.createProcessFromMail(mail);
-      
+
       expect(process).toBeDefined();
       expect(process.messageId).toBe(mail.messageId);
       expect(process.from).toBe(mail.from);
@@ -630,7 +604,7 @@ describe('Mail Protocol Integration', () => {
 
     it('should calculate priority for mail messages', () => {
       kernel.enableMailProtocol();
-      
+
       // Normal mail
       const normalMail = {
         messageId: '<normal@example.com>',
@@ -659,7 +633,7 @@ describe('Mail Protocol Integration', () => {
 
       const normalProcess = kernel.createProcessFromMail(normalMail);
       const urgentProcess = kernel.createProcessFromMail(urgentMail);
-      
+
       expect(urgentProcess.priority).toBeGreaterThan(normalProcess.priority);
     });
   });
@@ -673,7 +647,7 @@ describe('Mail Protocol Integration', () => {
 
     it('should return process for known message ID', () => {
       kernel.enableMailProtocol();
-      
+
       const mail = {
         messageId: '<known@example.com>',
         from: 'sender@example.com',
@@ -688,7 +662,7 @@ describe('Mail Protocol Integration', () => {
 
       const created = kernel.createProcessFromMail(mail);
       const retrieved = kernel.getProcessByMessageId(mail.messageId);
-      
+
       expect(retrieved).toBeDefined();
       expect(retrieved?.id).toBe(created.id);
     });
@@ -702,7 +676,7 @@ describe('Mail Protocol Integration', () => {
 
     it('should return pending processes for inbox mailbox', () => {
       kernel.enableMailProtocol();
-      
+
       const mail = {
         messageId: '<inbox@example.com>',
         from: 'sender@example.com',
@@ -716,7 +690,7 @@ describe('Mail Protocol Integration', () => {
       };
 
       kernel.createProcessFromMail(mail);
-      
+
       const result = kernel.getProcessesByMailbox('INBOX');
       expect(result.length).toBe(1);
       expect(result[0].state).toBe(ProcessState.PENDING);
@@ -732,7 +706,7 @@ describe('Mail Protocol Integration', () => {
 
     it('should move process and update state', () => {
       kernel.enableMailProtocol();
-      
+
       const mail = {
         messageId: '<move@example.com>',
         from: 'sender@example.com',
@@ -747,10 +721,10 @@ describe('Mail Protocol Integration', () => {
 
       const process = kernel.createProcessFromMail(mail);
       expect(process.state).toBe(ProcessState.PENDING);
-      
+
       const result = kernel.moveProcessToMailbox(process.id, 'Sent');
       expect(result).toBe(true);
-      
+
       const updated = kernel.getProcess(process.id);
       expect(updated?.state).toBe(ProcessState.COMPLETED);
     });
@@ -765,7 +739,7 @@ describe('Mail Protocol Integration', () => {
 
     it('should return inbox for pending processes', () => {
       kernel.enableMailProtocol();
-      
+
       const mail = {
         messageId: '<mailbox@example.com>',
         from: 'sender@example.com',
@@ -780,7 +754,7 @@ describe('Mail Protocol Integration', () => {
 
       const process = kernel.createProcessFromMail(mail);
       const mailbox = kernel.getMailboxForProcess(process.id);
-      
+
       expect(mailbox).toBe('INBOX');
     });
   });
@@ -891,7 +865,7 @@ describe('Mail Protocol - Extended Coverage', () => {
       // Move to Processing state
       kernel.moveProcessToMailbox(process.id, 'INBOX.Processing');
       const result = kernel.getProcessesByMailbox('INBOX.Processing');
-      expect(result.some(p => p.id === process.id)).toBe(true);
+      expect(result.some((p) => p.id === process.id)).toBe(true);
       expect(result[0].state).toBe(ProcessState.PROCESSING);
     });
 
@@ -900,7 +874,7 @@ describe('Mail Protocol - Extended Coverage', () => {
       const process = kernel.createProcessFromMail(mail);
       kernel.moveProcessToMailbox(process.id, 'Sent');
       const result = kernel.getProcessesByMailbox('Sent');
-      expect(result.some(p => p.id === process.id)).toBe(true);
+      expect(result.some((p) => p.id === process.id)).toBe(true);
       expect(result[0].state).toBe(ProcessState.COMPLETED);
     });
 
@@ -909,7 +883,7 @@ describe('Mail Protocol - Extended Coverage', () => {
       const process = kernel.createProcessFromMail(mail);
       kernel.moveProcessToMailbox(process.id, 'Drafts');
       const result = kernel.getProcessesByMailbox('Drafts');
-      expect(result.some(p => p.id === process.id)).toBe(true);
+      expect(result.some((p) => p.id === process.id)).toBe(true);
       expect(result[0].state).toBe(ProcessState.SUSPENDED);
     });
 
@@ -918,7 +892,7 @@ describe('Mail Protocol - Extended Coverage', () => {
       const process = kernel.createProcessFromMail(mail);
       kernel.moveProcessToMailbox(process.id, 'Trash');
       const result = kernel.getProcessesByMailbox('Trash');
-      expect(result.some(p => p.id === process.id)).toBe(true);
+      expect(result.some((p) => p.id === process.id)).toBe(true);
       expect(result[0].state).toBe(ProcessState.TERMINATED);
     });
 
@@ -988,7 +962,7 @@ describe('Mail Protocol - Extended Coverage', () => {
         const result = kernel.moveProcessToMailbox(process.id, 'Trash');
         expect(result).toBe(true);
         // Should no longer be in active processes
-        const activeIds = kernel.getActiveProcesses().map(p => p.id);
+        const activeIds = kernel.getActiveProcesses().map((p) => p.id);
         expect(activeIds).not.toContain(process.id);
       }
     });

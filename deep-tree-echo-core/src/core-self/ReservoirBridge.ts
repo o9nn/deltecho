@@ -97,14 +97,14 @@ class SeededRNG {
 
   next(): number {
     const s = this.s;
-    const result = Math.imul(s[1] * 5, 1) << 7 | Math.imul(s[1] * 5, 1) >>> 25;
+    const result = (Math.imul(s[1] * 5, 1) << 7) | (Math.imul(s[1] * 5, 1) >>> 25);
     const t = s[1] << 9;
     s[2] ^= s[0];
     s[3] ^= s[1];
     s[1] ^= s[2];
     s[0] ^= s[3];
     s[2] ^= t;
-    s[3] = s[3] << 11 | s[3] >>> 21;
+    s[3] = (s[3] << 11) | (s[3] >>> 21);
     return (result >>> 0) / 4294967296;
   }
 
@@ -123,8 +123,8 @@ export class EchoReservoir {
   private rng: SeededRNG;
 
   // Weight matrices
-  private Win: Float64Array | null = null;  // Input weights [units x inputDim]
-  private W: Float64Array | null = null;    // Recurrent weights [units x units]
+  private Win: Float64Array | null = null; // Input weights [units x inputDim]
+  private W: Float64Array | null = null; // Recurrent weights [units x units]
 
   // State
   private stateFast: Float64Array;
@@ -156,7 +156,8 @@ export class EchoReservoir {
     // Generate sparse input weights
     this.Win = new Float64Array(N * inputDim);
     for (let i = 0; i < N * inputDim; i++) {
-      if (this.rng.next() < 0.3) { // 30% connectivity for input
+      if (this.rng.next() < 0.3) {
+        // 30% connectivity for input
         this.Win[i] = this.rng.gaussian() * this.config.inputScaling;
       }
     }
@@ -516,7 +517,9 @@ export class AARRelation extends EventEmitter {
    */
   private computeCoherence(agent: Float64Array, arena: Float64Array): number {
     const dim = Math.min(agent.length, arena.length);
-    let dot = 0, magA = 0, magB = 0;
+    let dot = 0,
+      magA = 0,
+      magB = 0;
 
     for (let i = 0; i < dim; i++) {
       dot += agent[i] * arena[i];

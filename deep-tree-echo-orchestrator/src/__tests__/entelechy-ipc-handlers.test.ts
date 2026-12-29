@@ -39,7 +39,7 @@ describe('registerEntelechyHandlers', () => {
   };
 
   const makeIntegration = (
-    overrides: Partial<EntelechyHandlerDependency> = {},
+    overrides: Partial<EntelechyHandlerDependency> = {}
   ): EntelechyHandlerDependency => ({
     isRunning: () => true,
     takeSnapshot: () => snapshot,
@@ -73,7 +73,7 @@ describe('registerEntelechyHandlers', () => {
     const takeSnapshot = jest.fn(() => snapshot);
     registerEntelechyHandlers(
       fake.server,
-      makeIntegration({ getLastSnapshot: () => null, takeSnapshot }),
+      makeIntegration({ getLastSnapshot: () => null, takeSnapshot })
     );
 
     const result = await fake.handlers.get('entelechy_get_state')!();
@@ -89,7 +89,7 @@ describe('registerEntelechyHandlers', () => {
         isRunning: () => false,
         getLastSnapshot: () => null,
         takeSnapshot: () => ({ entelechy: null, timestamp: 0, tickCount: 0 }),
-      }),
+      })
     );
 
     const result = await fake.handlers.get('entelechy_get_state')!();

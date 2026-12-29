@@ -18,35 +18,35 @@
  * - Steps 8,10,11,12: Virtual salience simulation (future anticipation)
  */
 
-import { EventEmitter } from "events";
-import { getLogger } from "../utils/logger.js";
+import { EventEmitter } from 'events';
+import { getLogger } from '../utils/logger.js';
 
-const log = getLogger("deep-tree-echo-core/consciousness/EchoBeatsEngine");
+const log = getLogger('deep-tree-echo-core/consciousness/EchoBeatsEngine');
 
 /**
  * Stream phase in the triadic cycle
  */
 export enum StreamPhase {
-  Sense = "sense", // Perception
-  Process = "process", // Cognition
-  Act = "act", // Action
+  Sense = 'sense', // Perception
+  Process = 'process', // Cognition
+  Act = 'act', // Action
 }
 
 /**
  * Step mode in the 12-step cycle
  */
 export enum StepMode {
-  Expressive = "expressive", // 7 steps
-  Reflective = "reflective", // 5 steps
+  Expressive = 'expressive', // 7 steps
+  Reflective = 'reflective', // 5 steps
 }
 
 /**
  * Step type classification
  */
 export enum StepType {
-  PivotalRelevance = "pivotal_relevance", // Steps 1, 5, 9
-  AffordanceInteraction = "affordance_interaction", // Steps 2, 3, 4, 6, 7
-  SalienceSimulation = "salience_simulation", // Steps 8, 10, 11, 12
+  PivotalRelevance = 'pivotal_relevance', // Steps 1, 5, 9
+  AffordanceInteraction = 'affordance_interaction', // Steps 2, 3, 4, 6, 7
+  SalienceSimulation = 'salience_simulation', // Steps 8, 10, 11, 12
 }
 
 /**
@@ -84,7 +84,7 @@ export interface EchoBeatsState {
 export interface NestedShell {
   level: number;
   terms: number;
-  context: "project" | "organization" | "global" | "universal";
+  context: 'project' | 'organization' | 'global' | 'universal';
   content: unknown[];
 }
 
@@ -131,7 +131,7 @@ export class EchoBeatsEngine extends EventEmitter {
     this.config = { ...DEFAULT_CONFIG, ...config };
     this.streams = this.initializeStreams();
     this.nestedShells = this.initializeNestedShells();
-    log.info("EchoBeats Engine initialized with 3 concurrent streams");
+    log.info('EchoBeats Engine initialized with 3 concurrent streams');
   }
 
   /**
@@ -140,7 +140,7 @@ export class EchoBeatsEngine extends EventEmitter {
   private initializeStreams(): StreamState[] {
     return [
       {
-        id: "primary",
+        id: 'primary',
         phaseOffset: 0, // Sense at step 0
         currentPhase: StreamPhase.Sense,
         currentStep: 0,
@@ -150,7 +150,7 @@ export class EchoBeatsEngine extends EventEmitter {
         lastUpdate: Date.now(),
       },
       {
-        id: "secondary",
+        id: 'secondary',
         phaseOffset: 120, // Process at step 0 (120° ahead)
         currentPhase: StreamPhase.Process,
         currentStep: 4, // 4 steps = 120°
@@ -160,7 +160,7 @@ export class EchoBeatsEngine extends EventEmitter {
         lastUpdate: Date.now(),
       },
       {
-        id: "tertiary",
+        id: 'tertiary',
         phaseOffset: 240, // Act at step 0 (240° ahead)
         currentPhase: StreamPhase.Act,
         currentStep: 8, // 8 steps = 240°
@@ -177,10 +177,10 @@ export class EchoBeatsEngine extends EventEmitter {
    */
   private initializeNestedShells(): NestedShell[] {
     return [
-      { level: 1, terms: 1, context: "project", content: [] },
-      { level: 2, terms: 2, context: "organization", content: [] },
-      { level: 3, terms: 4, context: "global", content: [] },
-      { level: 4, terms: 9, context: "universal", content: [] },
+      { level: 1, terms: 1, context: 'project', content: [] },
+      { level: 2, terms: 2, context: 'organization', content: [] },
+      { level: 3, terms: 4, context: 'global', content: [] },
+      { level: 4, terms: 9, context: 'universal', content: [] },
     ];
   }
 
@@ -195,8 +195,8 @@ export class EchoBeatsEngine extends EventEmitter {
       this.tick();
     }, this.config.tickIntervalMs);
 
-    log.info("EchoBeats Engine started");
-    this.emit("started");
+    log.info('EchoBeats Engine started');
+    this.emit('started');
   }
 
   /**
@@ -211,8 +211,8 @@ export class EchoBeatsEngine extends EventEmitter {
       this.tickInterval = null;
     }
 
-    log.info("EchoBeats Engine stopped");
-    this.emit("stopped");
+    log.info('EchoBeats Engine stopped');
+    this.emit('stopped');
   }
 
   /**
@@ -243,8 +243,7 @@ export class EchoBeatsEngine extends EventEmitter {
 
     // Apply feedback correction
     if (this.config.enableFeedback) {
-      this.feedbackCorrection =
-        this.calculateFeedbackCorrection(globalSalience);
+      this.feedbackCorrection = this.calculateFeedbackCorrection(globalSalience);
       this.applyFeedbackCorrection();
     }
 
@@ -263,7 +262,7 @@ export class EchoBeatsEngine extends EventEmitter {
       triadGroup,
     };
 
-    this.emit("tick", state);
+    this.emit('tick', state);
 
     // Advance global step
     this.globalStep = (this.globalStep + 1) % 12;
@@ -289,10 +288,7 @@ export class EchoBeatsEngine extends EventEmitter {
     stream.currentStep = Math.floor(streamDegrees / 30) % 12;
 
     // Apply salience decay
-    stream.salience = Math.max(
-      0,
-      stream.salience - this.config.salienceDecayRate,
-    );
+    stream.salience = Math.max(0, stream.salience - this.config.salienceDecayRate);
 
     // Update coherence based on phase alignment with other streams
     stream.coherence = this.calculateStreamCoherence(stream);
@@ -427,10 +423,7 @@ export class EchoBeatsEngine extends EventEmitter {
    */
   private applyFeedbackCorrection(): void {
     for (const stream of this.streams) {
-      stream.salience = Math.max(
-        0,
-        Math.min(1, stream.salience + this.feedbackCorrection),
-      );
+      stream.salience = Math.max(0, Math.min(1, stream.salience + this.feedbackCorrection));
     }
   }
 
@@ -441,7 +434,7 @@ export class EchoBeatsEngine extends EventEmitter {
     const stream = this.streams.find((s) => s.id === streamId);
     if (stream) {
       stream.salience = Math.min(1, stream.salience + amount);
-      this.emit("salience_injected", {
+      this.emit('salience_injected', {
         streamId,
         amount,
         newSalience: stream.salience,
@@ -456,7 +449,7 @@ export class EchoBeatsEngine extends EventEmitter {
     for (const stream of this.streams) {
       stream.salience = Math.min(1, stream.salience + amount);
     }
-    this.emit("global_salience_injected", { amount });
+    this.emit('global_salience_injected', { amount });
   }
 
   /**
@@ -502,20 +495,17 @@ export class EchoBeatsEngine extends EventEmitter {
    */
   public describeState(): string {
     const state = this.getState();
-    const modeDesc =
-      state.stepMode === StepMode.Expressive ? "expressing" : "reflecting";
+    const modeDesc = state.stepMode === StepMode.Expressive ? 'expressing' : 'reflecting';
     const typeDesc =
       state.stepType === StepType.PivotalRelevance
-        ? "pivotal relevance realization"
+        ? 'pivotal relevance realization'
         : state.stepType === StepType.AffordanceInteraction
-          ? "affordance interaction"
-          : "salience simulation";
+          ? 'affordance interaction'
+          : 'salience simulation';
 
     return `EchoBeats at step ${state.globalStep + 1}/12 (${
       state.globalDegrees
-    }°), ${modeDesc} through ${typeDesc}, coherence: ${(
-      state.globalCoherence * 100
-    ).toFixed(0)}%`;
+    }°), ${modeDesc} through ${typeDesc}, coherence: ${(state.globalCoherence * 100).toFixed(0)}%`;
   }
 }
 

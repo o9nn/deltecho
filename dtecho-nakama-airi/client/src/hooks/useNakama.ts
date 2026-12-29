@@ -4,7 +4,12 @@
  */
 
 import { useState, useEffect, useRef, useCallback } from "react";
-import { NakamaService, PresenceInfo, DTEOpCode, NakamaConfig } from "@/lib/nakama-client";
+import {
+  NakamaService,
+  PresenceInfo,
+  DTEOpCode,
+  NakamaConfig,
+} from "@/lib/nakama-client";
 
 interface UseNakamaOptions {
   config?: Partial<NakamaConfig>;
@@ -13,7 +18,11 @@ interface UseNakamaOptions {
 }
 
 export function useNakama(options: UseNakamaOptions = {}) {
-  const { config, autoConnect = false, matchName = "dtecho-cognitive" } = options;
+  const {
+    config,
+    autoConnect = false,
+    matchName = "dtecho-cognitive",
+  } = options;
   const serviceRef = useRef<NakamaService | null>(null);
   const [connected, setConnected] = useState(false);
   const [matchId, setMatchId] = useState<string | null>(null);
@@ -41,7 +50,7 @@ export function useNakama(options: UseNakamaOptions = {}) {
       onPresenceLeave: () => {
         setPresences([...service.currentPresences]);
       },
-      onError: (err) => {
+      onError: err => {
         setError(err);
         setConnecting(false);
       },
@@ -53,22 +62,25 @@ export function useNakama(options: UseNakamaOptions = {}) {
     };
   }, []);
 
-  const connect = useCallback(async (username?: string) => {
-    const service = serviceRef.current;
-    if (!service || connecting) return false;
+  const connect = useCallback(
+    async (username?: string) => {
+      const service = serviceRef.current;
+      if (!service || connecting) return false;
 
-    setConnecting(true);
-    setError(null);
+      setConnecting(true);
+      setError(null);
 
-    const success = await service.connect(username);
-    if (success) {
-      const mid = await service.joinOrCreateMatch(matchName);
-      setMatchId(mid);
-      setPresences([...service.currentPresences]);
-    }
-    setConnecting(false);
-    return success;
-  }, [matchName, connecting]);
+      const success = await service.connect(username);
+      if (success) {
+        const mid = await service.joinOrCreateMatch(matchName);
+        setMatchId(mid);
+        setPresences([...service.currentPresences]);
+      }
+      setConnecting(false);
+      return success;
+    },
+    [matchName, connecting]
+  );
 
   const disconnect = useCallback(async () => {
     await serviceRef.current?.disconnect();

@@ -30,7 +30,12 @@ import {
   SYS6_CYCLE_LENGTH,
   DOVE9_CYCLE_LENGTH,
 } from './sys6-mail-scheduler.js';
-import { OrchestratorBridge, OrchestratorBridgeConfig, DovecotEmail, EmailResponse } from './orchestrator-bridge.js';
+import {
+  OrchestratorBridge,
+  OrchestratorBridgeConfig,
+  DovecotEmail,
+  EmailResponse,
+} from './orchestrator-bridge.js';
 
 /**
  * Sys6 integration statistics
@@ -225,8 +230,7 @@ export class Sys6OrchestratorBridge extends EventEmitter {
    */
   private updateAverageProcessingTime(duration: number): void {
     if (this.stats.totalCompleted === 0) return;
-    const total =
-      this.stats.averageProcessingSteps * (this.stats.totalCompleted - 1) + duration;
+    const total = this.stats.averageProcessingSteps * (this.stats.totalCompleted - 1) + duration;
     this.stats.averageProcessingSteps = total / this.stats.totalCompleted;
   }
 

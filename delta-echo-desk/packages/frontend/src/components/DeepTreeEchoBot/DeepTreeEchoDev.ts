@@ -1,6 +1,6 @@
 import { getLogger } from '../../../../shared/logger'
 import { RAGMemoryStore, Memory } from './RAGMemoryStore'
-import { LLMService, LLMServiceOptions, CognitiveFunctionType } from './LLMService'
+import { LLMService, CognitiveFunctionType, type LLMServiceConfig } from './LLMService'
 import {
   VisionCapabilities,
   VisionCapabilitiesOptions,
@@ -109,7 +109,7 @@ export class DeepTreeEchoBot {
 
       // Store the user message in memory if memory is enabled
       if (this.options.memoryEnabled) {
-        await this.memoryStore.addMemory({
+        await this.memoryStore.storeMemory({
           text: text || '(No text content)',
           sender: 'user',
           chatId,
@@ -131,14 +131,17 @@ export class DeepTreeEchoBot {
       // Generate response based on the message and conversation history
       const userMessage = text || '(No text content)'
 
-      const llmResponse = await this.llmService.generateResponseFromMemories(
+      const llmResponse = await this.llmService.generateResponse(
         userMessage,
         memories
+          .slice(1) // the newest is the message itself
+          .reverse()
+          .map(({ sender, text }) => `${sender}: ${text}`)
       )
 
       // Store the bot's response in memory if memory is enabled
       if (this.options.memoryEnabled) {
-        await this.memoryStore.addMemory({
+        await this.memoryStore.storeMemory({
           text: llmResponse,
           sender: 'bot',
           chatId,
@@ -184,14 +187,14 @@ export class DeepTreeEchoBot {
 
       // Store the command and response in memory if memory is enabled
       if (this.options.memoryEnabled) {
-        await this.memoryStore.addMemory({
+        await this.memoryStore.storeMemory({
           text: `Command: ${text}`,
           sender: 'user',
           chatId,
           messageId: 0,
         })
 
-        await this.memoryStore.addMemory({
+        await this.memoryStore.storeMemory({
           text: result.response,
           sender: 'bot',
           chatId,
@@ -488,7 +491,7 @@ export class DeepTreeEchoBot {
           }
 
         case 'clear':
-          await this.memoryStore.deleteChatMemories(messageData.chatId)
+          await this.memoryStore.clearChatMemories(messageData.chatId)
           return {
             success: true,
             response: 'Cleared all memories for this chat.',
@@ -600,7 +603,7 @@ Respond in a helpful and friendly manner.`
     }
 
     // Update component options
-    this.llmService.updateOptions({
+    this.llmService.setConfig({
       apiKey: options.apiKey,
       apiEndpoint: options.apiEndpoint,
     })

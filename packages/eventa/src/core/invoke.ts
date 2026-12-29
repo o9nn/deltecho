@@ -4,13 +4,13 @@
  * Provides define* functions for type-safe RPC calls
  */
 
-import type { EventContext } from "./context.js";
+import type { EventContext } from './context.js';
 import type {
   InvokeEventDefinition,
   InvokeHandler,
   StreamHandler,
   Subscription,
-} from "../types.js";
+} from '../types.js';
 
 /**
  * Define an invoke function that can be reused
@@ -26,7 +26,7 @@ import type {
  */
 export function defineInvoke<TResponse, TRequest>(
   context: EventContext,
-  event: InvokeEventDefinition<TResponse, TRequest>,
+  event: InvokeEventDefinition<TResponse, TRequest>
 ): (request: TRequest) => Promise<TResponse> {
   return (request: TRequest) => context.invoke(event, request);
 }
@@ -46,7 +46,7 @@ export function defineInvoke<TResponse, TRequest>(
 export function defineInvokeHandler<TResponse, TRequest>(
   context: EventContext,
   event: InvokeEventDefinition<TResponse, TRequest>,
-  handler: InvokeHandler<TResponse, TRequest>,
+  handler: InvokeHandler<TResponse, TRequest>
 ): Subscription {
   return context.registerHandler(event, handler);
 }
@@ -69,7 +69,7 @@ export function defineInvokeHandler<TResponse, TRequest>(
 export function defineStreamInvokeHandler<TResponse, TRequest>(
   context: EventContext,
   event: InvokeEventDefinition<TResponse, TRequest>,
-  handler: StreamHandler<TResponse, TRequest>,
+  handler: StreamHandler<TResponse, TRequest>
 ): Subscription {
   return context.registerStreamHandler(event, handler);
 }
@@ -88,11 +88,9 @@ export function defineStreamInvokeHandler<TResponse, TRequest>(
  */
 export async function batchInvoke(
   context: EventContext,
-  calls: Array<[InvokeEventDefinition<unknown, unknown>, unknown]>,
+  calls: Array<[InvokeEventDefinition<unknown, unknown>, unknown]>
 ): Promise<unknown[]> {
-  return Promise.all(
-    calls.map(([event, request]) => context.invoke(event, request)),
-  );
+  return Promise.all(calls.map(([event, request]) => context.invoke(event, request)));
 }
 
 /**
@@ -114,7 +112,7 @@ export function createInvokeClient<
   T extends Record<string, InvokeEventDefinition<unknown, unknown>>,
 >(
   context: EventContext,
-  events: T,
+  events: T
 ): {
   [K in keyof T]: T[K] extends InvokeEventDefinition<infer R, infer Q>
     ? (request: Q) => Promise<R>

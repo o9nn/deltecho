@@ -45,16 +45,26 @@ export interface HypergraphNode {
   id: string;
   type: 'entity' | 'concept' | 'fact' | 'action' | 'emotion' | 'episode' | 'game' | 'pattern';
   label: string;
-  sti: number;  // Short-Term Importance (ECAN)
-  lti: number;  // Long-Term Importance (ECAN)
+  sti: number; // Short-Term Importance (ECAN)
+  lti: number; // Long-Term Importance (ECAN)
   data: Record<string, unknown>;
 }
 
 /** Hypergraph edge (L2) */
 export interface HypergraphEdge {
   id: string;
-  type: 'is-a' | 'has-property' | 'causes' | 'implies' | 'contradicts' |
-        'co-occurs' | 'part-of' | 'similar-to' | 'precedes' | 'triggers' | 'associated';
+  type:
+    | 'is-a'
+    | 'has-property'
+    | 'causes'
+    | 'implies'
+    | 'contradicts'
+    | 'co-occurs'
+    | 'part-of'
+    | 'similar-to'
+    | 'precedes'
+    | 'triggers'
+    | 'associated';
   sourceIds: string[];
   targetIds: string[];
   weight: number;
@@ -117,7 +127,7 @@ export interface AutognosisSelfModel {
     biases: string[];
     calibration: number;
   };
-  intelligenceProfile: number[];  // 8D
+  intelligenceProfile: number[]; // 8D
 }
 
 /** Complete backup manifest */
@@ -125,11 +135,14 @@ export interface BackupManifest {
   version: string;
   timestamp: number;
   personaId: string;
-  layers: Record<BackupLayer, {
-    present: boolean;
-    size: number;
-    checksum: string;
-  }>;
+  layers: Record<
+    BackupLayer,
+    {
+      present: boolean;
+      size: number;
+      checksum: string;
+    }
+  >;
   treeGrounding: TreePolytopeGrounding;
   metadata: {
     stage: string;
@@ -175,7 +188,7 @@ export class PersonaBackup {
     hypergraph?: { nodes: HypergraphNode[]; edges: HypergraphEdge[] },
     somaticMarkers?: SomaticMarker[],
     tomModels?: ToMModel[],
-    autognosis?: AutognosisSelfModel,
+    autognosis?: AutognosisSelfModel
   ): BackupImage {
     const timestamp = Date.now();
 
@@ -215,9 +228,7 @@ export class PersonaBackup {
     // L7: System Prompt + Examples (always generated)
     this.image.L7 = {
       systemPrompt: this.generateSystemPromptFromState(personaState),
-      examples: personaState.conversationExamples.map(e =>
-        JSON.stringify(e)
-      ),
+      examples: personaState.conversationExamples.map((e) => JSON.stringify(e)),
     };
 
     // Update manifest
@@ -318,7 +329,9 @@ export class PersonaBackup {
 
     // Check minimum viable persona (L0 + L7)
     if (!backup.L0 && !backup.L7) {
-      errors.push('Neither L0 (MLP) nor L7 (system prompt) present — cannot restore minimum viable persona');
+      errors.push(
+        'Neither L0 (MLP) nor L7 (system prompt) present — cannot restore minimum viable persona'
+      );
     }
 
     if (!backup.L0) {
@@ -348,7 +361,10 @@ export class PersonaBackup {
   /**
    * Compute diff between two backups
    */
-  diffBackups(a: BackupImage, b: BackupImage): Record<BackupLayer, 'added' | 'removed' | 'changed' | 'unchanged'> {
+  diffBackups(
+    a: BackupImage,
+    b: BackupImage
+  ): Record<BackupLayer, 'added' | 'removed' | 'changed' | 'unchanged'> {
     const result: Record<string, string> = {};
     const layers: BackupLayer[] = ['L0', 'L1', 'L2', 'L3', 'L4', 'L5', 'L6', 'L7'];
 
@@ -515,7 +531,7 @@ export class PersonaBackup {
     let hash = 0;
     for (let i = 0; i < data.length; i++) {
       const chr = data.charCodeAt(i);
-      hash = ((hash << 5) - hash) + chr;
+      hash = (hash << 5) - hash + chr;
       hash |= 0;
     }
     return (hash >>> 0).toString(16).padStart(8, '0');

@@ -12,6 +12,7 @@ import {
   getProfile,
   deleteProfile,
   clickThroughTestIds,
+  fillInMailServer,
 } from '../playwright-helper'
 
 /**
@@ -179,6 +180,7 @@ test('onboarding with manual credentials', async ({
   await page.getByTestId('manual-email-login').click()
   await page.locator('#addr').fill(address)
   await page.locator('#password').fill(password)
+  await fillInMailServer(page)
   await page.getByTestId('login-with-credentials').click()
   await expect(page.getByTestId('login-with-credentials')).not.toBeVisible()
 
@@ -212,15 +214,24 @@ test('onboarding with manual credentials', async ({
   })
 })
 
-test.fixme('instant onboarding fails with withdrawn invite link', async () => {})
+test.fixme(
+  'instant onboarding fails with withdrawn invite link',
+  async () => {}
+)
 
 test.fixme('instant onboarding works with revived invite link', async () => {})
 
 // maybe move this to group tests?
 test.fixme('instant onboarding with group invite link', async () => {})
 
-test.fixme('instant onboarding fails with withdrawn group invite link', async () => {})
+test.fixme(
+  'instant onboarding fails with withdrawn group invite link',
+  async () => {}
+)
 
 test.fixme('instant onboarding works with DCLOGIN qr code', async () => {})
 
-test.fixme('instant onboarding with DCACCOUNT link from loaded image', async () => {})
+test.fixme(
+  'instant onboarding with DCACCOUNT link from loaded image',
+  async () => {}
+)

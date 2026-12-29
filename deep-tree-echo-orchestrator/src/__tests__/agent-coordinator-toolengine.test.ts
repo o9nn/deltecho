@@ -7,11 +7,7 @@ import { describe, it, expect, beforeEach, afterEach } from '@jest/globals';
  * ToolExecutionEngine when available, and falls back to structural
  * delegation when no engine is set.
  */
-import {
-  AgentCoordinator,
-  type Agent,
-  type Task,
-} from '../agents/index.js';
+import { AgentCoordinator, type Agent, type Task } from '../agents/index.js';
 import { ToolExecutionEngine } from '../tools/ToolExecutionEngine.js';
 
 describe('AgentCoordinator ToolEngine Integration', () => {
@@ -49,15 +45,10 @@ describe('AgentCoordinator ToolEngine Integration', () => {
     });
 
     it('should process tasks through queue', async () => {
-      const task = coordinator.createTask(
-        'analysis',
-        'Analyze data',
-        { data: [1, 2, 3] },
-        'high'
-      );
+      const task = coordinator.createTask('analysis', 'Analyze data', { data: [1, 2, 3] }, 'high');
 
       // Wait for queue processing
-      await new Promise(resolve => setTimeout(resolve, 300));
+      await new Promise((resolve) => setTimeout(resolve, 300));
 
       const updated = coordinator.getTask(task.id);
       expect(updated).toBeDefined();
@@ -84,7 +75,7 @@ describe('AgentCoordinator ToolEngine Integration', () => {
       );
 
       // Wait for queue processing
-      await new Promise(resolve => setTimeout(resolve, 300));
+      await new Promise((resolve) => setTimeout(resolve, 300));
 
       const updated = coordinator.getTask(task.id);
       expect(updated).toBeDefined();
@@ -96,7 +87,7 @@ describe('AgentCoordinator ToolEngine Integration', () => {
       const agents = coordinator.getAllAgents();
       expect(agents.length).toBeGreaterThan(0);
 
-      const agentNames = agents.map(a => a.name);
+      const agentNames = agents.map((a) => a.name);
       expect(agentNames).toContain('Nested Agency Coordinator');
     });
 
@@ -108,9 +99,7 @@ describe('AgentCoordinator ToolEngine Integration', () => {
         name: 'custom-test',
         description: 'A custom test agent',
         specialization: 'testing',
-        capabilities: [
-          { name: 'testing', description: 'Can test', priority: 5 },
-        ],
+        capabilities: [{ name: 'testing', description: 'Can test', priority: 5 }],
         tools: ['shell'],
         isActive: true,
         childIds: [],
@@ -130,17 +119,12 @@ describe('AgentCoordinator ToolEngine Integration', () => {
 
   describe('task lifecycle', () => {
     it('should track task status through lifecycle', async () => {
-      const task = coordinator.createTask(
-        'analysis',
-        'Test lifecycle',
-        { data: 'test' },
-        'medium'
-      );
+      const task = coordinator.createTask('analysis', 'Test lifecycle', { data: 'test' }, 'medium');
 
       expect(task.status).toBe('pending');
 
       // Wait for processing
-      await new Promise(resolve => setTimeout(resolve, 500));
+      await new Promise((resolve) => setTimeout(resolve, 500));
 
       const updated = coordinator.getTask(task.id);
       expect(updated).toBeDefined();

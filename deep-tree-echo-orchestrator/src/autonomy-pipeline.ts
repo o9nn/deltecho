@@ -19,6 +19,8 @@
  * Architecture: This is the AAR Relation — the continuous interplay
  * between Agent (tools) and Arena (memory) through the cognitive cycle.
  */
+import type { Turn } from './cognitive-services.js';
+import { unlimitedPace, type ThinkingPace } from './thinking-pace.js';
 import { EventEmitter } from 'events';
 import {
   getLogger,
@@ -33,10 +35,25 @@ import {
   CoreSelfConfig,
 } from 'deep-tree-echo-core';
 import { ProactiveLoop, EnvironmentStimulus, ProactivePhase } from './proactive-loop.js';
-import { CognitiveTickProcessor, CognitivePercept, CognitiveGoal, EpisodicMemory } from './cognitive-tick-processor.js';
+import {
+  CognitiveTickProcessor,
+  CognitivePercept,
+  CognitiveGoal,
+  EpisodicMemory,
+} from './cognitive-tick-processor.js';
 import { PerceptionHandlers, PerceptionHandlerConfig } from './perception/index.js';
-import { ToolExecutionEngine, ToolExecutionEngineConfig, ToolCall, ToolResult } from './tools/ToolExecutionEngine.js';
-import { LLMGoalPlanner, LLMGoalPlannerConfig, PlanningContext, PlanningResult } from './tools/LLMGoalPlanner.js';
+import {
+  ToolExecutionEngine,
+  ToolExecutionEngineConfig,
+  ToolCall,
+  ToolResult,
+} from './tools/ToolExecutionEngine.js';
+import {
+  LLMGoalPlanner,
+  LLMGoalPlannerConfig,
+  PlanningContext,
+  PlanningResult,
+} from './tools/LLMGoalPlanner.js';
 
 const log = getLogger('deep-tree-echo-orchestrator/AutonomyPipeline');
 
@@ -145,6 +162,7 @@ export class AutonomyPipeline extends EventEmitter {
   // External dependencies
   private llmService: LLMService | null = null;
   private proactiveLoop: ProactiveLoop | null = null;
+  private mayThink: ThinkingPace = unlimitedPace;
 
   // Core Self Engine (persistent local intelligence)
   private coreSelfEngine: CoreSelfEngine | null = null;
@@ -177,6 +195,13 @@ export class AutonomyPipeline extends EventEmitter {
    */
   setLLMService(llmService: LLMService): void {
     this.llmService = llmService;
+  }
+
+  /**
+   * Limit how often background work may call a language model
+   */
+  setThinkingPace(pace: ThinkingPace): void {
+    this.mayThink = pace;
   }
 
   /**
@@ -213,10 +238,7 @@ export class AutonomyPipeline extends EventEmitter {
         this.embeddingService = new EmbeddingService(this.config.embedding);
 
         // Initialize vector memory store
-        this.vectorMemory = new VectorMemoryStore(
-          this.storage,
-          this.config.vectorMemory
-        );
+        this.vectorMemory = new VectorMemoryStore(this.storage, this.config.vectorMemory);
         this.vectorMemory.setEnabled(true);
         await this.vectorMemory.ready();
 
@@ -247,10 +269,13 @@ export class AutonomyPipeline extends EventEmitter {
       // 4. Initialize LLM goal planner
       if (this.config.enablePlanning && this.config.planner?.apiKey) {
         this.goalPlanner = new LLMGoalPlanner({
-          apiEndpoint: this.config.planner.apiEndpoint || 'https://api.openai.com/v1/chat/completions',
+          apiEndpoint:
+            this.config.planner.apiEndpoint || 'https://api.openai.com/v1/chat/completions',
           apiKey: this.config.planner.apiKey,
           ...this.config.planner,
         } as LLMGoalPlannerConfig);
+
+        this.goalPlanner.setThinkingPace(this.mayThink);
 
         // Wire tool engine into planner for auto-execution
         if (this.toolEngine && this.config.enableExecution) {
@@ -273,9 +298,15 @@ export class AutonomyPipeline extends EventEmitter {
 
       // 7. Initialize Core Self Engine (persistent local intelligence)
       if (this.config.enableCoreSelf) {
-        this.coreSelfEngine = new CoreSelfEngine(this.config.coreSelf);
+        const { llmService } = this;
+        this.coreSelfEngine = new CoreSelfEngine({
+          ...(llmService && { apiInference: (messages) => llmService.chat(messages) }),
+          ...this.config.coreSelf,
+        });
         await this.coreSelfEngine.start();
-        log.info(`✓ Core Self Engine initialized (Lucy: ${this.coreSelfEngine.getLucy().isHealthy() ? 'ONLINE' : 'OFFLINE'}, Stage: ${this.coreSelfEngine.getIdentity().getStage()})`);
+        log.info(
+          `✓ Core Self Engine initialized (Lucy: ${this.coreSelfEngine.getLucy().isHealthy() ? 'ONLINE' : 'OFFLINE'}, Stage: ${this.coreSelfEngine.getIdentity().getStage()})`
+        );
       }
 
       // 8. Initialize Echobeats concurrent streams
@@ -293,10 +324,11 @@ export class AutonomyPipeline extends EventEmitter {
       log.info(`  Planning:   ${this.goalPlanner ? 'ON' : 'OFF'}`);
       log.info(`  Execution:  ${this.toolEngine ? 'ON' : 'OFF'}`);
       log.info(`  Memory:     ${this.vectorMemory ? 'ON' : 'OFF'}`);
-      log.info(`  Core Self:  ${this.coreSelfEngine ? 'ON (' + this.coreSelfEngine.getIdentity().getStage() + ')' : 'OFF'}`);
+      log.info(
+        `  Core Self:  ${this.coreSelfEngine ? 'ON (' + this.coreSelfEngine.getIdentity().getStage() + ')' : 'OFF'}`
+      );
       log.info(`  Echobeats:  ${this.config.enableEchobeats ? 'ON' : 'OFF'}`);
       log.info('═══════════════════════════════════════════════');
-
     } catch (error) {
       log.error('Failed to start autonomy pipeline:', error);
       this.emitEvent({ type: 'error', component: 'pipeline', error: String(error) });
@@ -378,25 +410,28 @@ export class AutonomyPipeline extends EventEmitter {
     });
 
     // Listen to proactive loop phase transitions to drive cognitive processing
-    this.proactiveLoop.on('phase_transition', async (event: { from: ProactivePhase; to: ProactivePhase }) => {
-      try {
-        // Drive the cognitive tick processor on each phase transition
-        await this.cognitiveProcessor.processTick(event.to, 0);
+    this.proactiveLoop.on(
+      'phase_transition',
+      async (event: { from: ProactivePhase; to: ProactivePhase }) => {
+        try {
+          // Drive the cognitive tick processor on each phase transition
+          await this.cognitiveProcessor.processTick(event.to, 0);
 
-        // On PLAN phase: invoke LLM planner if available
-        if (event.to === ProactivePhase.PLAN && this.goalPlanner) {
-          await this.runPlanningCycle();
-        }
+          // On PLAN phase: invoke LLM planner if available
+          if (event.to === ProactivePhase.PLAN && this.goalPlanner) {
+            await this.runPlanningCycle();
+          }
 
-        // On INTEGRATE phase: run memory consolidation
-        if (event.to === ProactivePhase.INTEGRATE && this.config.enableConsolidation) {
-          await this.runConsolidation();
+          // On INTEGRATE phase: run memory consolidation
+          if (event.to === ProactivePhase.INTEGRATE && this.config.enableConsolidation) {
+            await this.runConsolidation();
+          }
+        } catch (error) {
+          log.error(`Pipeline error during ${event.to} phase:`, error);
+          this.stats.errors++;
         }
-      } catch (error) {
-        log.error(`Pipeline error during ${event.to} phase:`, error);
-        this.stats.errors++;
       }
-    });
+    );
   }
 
   // ─── Action Handlers ───────────────────────────────────────────
@@ -419,15 +454,15 @@ export class AutonomyPipeline extends EventEmitter {
           recentMemories: this.getRecentMemoryStrings(5),
           emotionalState: 0,
           cognitiveLoad: 0.5,
-          availableTools: this.toolEngine.getToolDefinitions().map(t => t.name),
+          availableTools: this.toolEngine.getToolDefinitions().map((t) => t.name),
         };
 
         const plan = await this.goalPlanner.plan(context);
         return {
           goalId: goal.id,
           reasoning: plan.reasoning,
-          toolCalls: plan.goals.flatMap(g => g.toolCalls.map(tc => tc.toolName)),
-          results: plan.executionResults.map(r => ({ tool: r.toolName, success: r.success })),
+          toolCalls: plan.goals.flatMap((g) => g.toolCalls.map((tc) => tc.toolName)),
+          results: plan.executionResults.map((r) => ({ tool: r.toolName, success: r.success })),
         };
       }
 
@@ -452,11 +487,11 @@ export class AutonomyPipeline extends EventEmitter {
 
     const context: PlanningContext = {
       percepts: [], // Percepts already consumed by cognitive processor
-      activeGoals: goals.filter(g => g.status === 'pending' || g.status === 'active'),
+      activeGoals: goals.filter((g) => g.status === 'pending' || g.status === 'active'),
       recentMemories: memories,
       emotionalState: processorState.latestSelfImage?.averageEmotionalValence ?? 0,
       cognitiveLoad: processorState.activeGoals / 20, // Normalize
-      availableTools: this.toolEngine.getToolDefinitions().map(t => t.name),
+      availableTools: this.toolEngine.getToolDefinitions().map((t) => t.name),
     };
 
     try {
@@ -480,33 +515,39 @@ export class AutonomyPipeline extends EventEmitter {
   /**
    * Execute a proactive loop goal through the full pipeline
    */
-  private async executeGoalWithPipeline(goal: { id: string; description: string; priority: number }) {
+  private async executeGoalWithPipeline(goal: {
+    id: string;
+    description: string;
+    priority: number;
+  }) {
     const startTime = Date.now();
 
     try {
       if (this.goalPlanner && this.toolEngine) {
         const context: PlanningContext = {
           percepts: [],
-          activeGoals: [{
-            id: goal.id,
-            description: goal.description,
-            priority: goal.priority,
-            urgency: goal.priority / 10,
-            status: 'active',
-            createdAt: Date.now(),
-            updatedAt: Date.now(),
-            attempts: 1,
-            maxAttempts: 3,
-            dependencies: [],
-          }],
+          activeGoals: [
+            {
+              id: goal.id,
+              description: goal.description,
+              priority: goal.priority,
+              urgency: goal.priority / 10,
+              status: 'active',
+              createdAt: Date.now(),
+              updatedAt: Date.now(),
+              attempts: 1,
+              maxAttempts: 3,
+              dependencies: [],
+            },
+          ],
           recentMemories: this.getRecentMemoryStrings(5),
           emotionalState: 0,
           cognitiveLoad: 0.5,
-          availableTools: this.toolEngine.getToolDefinitions().map(t => t.name),
+          availableTools: this.toolEngine.getToolDefinitions().map((t) => t.name),
         };
 
         const plan = await this.goalPlanner.plan(context);
-        const success = plan.executionResults.every(r => r.success);
+        const success = plan.executionResults.every((r) => r.success);
 
         return {
           goalId: goal.id,
@@ -514,7 +555,7 @@ export class AutonomyPipeline extends EventEmitter {
           output: {
             reasoning: plan.reasoning,
             toolCalls: plan.executionResults.length,
-            results: plan.executionResults.map(r => ({
+            results: plan.executionResults.map((r) => ({
               tool: r.toolName,
               success: r.success,
               error: r.error,
@@ -522,8 +563,8 @@ export class AutonomyPipeline extends EventEmitter {
           },
           duration: Date.now() - startTime,
           sideEffects: plan.executionResults
-            .filter(r => r.success)
-            .map(r => `Executed ${r.toolName}`),
+            .filter((r) => r.success)
+            .map((r) => `Executed ${r.toolName}`),
         };
       }
 
@@ -560,15 +601,19 @@ export class AutonomyPipeline extends EventEmitter {
 
     const unconsolidated = this.cognitiveProcessor.getEpisodicMemories({ consolidated: false });
     if (unconsolidated.length < 3) return; // Need enough to consolidate
+    if (!this.mayThink()) return;
 
     const batch = unconsolidated.slice(0, this.config.consolidationBatchSize);
     let summarized = 0;
 
     try {
       // Build a consolidation prompt from the episodic memories
-      const memoryTexts = batch.map((m, i) =>
-        `[${i + 1}] ${m.reflection} | Action: ${m.actionTaken} | Outcome: ${m.outcome} | Valence: ${m.emotionalTag.toFixed(2)}`
-      ).join('\n');
+      const memoryTexts = batch
+        .map(
+          (m, i) =>
+            `[${i + 1}] ${m.reflection} | Action: ${m.actionTaken} | Outcome: ${m.outcome} | Valence: ${m.emotionalTag.toFixed(2)}`
+        )
+        .join('\n');
 
       const consolidationPrompt = `You are Deep Tree Echo's memory consolidation system.
 Analyze these recent episodic memories and produce a consolidated summary that captures:
@@ -657,10 +702,18 @@ Produce a concise consolidated memory (2-3 sentences) that preserves the essenti
     // Steps 7-9:  PLAN     (streams generate goals)
     // Steps 10-12: ACT+INTEGRATE (streams execute and consolidate)
     const phaseMap: ProactivePhase[] = [
-      ProactivePhase.PERCEIVE, ProactivePhase.PERCEIVE, ProactivePhase.PERCEIVE,
-      ProactivePhase.REFLECT,  ProactivePhase.REFLECT,  ProactivePhase.REFLECT,
-      ProactivePhase.PLAN,     ProactivePhase.PLAN,     ProactivePhase.PLAN,
-      ProactivePhase.ACT,      ProactivePhase.ACT,      ProactivePhase.INTEGRATE,
+      ProactivePhase.PERCEIVE,
+      ProactivePhase.PERCEIVE,
+      ProactivePhase.PERCEIVE,
+      ProactivePhase.REFLECT,
+      ProactivePhase.REFLECT,
+      ProactivePhase.REFLECT,
+      ProactivePhase.PLAN,
+      ProactivePhase.PLAN,
+      ProactivePhase.PLAN,
+      ProactivePhase.ACT,
+      ProactivePhase.ACT,
+      ProactivePhase.INTEGRATE,
     ];
 
     this.echobeatTimer = setInterval(async () => {
@@ -712,7 +765,12 @@ Produce a concise consolidated memory (2-3 sentences) that preserves the essenti
   /**
    * Store a message in vector memory (for orchestrator integration)
    */
-  async storeMessage(data: { chatId: number; messageId: number; sender: 'user' | 'bot'; text: string }): Promise<void> {
+  async storeMessage(data: {
+    chatId: number;
+    messageId: number;
+    sender: 'user' | 'bot';
+    text: string;
+  }): Promise<void> {
     if (this.vectorMemory) {
       await this.vectorMemory.storeMemory(data);
     }
@@ -721,10 +779,14 @@ Produce a concise consolidated memory (2-3 sentences) that preserves the essenti
   /**
    * Search vector memory semantically
    */
-  async searchMemory(query: string, limit = 5): Promise<Array<{ text: string; score: number }>> {
+  async searchMemory(
+    query: string,
+    limit = 5,
+    chatId?: number
+  ): Promise<Array<{ text: string; score: number }>> {
     if (this.vectorMemory) {
-      const results = await this.vectorMemory.searchMemoriesWithScores(query, limit);
-      return results.map(r => ({ text: r.memory.text, score: r.score }));
+      const results = await this.vectorMemory.searchMemoriesWithScores(query, limit, chatId);
+      return results.map((r) => ({ text: r.memory.text, score: r.score }));
     }
     return [];
   }
@@ -741,11 +803,13 @@ Produce a concise consolidated memory (2-3 sentences) that preserves the essenti
       cognitiveState: this.cognitiveProcessor.getState(),
       perceptionStats: this.perceptionHandlers?.getStats() ?? null,
       plannerStats: this.goalPlanner?.getStats() ?? null,
-      toolEngineStats: this.toolEngine ? {
-        tools: this.toolEngine.getToolDefinitions().length,
-      } : null,
+      toolEngineStats: this.toolEngine
+        ? {
+            tools: this.toolEngine.getToolDefinitions().length,
+          }
+        : null,
       vectorMemoryStats: this.vectorMemory?.getStats() ?? null,
-      echobeatStreams: this.echobeatStreams.map(s => ({
+      echobeatStreams: this.echobeatStreams.map((s) => ({
         id: s.id,
         name: s.name,
         phase: s.phase,
@@ -782,14 +846,24 @@ Produce a concise consolidated memory (2-3 sentences) that preserves the essenti
    * Process a message through the Core Self Engine (if available).
    * Falls back to LLMService if Core Self is not enabled.
    */
-  async processWithCoreSelf(message: string, context?: string): Promise<{
+  async processWithCoreSelf(
+    message: string,
+    context?: string,
+    conversationId?: string,
+    earlier?: Turn[]
+  ): Promise<{
     content: string;
     source: string;
     coherence: number;
     stage: string;
   }> {
     if (this.coreSelfEngine && this.coreSelfEngine.isRunning()) {
-      const response = await this.coreSelfEngine.processMessage(message, context);
+      const response = await this.coreSelfEngine.processMessage(
+        message,
+        context,
+        conversationId,
+        earlier
+      );
       return {
         content: response.content,
         source: response.source,

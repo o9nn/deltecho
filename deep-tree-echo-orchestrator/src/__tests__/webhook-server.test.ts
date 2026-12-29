@@ -1,3 +1,5 @@
+import { createHmac } from 'node:crypto';
+import http from 'node:http';
 import { describe, it, expect, beforeEach, afterEach, jest } from '@jest/globals';
 
 import {
@@ -21,6 +23,73 @@ describe('WebhookServer', () => {
 
   afterEach(async () => {
     await server.stop();
+  });
+
+  describe('requests', () => {
+    const secret = 'my-secret';
+    const received: unknown[] = [];
+
+    /** Sends a body in pieces, as a network may deliver it */
+    const post = (pieces: Buffer[], headers: http.OutgoingHttpHeaders = {}) =>
+      new Promise<http.IncomingMessage>((resolve, reject) => {
+        const request = http.request(
+          { host: '127.0.0.1', port: 9876, path: '/webhooks/signed', method: 'POST', headers },
+          (response) => resolve(response.resume())
+        );
+        request.on('error', reject);
+        for (const piece of pieces) request.write(piece);
+        request.end();
+      });
+    const sign = (body: Buffer) =>
+      `sha256=${createHmac('sha256', secret).update(body).digest('hex')}`;
+
+    beforeEach(() => {
+      received.length = 0;
+      server.registerEndpoint({
+        name: 'Signed',
+        path: '/signed',
+        eventTypes: [WebhookEventType.MESSAGE_RECEIVED],
+        secret,
+        handler: async (body) => {
+          received.push(body);
+          return { ok: true };
+        },
+      });
+    });
+
+    it('checks the signature of the body as it was sent', async () => {
+      await server.start();
+      // Not how JSON.stringify would write it, and split within the ü
+      const body = Buffer.from('{ "name":  "Zoë Müller" }');
+      const middle = body.indexOf('ü') + 1;
+      const pieces = [body.subarray(0, middle), body.subarray(middle)];
+
+      const { statusCode } = await post(pieces, { 'x-webhook-signature': sign(body) });
+
+      expect(statusCode).toBe(200);
+      expect(received).toEqual([{ name: 'Zoë Müller' }]);
+    });
+
+    it('refuses any other signature', async () => {
+      await server.start();
+      const body = Buffer.from('{}');
+      for (const signature of ['short', sign(Buffer.from('{"other":1}'))]) {
+        const { statusCode } = await post([body], { 'x-webhook-signature': signature });
+        expect(statusCode).toBe(401);
+      }
+      expect(received).toEqual([]);
+    });
+
+    it('allows each configured origin by itself', async () => {
+      const origins = ['https://a.example', 'https://b.example'];
+      server = new WebhookServer({ ...testConfig, corsOrigins: origins });
+      await server.start();
+      const allowed = async (origin: string) =>
+        (await post([], { origin })).headers['access-control-allow-origin'];
+
+      expect(await allowed('https://b.example')).toBe('https://b.example');
+      expect(await allowed('https://evil.example')).toBeUndefined();
+    });
   });
 
   describe('constructor', () => {

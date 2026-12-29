@@ -5,6 +5,7 @@
  * Supports GPT-4, GPT-4 Turbo, GPT-3.5 Turbo, and compatible APIs.
  */
 
+import { modelFetch } from './model-fetch.js';
 import {
   LLMProvider,
   ChatMessage,
@@ -100,7 +101,7 @@ export class OpenAIProvider extends LLMProvider {
     const startTime = Date.now();
 
     try {
-      const response = await fetch(`${this.baseUrl}/chat/completions`, {
+      const response = await modelFetch(`${this.baseUrl}/chat/completions`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -177,28 +178,32 @@ export class OpenAIProvider extends LLMProvider {
     let finishReason: CompletionResponse['finishReason'] = 'stop';
 
     try {
-      const response = await fetch(`${this.baseUrl}/chat/completions`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${this.apiKey}`,
+      const response = await modelFetch(
+        `${this.baseUrl}/chat/completions`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${this.apiKey}`,
+          },
+          body: JSON.stringify({
+            model: config.model,
+            messages: messages.map((m) => ({
+              role: m.role,
+              content: m.content,
+              ...(m.name && { name: m.name }),
+            })),
+            temperature: config.temperature ?? 0.7,
+            max_tokens: config.maxTokens ?? 1000,
+            top_p: config.topP ?? 1,
+            frequency_penalty: config.frequencyPenalty ?? 0,
+            presence_penalty: config.presencePenalty ?? 0,
+            ...(config.stopSequences && { stop: config.stopSequences }),
+            stream: true,
+          }),
         },
-        body: JSON.stringify({
-          model: config.model,
-          messages: messages.map((m) => ({
-            role: m.role,
-            content: m.content,
-            ...(m.name && { name: m.name }),
-          })),
-          temperature: config.temperature ?? 0.7,
-          max_tokens: config.maxTokens ?? 1000,
-          top_p: config.topP ?? 1,
-          frequency_penalty: config.frequencyPenalty ?? 0,
-          presence_penalty: config.presencePenalty ?? 0,
-          ...(config.stopSequences && { stop: config.stopSequences }),
-          stream: true,
-        }),
-      });
+        { timeoutMs: 0 }
+      );
 
       if (!response.ok) {
         const errorText = await response.text();

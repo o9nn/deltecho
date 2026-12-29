@@ -21,7 +21,8 @@
   "author": "Deltecho Team",
   "license": "MIT",
   "dependencies": {
-    "@deltecho/shared": "workspace:*"
+    "@deltecho/shared": "workspace:*",
+    "events": "^3.3.0"
   },
   "devDependencies": {
     "@types/jest": "^29.5.11",

@@ -275,7 +275,7 @@ export class SecureIntegration {
     let sanitized = output;
     sanitized = sanitized.replace(/[a-zA-Z]+_[a-z0-9]+_[a-f0-9]{64}/g, '[API_KEY_REDACTED]');
     sanitized = sanitized.replace(/password['":\s]*['"]?[^'"\s]+['"]?/gi, 'password: [REDACTED]');
-    sanitized = sanitized.replace(/Bearer\s+[A-Za-z0-9\-._~+\/]+=*/g, 'Bearer [TOKEN_REDACTED]');
+    sanitized = sanitized.replace(/Bearer\s+[A-Za-z0-9\-._~+/]+=*/g, 'Bearer [TOKEN_REDACTED]');
     return sanitized;
   }
 

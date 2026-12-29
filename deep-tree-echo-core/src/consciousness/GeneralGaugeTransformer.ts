@@ -22,8 +22,8 @@
  * @author Deep Tree Echo Scientific Genius Engine
  */
 
-import { EventEmitter } from "events";
-import { getLogger } from "../utils/logger.js";
+import { EventEmitter } from 'events';
+import { getLogger } from '../utils/logger.js';
 import {
   GaugeCognitiveManifold,
   gaugeCognitiveManifold,
@@ -35,11 +35,9 @@ import {
   CognitiveSymmetry,
   LieGroup,
   LieGroupElement,
-} from "./GaugeCognitiveManifold.js";
+} from './GaugeCognitiveManifold.js';
 
-const log = getLogger(
-  "deep-tree-echo-core/consciousness/GeneralGaugeTransformer",
-);
+const log = getLogger('deep-tree-echo-core/consciousness/GeneralGaugeTransformer');
 
 // ============================================================
 // TYPES AND INTERFACES
@@ -84,7 +82,7 @@ export interface BeliefState {
  */
 export interface ActiveInferenceAction {
   /** Action type */
-  type: "perception" | "action" | "learning";
+  type: 'perception' | 'action' | 'learning';
   /** Target state */
   targetState: GaugeCognitiveState;
   /** Expected free energy reduction */
@@ -171,10 +169,7 @@ export class GeneralGaugeTransformer extends EventEmitter {
   private totalTransforms: number = 0;
   private totalAttentionOps: number = 0;
 
-  constructor(
-    manifold?: GaugeCognitiveManifold,
-    config: Partial<GaugeTransformerConfig> = {},
-  ) {
+  constructor(manifold?: GaugeCognitiveManifold, config: Partial<GaugeTransformerConfig> = {}) {
     super();
     this.config = { ...DEFAULT_CONFIG, ...config };
     this.manifold = manifold || gaugeCognitiveManifold;
@@ -184,7 +179,7 @@ export class GeneralGaugeTransformer extends EventEmitter {
     this.initializeLayerNorms();
     this.initializeFeedForward();
 
-    log.info("General Gauge Transformer initialized", {
+    log.info('General Gauge Transformer initialized', {
       numHeads: this.config.numHeads,
       embeddingDim: this.config.embeddingDim,
       numLayers: this.config.numLayers,
@@ -205,9 +200,7 @@ export class GeneralGaugeTransformer extends EventEmitter {
         queryTransform: this.createRandomGaugeElement(),
         keyTransform: this.createRandomGaugeElement(),
         valueTransform: this.createRandomGaugeElement(),
-        weights: new Array(this.config.embeddingDim).fill(
-          1 / this.config.embeddingDim,
-        ),
+        weights: new Array(this.config.embeddingDim).fill(1 / this.config.embeddingDim),
       };
       this.attentionHeads.push(head);
     }
@@ -232,15 +225,9 @@ export class GeneralGaugeTransformer extends EventEmitter {
   private initializeFeedForward(): void {
     for (let i = 0; i < this.config.numLayers; i++) {
       this.feedForward.push({
-        weights1: this.createRandomMatrix(
-          this.config.embeddingDim,
-          this.config.embeddingDim * 4,
-        ),
+        weights1: this.createRandomMatrix(this.config.embeddingDim, this.config.embeddingDim * 4),
         bias1: new Array(this.config.embeddingDim * 4).fill(0),
-        weights2: this.createRandomMatrix(
-          this.config.embeddingDim * 4,
-          this.config.embeddingDim,
-        ),
+        weights2: this.createRandomMatrix(this.config.embeddingDim * 4, this.config.embeddingDim),
         bias2: new Array(this.config.embeddingDim).fill(0),
       });
     }
@@ -271,15 +258,11 @@ export class GeneralGaugeTransformer extends EventEmitter {
         currentEmbedding,
         currentEmbedding,
         currentEmbedding,
-        layer,
+        layer
       );
 
       // Residual connection + layer norm
-      currentEmbedding = this.addAndNorm(
-        currentEmbedding,
-        attentionOutput,
-        layer,
-      );
+      currentEmbedding = this.addAndNorm(currentEmbedding, attentionOutput, layer);
 
       // Feed-forward network with logistic activation
       const ffOutput = this.feedForwardPass(currentEmbedding, layer);
@@ -289,10 +272,7 @@ export class GeneralGaugeTransformer extends EventEmitter {
     }
 
     // Create new fiber with transformed embedding
-    const newFiber = this.manifold.createFiber(
-      state.position,
-      currentEmbedding,
-    );
+    const newFiber = this.manifold.createFiber(state.position, currentEmbedding);
 
     // Compute new belief state via active inference
     const newBeliefs = this.updateBeliefs(state.beliefs, currentEmbedding);
@@ -320,7 +300,7 @@ export class GeneralGaugeTransformer extends EventEmitter {
       this.stateHistory.shift();
     }
 
-    this.emit("state_transformed", newState);
+    this.emit('state_transformed', newState);
 
     return newState;
   }
@@ -337,7 +317,7 @@ export class GeneralGaugeTransformer extends EventEmitter {
     query: number[],
     key: number[],
     value: number[],
-    _layer: number,
+    _layer: number
   ): number[] {
     this.totalAttentionOps++;
 
@@ -367,18 +347,11 @@ export class GeneralGaugeTransformer extends EventEmitter {
   /**
    * Apply gauge transformation to a vector
    */
-  private applyGaugeTransform(
-    vector: number[],
-    transform: LieGroupElement,
-  ): number[] {
+  private applyGaugeTransform(vector: number[], transform: LieGroupElement): number[] {
     const result: number[] = [];
     for (let i = 0; i < transform.matrix.length; i++) {
       let sum = 0;
-      for (
-        let j = 0;
-        j < Math.min(transform.matrix[i].length, vector.length);
-        j++
-      ) {
+      for (let j = 0; j < Math.min(transform.matrix[i].length, vector.length); j++) {
         sum += transform.matrix[i][j] * vector[j];
       }
       result.push(sum);
@@ -458,14 +431,11 @@ export class GeneralGaugeTransformer extends EventEmitter {
 
     // Compute mean and variance
     const mean = sum.reduce((s, xi) => s + xi, 0) / sum.length;
-    const variance =
-      sum.reduce((s, xi) => s + (xi - mean) ** 2, 0) / sum.length;
+    const variance = sum.reduce((s, xi) => s + (xi - mean) ** 2, 0) / sum.length;
 
     // Normalize
     return sum.map(
-      (xi, i) =>
-        norm.gamma[i] * ((xi - mean) / Math.sqrt(variance + norm.epsilon)) +
-        norm.beta[i],
+      (xi, i) => norm.gamma[i] * ((xi - mean) / Math.sqrt(variance + norm.epsilon)) + norm.beta[i]
     );
   }
 
@@ -513,14 +483,9 @@ export class GeneralGaugeTransformer extends EventEmitter {
   /**
    * Update beliefs via active inference
    */
-  private updateBeliefs(
-    currentBeliefs: BeliefState,
-    observation: number[],
-  ): BeliefState {
+  private updateBeliefs(currentBeliefs: BeliefState, observation: number[]): BeliefState {
     // Compute prediction errors
-    const predictionErrors = currentBeliefs.priors.map(
-      (prior, i) => (observation[i] || 0) - prior,
-    );
+    const predictionErrors = currentBeliefs.priors.map((prior, i) => (observation[i] || 0) - prior);
 
     // Update posteriors using precision-weighted prediction errors
     const posteriors = currentBeliefs.priors.map((prior, i) => {
@@ -531,10 +496,7 @@ export class GeneralGaugeTransformer extends EventEmitter {
     // Update precision (inverse variance)
     const precision = currentBeliefs.precision.map((p, i) => {
       const error = predictionErrors[i] || 0;
-      return Math.max(
-        0.1,
-        p - this.config.learningRate * (error * error - 1 / p),
-      );
+      return Math.max(0.1, p - this.config.learningRate * (error * error - 1 / p));
     });
 
     return {
@@ -551,24 +513,18 @@ export class GeneralGaugeTransformer extends EventEmitter {
    * F = -log p(o|s) + KL[q(s)||p(s)]
    *   = prediction error + complexity
    */
-  private computeFreeEnergy(
-    beliefs: BeliefState,
-    _observation: number[],
-  ): number {
+  private computeFreeEnergy(beliefs: BeliefState, _observation: number[]): number {
     // Prediction error (negative log likelihood)
     const predictionError = beliefs.predictionErrors.reduce(
       (sum, e, i) => sum + (beliefs.precision[i] || 1) * e * e,
-      0,
+      0
     );
 
     // Complexity (KL divergence from prior)
     const complexity = beliefs.posteriors.reduce((sum, post, i) => {
       const prior = beliefs.priors[i] || 0;
       if (Math.abs(post) < 1e-10) return sum;
-      return (
-        sum +
-        post * Math.log((Math.abs(post) + 1e-10) / (Math.abs(prior) + 1e-10))
-      );
+      return sum + post * Math.log((Math.abs(post) + 1e-10) / (Math.abs(prior) + 1e-10));
     }, 0);
 
     return predictionError + 0.1 * complexity;
@@ -579,7 +535,7 @@ export class GeneralGaugeTransformer extends EventEmitter {
    */
   public selectAction(
     currentState: GaugeCognitiveState,
-    possibleActions: ActiveInferenceAction[],
+    possibleActions: ActiveInferenceAction[]
   ): ActiveInferenceAction | null {
     if (possibleActions.length === 0) return null;
 
@@ -600,7 +556,7 @@ export class GeneralGaugeTransformer extends EventEmitter {
       this.actionHistory.shift();
     }
 
-    this.emit("action_selected", selectedAction);
+    this.emit('action_selected', selectedAction);
 
     return selectedAction;
   }
@@ -610,11 +566,10 @@ export class GeneralGaugeTransformer extends EventEmitter {
    */
   private computeExpectedFreeEnergy(
     currentState: GaugeCognitiveState,
-    action: ActiveInferenceAction,
+    action: ActiveInferenceAction
   ): number {
     // Expected free energy = expected prediction error + expected complexity + epistemic value
-    const expectedPredictionError =
-      currentState.freeEnergy - action.expectedFreeEnergyReduction;
+    const expectedPredictionError = currentState.freeEnergy - action.expectedFreeEnergyReduction;
 
     // Epistemic value (information gain)
     const epistemicValue = this.computeEpistemicValue(currentState, action);
@@ -630,13 +585,10 @@ export class GeneralGaugeTransformer extends EventEmitter {
    */
   private computeEpistemicValue(
     currentState: GaugeCognitiveState,
-    _action: ActiveInferenceAction,
+    _action: ActiveInferenceAction
   ): number {
     // Epistemic value = expected reduction in uncertainty
-    const currentUncertainty = currentState.beliefs.precision.reduce(
-      (sum, p) => sum + 1 / p,
-      0,
-    );
+    const currentUncertainty = currentState.beliefs.precision.reduce((sum, p) => sum + 1 / p, 0);
 
     // Estimate uncertainty after action (simplified)
     const expectedUncertainty = currentUncertainty * 0.9; // Assume 10% reduction
@@ -649,7 +601,7 @@ export class GeneralGaugeTransformer extends EventEmitter {
    */
   private computePragmaticValue(
     _currentState: GaugeCognitiveState,
-    action: ActiveInferenceAction,
+    action: ActiveInferenceAction
   ): number {
     // Pragmatic value = alignment with preferred states
     // For now, prefer states with lower free energy
@@ -663,10 +615,7 @@ export class GeneralGaugeTransformer extends EventEmitter {
   /**
    * Compute Noether charges for the transformation
    */
-  private computeNoetherCharges(
-    oldState: GaugeCognitiveState,
-    newFiber: Fiber,
-  ): NoetherCharge[] {
+  private computeNoetherCharges(oldState: GaugeCognitiveState, newFiber: Fiber): NoetherCharge[] {
     if (!this.config.enableNoetherTracking) {
       return [];
     }
@@ -677,30 +626,28 @@ export class GeneralGaugeTransformer extends EventEmitter {
     const oldEnergy = this.computeEnergy(oldState.fiber);
     const newEnergy = this.computeEnergy(newFiber);
     charges.push({
-      name: "Cognitive Energy",
+      name: 'Cognitive Energy',
       symmetry: CognitiveSymmetry.TimeTranslation,
       value: newEnergy,
-      conservationLaw: `ΔE = ${(newEnergy - oldEnergy).toFixed(
-        4,
-      )} (should be ~0)`,
+      conservationLaw: `ΔE = ${(newEnergy - oldEnergy).toFixed(4)} (should be ~0)`,
     });
 
     // Momentum conservation (space translation)
     const momentum = this.computeMomentum(newFiber);
     charges.push({
-      name: "Attention Momentum",
+      name: 'Attention Momentum',
       symmetry: CognitiveSymmetry.SpaceTranslation,
       value: momentum,
-      conservationLaw: "dp/dt = 0",
+      conservationLaw: 'dp/dt = 0',
     });
 
     // Gauge charge conservation
     const gaugeCharge = this.computeGaugeCharge(newFiber);
     charges.push({
-      name: "Categorical Coherence",
+      name: 'Categorical Coherence',
       symmetry: CognitiveSymmetry.GaugeInvariance,
       value: gaugeCharge,
-      conservationLaw: "dG/dt = 0",
+      conservationLaw: 'dG/dt = 0',
     });
 
     return charges;
@@ -745,7 +692,7 @@ export class GeneralGaugeTransformer extends EventEmitter {
    */
   public parallelTransportState(
     state: GaugeCognitiveState,
-    trajectory: CognitiveTrajectory,
+    trajectory: CognitiveTrajectory
   ): GaugeCognitiveState[] {
     const transportedStates: GaugeCognitiveState[] = [state];
     let currentState = state;
@@ -774,7 +721,7 @@ export class GeneralGaugeTransformer extends EventEmitter {
       }
     }
 
-    this.emit("parallel_transport_complete", {
+    this.emit('parallel_transport_complete', {
       startState: state,
       endState: currentState,
       steps: transportedStates.length,
@@ -953,12 +900,8 @@ export class GeneralGaugeTransformer extends EventEmitter {
 ╠══════════════════════════════════════════════════════════════════╣
 ║  CURRENT METRICS:                                                ║
 ║  ─────────────────────────────────────────────────────────────── ║
-║  Total Transforms:       ${String(this.totalTransforms).padEnd(
-      10,
-    )}                          ║
-║  Total Attention Ops:    ${String(this.totalAttentionOps).padEnd(
-      10,
-    )}                          ║
+║  Total Transforms:       ${String(this.totalTransforms).padEnd(10)}                          ║
+║  Total Attention Ops:    ${String(this.totalAttentionOps).padEnd(10)}                          ║
 ║  Free Energy Reduced:    ${this.totalFreeEnergyReduced
       .toFixed(4)
       .padEnd(10)}                          ║

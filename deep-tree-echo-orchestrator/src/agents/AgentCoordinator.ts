@@ -271,7 +271,11 @@ export class AgentCoordinator extends EventEmitter {
     this.running = true;
 
     // Start task processing loop
-    this.processInterval = setInterval(() => this.processTaskQueue(), 100);
+    this.processInterval = setInterval(() => {
+      this.processTaskQueue().catch((error: unknown) =>
+        log.error('Processing the task queue failed:', error)
+      );
+    }, 100);
 
     this.emit('started', { timestamp: Date.now() });
     log.info('Agent Coordinator started');
@@ -584,7 +588,7 @@ export class AgentCoordinator extends EventEmitter {
    * without external tool execution.
    */
   private structuralDelegation(agent: Agent, task: Task): Record<string, unknown> {
-    const capabilities = agent.capabilities.map(c => c.name);
+    const capabilities = agent.capabilities.map((c) => c.name);
     return {
       agentId: agent.id,
       taskType: task.type,

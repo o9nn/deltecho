@@ -192,7 +192,7 @@ export class IPCBridge extends EventEmitter {
 
     for (const channel of this.handlers.keys()) {
       this.ipcRenderer.on(channel, (_event: any, message: IPCMessage) => {
-        this.handleMessage(message);
+        void this.handleMessage(message);
       });
     }
   }
@@ -390,7 +390,7 @@ export class IPCBridge extends EventEmitter {
       this.webContents.send(message.channel, message);
     } else {
       // Fallback: use EventEmitter for local communication
-      this.handleMessage(message);
+      void this.handleMessage(message);
     }
   }
 

@@ -255,14 +255,18 @@ export class SelfModificationEngine extends EventEmitter {
 
     // Check dead man's switch
     if (this.deadManSwitchActive && now < this.deadManSwitchUntil) {
-      return this.reject(request, 'Dead man\'s switch active — modifications frozen', now);
+      return this.reject(request, "Dead man's switch active — modifications frozen", now);
     }
     this.deadManSwitchActive = false;
 
     // Check rate limit
-    this.recentModifications = this.recentModifications.filter(t => now - t < 60000);
+    this.recentModifications = this.recentModifications.filter((t) => now - t < 60000);
     if (this.recentModifications.length >= this.config.maxModificationsPerMinute) {
-      return this.reject(request, `Rate limit exceeded (${this.config.maxModificationsPerMinute}/min)`, now);
+      return this.reject(
+        request,
+        `Rate limit exceeded (${this.config.maxModificationsPerMinute}/min)`,
+        now
+      );
     }
 
     // Check parameter exists
@@ -274,7 +278,11 @@ export class SelfModificationEngine extends EventEmitter {
     // Check coherence — trigger dead man's switch if too low
     if (request.coherenceAtRequest < this.config.deadManSwitchThreshold) {
       this.activateDeadManSwitch();
-      return this.reject(request, `Coherence ${request.coherenceAtRequest.toFixed(3)} below dead man's switch threshold`, now);
+      return this.reject(
+        request,
+        `Coherence ${request.coherenceAtRequest.toFixed(3)} below dead man's switch threshold`,
+        now
+      );
     }
 
     // Clamp to allowed range
@@ -342,7 +350,7 @@ export class SelfModificationEngine extends EventEmitter {
    * Activate the dead man's switch — revert all parameters to defaults.
    */
   private activateDeadManSwitch(): void {
-    log.warn('DEAD MAN\'S SWITCH ACTIVATED — reverting all parameters to defaults');
+    log.warn("DEAD MAN'S SWITCH ACTIVATED — reverting all parameters to defaults");
 
     this.deadManSwitchActive = true;
     this.deadManSwitchUntil = Date.now() + this.config.deadManSwitchCooldown;
@@ -366,7 +374,7 @@ export class SelfModificationEngine extends EventEmitter {
           key,
           previousValue,
           newValue: param.defaultValue,
-          reason: 'Dead man\'s switch — coherence critically low',
+          reason: "Dead man's switch — coherence critically low",
           timestamp: Date.now(),
           index: ++this.totalModifications,
         };
@@ -429,7 +437,7 @@ export class SelfModificationEngine extends EventEmitter {
     coherence: number,
     avgPredictionError: number,
     activeGoals: number,
-    memoryConsolidationRatio: number,
+    memoryConsolidationRatio: number
   ): ModificationRequest[] {
     const proposals: ModificationRequest[] = [];
 
@@ -456,7 +464,10 @@ export class SelfModificationEngine extends EventEmitter {
     if (avgPredictionError > 0.5) {
       proposals.push({
         key: 'reservoir.forgettingFactor',
-        newValue: Math.max(0.9, (this.parameters.get('reservoir.forgettingFactor')?.currentValue ?? 0.995) - 0.005),
+        newValue: Math.max(
+          0.9,
+          (this.parameters.get('reservoir.forgettingFactor')?.currentValue ?? 0.995) - 0.005
+        ),
         reason: `High prediction error (${avgPredictionError.toFixed(3)}) — increasing adaptation speed`,
         source: 'enaction',
         coherenceAtRequest: coherence,
@@ -464,7 +475,10 @@ export class SelfModificationEngine extends EventEmitter {
     } else if (avgPredictionError < 0.1) {
       proposals.push({
         key: 'reservoir.forgettingFactor',
-        newValue: Math.min(0.9999, (this.parameters.get('reservoir.forgettingFactor')?.currentValue ?? 0.995) + 0.001),
+        newValue: Math.min(
+          0.9999,
+          (this.parameters.get('reservoir.forgettingFactor')?.currentValue ?? 0.995) + 0.001
+        ),
         reason: `Low prediction error (${avgPredictionError.toFixed(3)}) — stabilizing weights`,
         source: 'enaction',
         coherenceAtRequest: coherence,
@@ -475,7 +489,10 @@ export class SelfModificationEngine extends EventEmitter {
     if (activeGoals > (this.parameters.get('goals.maxActive')?.currentValue ?? 10) * 0.9) {
       proposals.push({
         key: 'inference.temperature',
-        newValue: Math.max(0.3, (this.parameters.get('inference.temperature')?.currentValue ?? 0.7) - 0.1),
+        newValue: Math.max(
+          0.3,
+          (this.parameters.get('inference.temperature')?.currentValue ?? 0.7) - 0.1
+        ),
         reason: `Goal overload (${activeGoals} active) — reducing temperature for focus`,
         source: 'enaction',
         coherenceAtRequest: coherence,
@@ -504,7 +521,7 @@ export class SelfModificationEngine extends EventEmitter {
   }
 
   getAllParameters(): ModifiableParameter[] {
-    return Array.from(this.parameters.values()).map(p => ({ ...p }));
+    return Array.from(this.parameters.values()).map((p) => ({ ...p }));
   }
 
   getHistory(): ModificationResult[] {
@@ -524,7 +541,7 @@ export class SelfModificationEngine extends EventEmitter {
       totalRejections: this.totalRejections,
       deadManSwitchActive: this.deadManSwitchActive && now < this.deadManSwitchUntil,
       parameterCount: this.parameters.size,
-      recentModificationsPerMinute: this.recentModifications.filter(t => now - t < 60000).length,
+      recentModificationsPerMinute: this.recentModifications.filter((t) => now - t < 60000).length,
     };
   }
 

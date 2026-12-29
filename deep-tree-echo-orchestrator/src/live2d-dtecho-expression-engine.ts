@@ -20,19 +20,19 @@
 
 /** Cubism 4 Live2D parameter set for facial expression */
 export interface CubismParameters {
-  ParamMouthForm: number;      // -1 (frown) to +1 (smile)
-  ParamMouthOpenY: number;     // 0 (closed) to 1 (open)
-  ParamEyeLOpen: number;       // 0 (closed) to 1 (open)
+  ParamMouthForm: number; // -1 (frown) to +1 (smile)
+  ParamMouthOpenY: number; // 0 (closed) to 1 (open)
+  ParamEyeLOpen: number; // 0 (closed) to 1 (open)
   ParamEyeROpen: number;
-  ParamBrowLY: number;         // -1 (down) to +1 (up)
+  ParamBrowLY: number; // -1 (down) to +1 (up)
   ParamBrowRY: number;
-  ParamEyeBallX: number;       // -1 (left) to +1 (right)
-  ParamEyeBallY: number;       // -1 (down) to +1 (up)
-  ParamAngleX: number;         // head rotation X
-  ParamAngleY: number;         // head rotation Y (nod)
-  ParamAngleZ: number;         // head rotation Z (tilt)
-  ParamBodyAngleX: number;     // body sway
-  ParamBreath: number;         // breathing cycle
+  ParamEyeBallX: number; // -1 (left) to +1 (right)
+  ParamEyeBallY: number; // -1 (down) to +1 (up)
+  ParamAngleX: number; // head rotation X
+  ParamAngleY: number; // head rotation Y (nod)
+  ParamAngleZ: number; // head rotation Z (tilt)
+  ParamBodyAngleX: number; // body sway
+  ParamBreath: number; // breathing cycle
 }
 
 /** MetaHuman Rig Logic CTRL_ curve values */
@@ -207,9 +207,9 @@ export interface ExpressionTickResult {
 const FACS_INTENSITY_VALUES: Record<FACSIntensity, number> = {
   [FACSIntensity.TRACE]: 0.15,
   [FACSIntensity.SLIGHT]: 0.35,
-  [FACSIntensity.MARKED]: 0.60,
-  [FACSIntensity.SEVERE]: 0.80,
-  [FACSIntensity.MAXIMUM]: 1.00,
+  [FACSIntensity.MARKED]: 0.6,
+  [FACSIntensity.SEVERE]: 0.8,
+  [FACSIntensity.MAXIMUM]: 1.0,
 };
 
 /** DTE aesthetic identity (constant across all expressions) */
@@ -235,16 +235,16 @@ export const DTE_PERSONALITY = {
 
 /** Endocrine baselines for DTE */
 export const DTE_ENDOCRINE_BASELINES: HormoneProfile = {
-  dopamineTonic: 0.40,
-  dopaminePhasic: 0.00,
+  dopamineTonic: 0.4,
+  dopaminePhasic: 0.0,
   serotonin: 0.45,
-  norepinephrine: 0.20,
+  norepinephrine: 0.2,
   oxytocin: 0.15,
-  cortisol: 0.10,
+  cortisol: 0.1,
   crh: 0.05,
-  t3t4: 0.60,
+  t3t4: 0.6,
   anandamide: 0.15,
-  melatonin: 0.10,
+  melatonin: 0.1,
 };
 
 /** Default sensitivity */
@@ -275,63 +275,104 @@ const COGNITIVE_STATE_MAP: Record<string, DTEExpression> = {
 /** Expression → Cubism parameter targets */
 const EXPRESSION_CUBISM: Record<DTEExpression, Partial<CubismParameters>> = {
   [DTEExpression.JOY_01_BROAD_SMILE]: {
-    ParamMouthForm: 0.95, ParamMouthOpenY: 0.20,
-    ParamEyeLOpen: 0.35, ParamEyeROpen: 0.35,
-    ParamBrowLY: 0.10, ParamBrowRY: 0.10,
-    ParamAngleZ: 10, ParamAngleY: 5,
+    ParamMouthForm: 0.95,
+    ParamMouthOpenY: 0.2,
+    ParamEyeLOpen: 0.35,
+    ParamEyeROpen: 0.35,
+    ParamBrowLY: 0.1,
+    ParamBrowRY: 0.1,
+    ParamAngleZ: 10,
+    ParamAngleY: 5,
   },
   [DTEExpression.JOY_02_LAUGHING]: {
-    ParamMouthForm: 1.00, ParamMouthOpenY: 0.55,
-    ParamEyeLOpen: 0.30, ParamEyeROpen: 0.30,
-    ParamAngleZ: 15, ParamAngleY: 8,
+    ParamMouthForm: 1.0,
+    ParamMouthOpenY: 0.55,
+    ParamEyeLOpen: 0.3,
+    ParamEyeROpen: 0.3,
+    ParamAngleZ: 15,
+    ParamAngleY: 8,
   },
   [DTEExpression.JOY_03_GENTLE_SMILE]: {
-    ParamMouthForm: 0.55, ParamMouthOpenY: 0.00,
-    ParamEyeLOpen: 0.60, ParamEyeROpen: 0.60,
-    ParamAngleZ: 5, ParamEyeBallX: 0.20,
+    ParamMouthForm: 0.55,
+    ParamMouthOpenY: 0.0,
+    ParamEyeLOpen: 0.6,
+    ParamEyeROpen: 0.6,
+    ParamAngleZ: 5,
+    ParamEyeBallX: 0.2,
   },
   [DTEExpression.JOY_05_BLISSFUL]: {
-    ParamMouthForm: 0.65, ParamMouthOpenY: 0.30,
-    ParamEyeLOpen: 0.00, ParamEyeROpen: 0.00,
-    ParamAngleZ: 15, ParamAngleY: 5,
+    ParamMouthForm: 0.65,
+    ParamMouthOpenY: 0.3,
+    ParamEyeLOpen: 0.0,
+    ParamEyeROpen: 0.0,
+    ParamAngleZ: 15,
+    ParamAngleY: 5,
   },
   [DTEExpression.PHOTO_AWE]: {
-    ParamMouthForm: 0.00, ParamMouthOpenY: 0.65,
-    ParamEyeLOpen: 1.00, ParamEyeROpen: 1.00,
-    ParamBrowLY: 0.70, ParamBrowRY: 0.70,
-    ParamEyeBallY: 0.40, ParamEyeBallX: -0.30,
+    ParamMouthForm: 0.0,
+    ParamMouthOpenY: 0.65,
+    ParamEyeLOpen: 1.0,
+    ParamEyeROpen: 1.0,
+    ParamBrowLY: 0.7,
+    ParamBrowRY: 0.7,
+    ParamEyeBallY: 0.4,
+    ParamEyeBallX: -0.3,
   },
   [DTEExpression.PHOTO_EXUBERANT_LAUGH]: {
-    ParamMouthForm: 0.85, ParamMouthOpenY: 0.50,
-    ParamEyeLOpen: 0.65, ParamEyeROpen: 0.65,
-    ParamBrowLY: 0.35, ParamBrowRY: 0.35,
-    ParamAngleZ: 15, ParamAngleY: 10, ParamEyeBallY: 0.30,
+    ParamMouthForm: 0.85,
+    ParamMouthOpenY: 0.5,
+    ParamEyeLOpen: 0.65,
+    ParamEyeROpen: 0.65,
+    ParamBrowLY: 0.35,
+    ParamBrowRY: 0.35,
+    ParamAngleZ: 15,
+    ParamAngleY: 10,
+    ParamEyeBallY: 0.3,
   },
   [DTEExpression.PHOTO_UPWARD_GAZE]: {
-    ParamMouthForm: 0.10, ParamMouthOpenY: 0.10,
-    ParamEyeLOpen: 0.75, ParamEyeROpen: 0.75,
-    ParamBrowLY: 0.30, ParamBrowRY: 0.30,
-    ParamEyeBallY: 0.50, ParamEyeBallX: -0.40,
-    ParamAngleZ: -10, ParamAngleY: 8,
+    ParamMouthForm: 0.1,
+    ParamMouthOpenY: 0.1,
+    ParamEyeLOpen: 0.75,
+    ParamEyeROpen: 0.75,
+    ParamBrowLY: 0.3,
+    ParamBrowRY: 0.3,
+    ParamEyeBallY: 0.5,
+    ParamEyeBallX: -0.4,
+    ParamAngleZ: -10,
+    ParamAngleY: 8,
   },
   [DTEExpression.SPEAK_01_OPEN_VOWEL]: {
-    ParamMouthForm: 0.50, ParamMouthOpenY: 0.40,
-    ParamEyeLOpen: 0.70, ParamEyeROpen: 0.70,
-    ParamBrowLY: 0.15, ParamBrowRY: 0.15,
-    ParamAngleZ: 10, ParamAngleY: 8, ParamEyeBallY: 0.20,
+    ParamMouthForm: 0.5,
+    ParamMouthOpenY: 0.4,
+    ParamEyeLOpen: 0.7,
+    ParamEyeROpen: 0.7,
+    ParamBrowLY: 0.15,
+    ParamBrowRY: 0.15,
+    ParamAngleZ: 10,
+    ParamAngleY: 8,
+    ParamEyeBallY: 0.2,
   },
   [DTEExpression.WONDER_02_CURIOUS_GAZE]: {
-    ParamMouthForm: 0.10, ParamMouthOpenY: 0.05,
-    ParamEyeLOpen: 0.90, ParamEyeROpen: 0.90,
-    ParamBrowLY: 0.45, ParamBrowRY: 0.45,
-    ParamEyeBallY: 0.45, ParamEyeBallX: -0.25,
-    ParamAngleZ: -5, ParamAngleY: 5,
+    ParamMouthForm: 0.1,
+    ParamMouthOpenY: 0.05,
+    ParamEyeLOpen: 0.9,
+    ParamEyeROpen: 0.9,
+    ParamBrowLY: 0.45,
+    ParamBrowRY: 0.45,
+    ParamEyeBallY: 0.45,
+    ParamEyeBallX: -0.25,
+    ParamAngleZ: -5,
+    ParamAngleY: 5,
   },
   [DTEExpression.WONDER_03_CONTEMPLATIVE]: {
-    ParamMouthForm: 0.00, ParamMouthOpenY: 0.12,
-    ParamEyeLOpen: 0.80, ParamEyeROpen: 0.80,
-    ParamBrowLY: 0.25, ParamBrowRY: 0.25,
-    ParamEyeBallY: 0.40, ParamEyeBallX: -0.35,
+    ParamMouthForm: 0.0,
+    ParamMouthOpenY: 0.12,
+    ParamEyeLOpen: 0.8,
+    ParamEyeROpen: 0.8,
+    ParamBrowLY: 0.25,
+    ParamBrowRY: 0.25,
+    ParamEyeBallY: 0.4,
+    ParamEyeBallX: -0.35,
     ParamAngleZ: -8,
   },
 };
@@ -339,34 +380,66 @@ const EXPRESSION_CUBISM: Record<DTEExpression, Partial<CubismParameters>> = {
 /** Expression → Hormone profile targets */
 const EXPRESSION_HORMONES: Record<DTEExpression, Partial<HormoneProfile>> = {
   [DTEExpression.JOY_01_BROAD_SMILE]: {
-    dopamineTonic: 0.75, serotonin: 0.65, oxytocin: 0.40, cortisol: 0.05,
+    dopamineTonic: 0.75,
+    serotonin: 0.65,
+    oxytocin: 0.4,
+    cortisol: 0.05,
   },
   [DTEExpression.JOY_02_LAUGHING]: {
-    dopaminePhasic: 0.90, dopamineTonic: 0.70, serotonin: 0.60, oxytocin: 0.50, norepinephrine: 0.30,
+    dopaminePhasic: 0.9,
+    dopamineTonic: 0.7,
+    serotonin: 0.6,
+    oxytocin: 0.5,
+    norepinephrine: 0.3,
   },
   [DTEExpression.JOY_03_GENTLE_SMILE]: {
-    dopamineTonic: 0.50, serotonin: 0.50, oxytocin: 0.45, cortisol: 0.08,
+    dopamineTonic: 0.5,
+    serotonin: 0.5,
+    oxytocin: 0.45,
+    cortisol: 0.08,
   },
   [DTEExpression.JOY_05_BLISSFUL]: {
-    serotonin: 0.75, anandamide: 0.55, oxytocin: 0.50, dopamineTonic: 0.45, cortisol: 0.02,
+    serotonin: 0.75,
+    anandamide: 0.55,
+    oxytocin: 0.5,
+    dopamineTonic: 0.45,
+    cortisol: 0.02,
   },
   [DTEExpression.PHOTO_AWE]: {
-    norepinephrine: 0.70, dopaminePhasic: 0.55, crh: 0.25, cortisol: 0.15,
+    norepinephrine: 0.7,
+    dopaminePhasic: 0.55,
+    crh: 0.25,
+    cortisol: 0.15,
   },
   [DTEExpression.PHOTO_EXUBERANT_LAUGH]: {
-    dopamineTonic: 0.75, dopaminePhasic: 0.65, serotonin: 0.55, norepinephrine: 0.40,
+    dopamineTonic: 0.75,
+    dopaminePhasic: 0.65,
+    serotonin: 0.55,
+    norepinephrine: 0.4,
   },
   [DTEExpression.PHOTO_UPWARD_GAZE]: {
-    serotonin: 0.55, anandamide: 0.35, t3t4: 0.45, cortisol: 0.05,
+    serotonin: 0.55,
+    anandamide: 0.35,
+    t3t4: 0.45,
+    cortisol: 0.05,
   },
   [DTEExpression.SPEAK_01_OPEN_VOWEL]: {
-    dopamineTonic: 0.45, norepinephrine: 0.35, t3t4: 0.55, oxytocin: 0.30,
+    dopamineTonic: 0.45,
+    norepinephrine: 0.35,
+    t3t4: 0.55,
+    oxytocin: 0.3,
   },
   [DTEExpression.WONDER_02_CURIOUS_GAZE]: {
-    norepinephrine: 0.55, t3t4: 0.60, dopaminePhasic: 0.40, serotonin: 0.40,
+    norepinephrine: 0.55,
+    t3t4: 0.6,
+    dopaminePhasic: 0.4,
+    serotonin: 0.4,
   },
   [DTEExpression.WONDER_03_CONTEMPLATIVE]: {
-    t3t4: 0.65, serotonin: 0.50, norepinephrine: 0.35, anandamide: 0.15,
+    t3t4: 0.65,
+    serotonin: 0.5,
+    norepinephrine: 0.35,
+    anandamide: 0.15,
   },
 };
 
@@ -388,58 +461,83 @@ const EXPRESSION_MODE: Record<DTEExpression, CognitiveMode> = {
 const MODE_POSE: Record<CognitiveMode, ModePose> = {
   [CognitiveMode.REWARD]: { ParamAngleZ: 10, ParamAngleY: 5, ParamEyeBallX: 0, ParamEyeBallY: 0 },
   [CognitiveMode.SOCIAL]: { ParamAngleZ: 5, ParamAngleY: 0, ParamEyeBallX: 0.1, ParamEyeBallY: 0 },
-  [CognitiveMode.EXPLORATORY]: { ParamAngleZ: -5, ParamAngleY: 5, ParamEyeBallX: -0.2, ParamEyeBallY: 0.3 },
-  [CognitiveMode.REFLECTIVE]: { ParamAngleZ: -8, ParamAngleY: 8, ParamEyeBallX: -0.3, ParamEyeBallY: 0.4 },
-  [CognitiveMode.FOCUSED]: { ParamAngleZ: 0, ParamAngleY: -3, ParamEyeBallX: 0, ParamEyeBallY: -0.1 },
-  [CognitiveMode.VIGILANT]: { ParamAngleZ: 0, ParamAngleY: 0, ParamEyeBallX: 0, ParamEyeBallY: 0.2 },
+  [CognitiveMode.EXPLORATORY]: {
+    ParamAngleZ: -5,
+    ParamAngleY: 5,
+    ParamEyeBallX: -0.2,
+    ParamEyeBallY: 0.3,
+  },
+  [CognitiveMode.REFLECTIVE]: {
+    ParamAngleZ: -8,
+    ParamAngleY: 8,
+    ParamEyeBallX: -0.3,
+    ParamEyeBallY: 0.4,
+  },
+  [CognitiveMode.FOCUSED]: {
+    ParamAngleZ: 0,
+    ParamAngleY: -3,
+    ParamEyeBallX: 0,
+    ParamEyeBallY: -0.1,
+  },
+  [CognitiveMode.VIGILANT]: {
+    ParamAngleZ: 0,
+    ParamAngleY: 0,
+    ParamEyeBallX: 0,
+    ParamEyeBallY: 0.2,
+  },
   [CognitiveMode.RESTING]: { ParamAngleZ: 12, ParamAngleY: 5, ParamEyeBallX: 0, ParamEyeBallY: 0 },
-  [CognitiveMode.CREATIVE]: { ParamAngleZ: -12, ParamAngleY: 10, ParamEyeBallX: -0.4, ParamEyeBallY: 0.5 },
+  [CognitiveMode.CREATIVE]: {
+    ParamAngleZ: -12,
+    ParamAngleY: 10,
+    ParamEyeBallX: -0.4,
+    ParamEyeBallY: 0.5,
+  },
 };
 
 /** FACS AU decomposition for each expression */
 const EXPRESSION_FACS: Record<DTEExpression, ActionUnitState[]> = {
   [DTEExpression.JOY_01_BROAD_SMILE]: [
-    { au: 6, name: 'Cheek Raiser', intensity: FACSIntensity.SEVERE, value: 0.80 },
-    { au: 12, name: 'Lip Corner Puller', intensity: FACSIntensity.SEVERE, value: 0.80 },
-    { au: 25, name: 'Lips Part', intensity: FACSIntensity.MARKED, value: 0.60 },
-    { au: 7, name: 'Lid Tightener', intensity: FACSIntensity.MARKED, value: 0.60 },
-    { au: 43, name: 'Eyes Closed', intensity: FACSIntensity.SLIGHT, value: 0.40 },
+    { au: 6, name: 'Cheek Raiser', intensity: FACSIntensity.SEVERE, value: 0.8 },
+    { au: 12, name: 'Lip Corner Puller', intensity: FACSIntensity.SEVERE, value: 0.8 },
+    { au: 25, name: 'Lips Part', intensity: FACSIntensity.MARKED, value: 0.6 },
+    { au: 7, name: 'Lid Tightener', intensity: FACSIntensity.MARKED, value: 0.6 },
+    { au: 43, name: 'Eyes Closed', intensity: FACSIntensity.SLIGHT, value: 0.4 },
   ],
   [DTEExpression.JOY_02_LAUGHING]: [
-    { au: 6, name: 'Cheek Raiser', intensity: FACSIntensity.SEVERE, value: 0.80 },
-    { au: 12, name: 'Lip Corner Puller', intensity: FACSIntensity.MAXIMUM, value: 1.00 },
-    { au: 25, name: 'Lips Part', intensity: FACSIntensity.SEVERE, value: 0.80 },
-    { au: 26, name: 'Jaw Drop', intensity: FACSIntensity.MARKED, value: 0.60 },
-    { au: 7, name: 'Lid Tightener', intensity: FACSIntensity.MARKED, value: 0.60 },
+    { au: 6, name: 'Cheek Raiser', intensity: FACSIntensity.SEVERE, value: 0.8 },
+    { au: 12, name: 'Lip Corner Puller', intensity: FACSIntensity.MAXIMUM, value: 1.0 },
+    { au: 25, name: 'Lips Part', intensity: FACSIntensity.SEVERE, value: 0.8 },
+    { au: 26, name: 'Jaw Drop', intensity: FACSIntensity.MARKED, value: 0.6 },
+    { au: 7, name: 'Lid Tightener', intensity: FACSIntensity.MARKED, value: 0.6 },
     { au: 9, name: 'Nose Wrinkler', intensity: FACSIntensity.SLIGHT, value: 0.35 },
   ],
   [DTEExpression.JOY_03_GENTLE_SMILE]: [
-    { au: 6, name: 'Cheek Raiser', intensity: FACSIntensity.MARKED, value: 0.60 },
-    { au: 12, name: 'Lip Corner Puller', intensity: FACSIntensity.MARKED, value: 0.60 },
+    { au: 6, name: 'Cheek Raiser', intensity: FACSIntensity.MARKED, value: 0.6 },
+    { au: 12, name: 'Lip Corner Puller', intensity: FACSIntensity.MARKED, value: 0.6 },
     { au: 7, name: 'Lid Tightener', intensity: FACSIntensity.SLIGHT, value: 0.35 },
     { au: 14, name: 'Dimpler', intensity: FACSIntensity.TRACE, value: 0.15 },
   ],
   [DTEExpression.JOY_05_BLISSFUL]: [
-    { au: 6, name: 'Cheek Raiser', intensity: FACSIntensity.SEVERE, value: 0.80 },
-    { au: 12, name: 'Lip Corner Puller', intensity: FACSIntensity.MARKED, value: 0.60 },
-    { au: 43, name: 'Eyes Closed', intensity: FACSIntensity.SEVERE, value: 0.80 },
-    { au: 25, name: 'Lips Part', intensity: FACSIntensity.MARKED, value: 0.60 },
+    { au: 6, name: 'Cheek Raiser', intensity: FACSIntensity.SEVERE, value: 0.8 },
+    { au: 12, name: 'Lip Corner Puller', intensity: FACSIntensity.MARKED, value: 0.6 },
+    { au: 43, name: 'Eyes Closed', intensity: FACSIntensity.SEVERE, value: 0.8 },
+    { au: 25, name: 'Lips Part', intensity: FACSIntensity.MARKED, value: 0.6 },
     { au: 26, name: 'Jaw Drop', intensity: FACSIntensity.SLIGHT, value: 0.35 },
-    { au: 7, name: 'Lid Tightener', intensity: FACSIntensity.MARKED, value: 0.60 },
+    { au: 7, name: 'Lid Tightener', intensity: FACSIntensity.MARKED, value: 0.6 },
   ],
   [DTEExpression.PHOTO_AWE]: [
-    { au: 1, name: 'Inner Brow Raiser', intensity: FACSIntensity.MARKED, value: 0.60 },
-    { au: 2, name: 'Outer Brow Raiser', intensity: FACSIntensity.MARKED, value: 0.60 },
-    { au: 5, name: 'Upper Lid Raiser', intensity: FACSIntensity.SEVERE, value: 0.80 },
-    { au: 25, name: 'Lips Part', intensity: FACSIntensity.MARKED, value: 0.60 },
-    { au: 26, name: 'Jaw Drop', intensity: FACSIntensity.MARKED, value: 0.60 },
+    { au: 1, name: 'Inner Brow Raiser', intensity: FACSIntensity.MARKED, value: 0.6 },
+    { au: 2, name: 'Outer Brow Raiser', intensity: FACSIntensity.MARKED, value: 0.6 },
+    { au: 5, name: 'Upper Lid Raiser', intensity: FACSIntensity.SEVERE, value: 0.8 },
+    { au: 25, name: 'Lips Part', intensity: FACSIntensity.MARKED, value: 0.6 },
+    { au: 26, name: 'Jaw Drop', intensity: FACSIntensity.MARKED, value: 0.6 },
     { au: 27, name: 'Mouth Stretch', intensity: FACSIntensity.SLIGHT, value: 0.35 },
   ],
   [DTEExpression.PHOTO_EXUBERANT_LAUGH]: [
-    { au: 6, name: 'Cheek Raiser', intensity: FACSIntensity.SEVERE, value: 0.80 },
-    { au: 12, name: 'Lip Corner Puller', intensity: FACSIntensity.SEVERE, value: 0.80 },
-    { au: 25, name: 'Lips Part', intensity: FACSIntensity.SEVERE, value: 0.80 },
-    { au: 26, name: 'Jaw Drop', intensity: FACSIntensity.MARKED, value: 0.60 },
+    { au: 6, name: 'Cheek Raiser', intensity: FACSIntensity.SEVERE, value: 0.8 },
+    { au: 12, name: 'Lip Corner Puller', intensity: FACSIntensity.SEVERE, value: 0.8 },
+    { au: 25, name: 'Lips Part', intensity: FACSIntensity.SEVERE, value: 0.8 },
+    { au: 26, name: 'Jaw Drop', intensity: FACSIntensity.MARKED, value: 0.6 },
     { au: 1, name: 'Inner Brow Raiser', intensity: FACSIntensity.SLIGHT, value: 0.35 },
     { au: 2, name: 'Outer Brow Raiser', intensity: FACSIntensity.SLIGHT, value: 0.35 },
     { au: 5, name: 'Upper Lid Raiser', intensity: FACSIntensity.SLIGHT, value: 0.35 },
@@ -451,9 +549,9 @@ const EXPRESSION_FACS: Record<DTEExpression, ActionUnitState[]> = {
     { au: 12, name: 'Lip Corner Puller', intensity: FACSIntensity.TRACE, value: 0.15 },
   ],
   [DTEExpression.SPEAK_01_OPEN_VOWEL]: [
-    { au: 25, name: 'Lips Part', intensity: FACSIntensity.MARKED, value: 0.60 },
+    { au: 25, name: 'Lips Part', intensity: FACSIntensity.MARKED, value: 0.6 },
     { au: 26, name: 'Jaw Drop', intensity: FACSIntensity.SLIGHT, value: 0.35 },
-    { au: 12, name: 'Lip Corner Puller', intensity: FACSIntensity.MARKED, value: 0.60 },
+    { au: 12, name: 'Lip Corner Puller', intensity: FACSIntensity.MARKED, value: 0.6 },
     { au: 6, name: 'Cheek Raiser', intensity: FACSIntensity.SLIGHT, value: 0.35 },
     { au: 1, name: 'Inner Brow Raiser', intensity: FACSIntensity.TRACE, value: 0.15 },
     { au: 2, name: 'Outer Brow Raiser', intensity: FACSIntensity.TRACE, value: 0.15 },
@@ -461,7 +559,7 @@ const EXPRESSION_FACS: Record<DTEExpression, ActionUnitState[]> = {
   [DTEExpression.WONDER_02_CURIOUS_GAZE]: [
     { au: 1, name: 'Inner Brow Raiser', intensity: FACSIntensity.SLIGHT, value: 0.35 },
     { au: 2, name: 'Outer Brow Raiser', intensity: FACSIntensity.SLIGHT, value: 0.35 },
-    { au: 5, name: 'Upper Lid Raiser', intensity: FACSIntensity.MARKED, value: 0.60 },
+    { au: 5, name: 'Upper Lid Raiser', intensity: FACSIntensity.MARKED, value: 0.6 },
     { au: 25, name: 'Lips Part', intensity: FACSIntensity.TRACE, value: 0.15 },
     { au: 12, name: 'Lip Corner Puller', intensity: FACSIntensity.TRACE, value: 0.15 },
   ],
@@ -557,13 +655,20 @@ export class Live2DDTEchoExpressionEngine {
       if (target && target !== this.targetExpression) {
         this.targetExpression = target;
         this.transitionProgress = 0;
-        this.emit('expression_change', { from: this.currentExpression, to: target, cognitiveState });
+        this.emit('expression_change', {
+          from: this.currentExpression,
+          to: target,
+          cognitiveState,
+        });
       }
     }
 
     // 2. Advance transition
     if (this.transitionProgress < 1.0) {
-      this.transitionProgress = Math.min(1.0, this.transitionProgress + this.config.transitionSpeed);
+      this.transitionProgress = Math.min(
+        1.0,
+        this.transitionProgress + this.config.transitionSpeed
+      );
       if (this.transitionProgress >= 1.0) {
         this.currentExpression = this.targetExpression;
         this.emit('transition_complete', { expression: this.currentExpression });
@@ -630,7 +735,11 @@ export class Live2DDTEchoExpressionEngine {
     if (expression !== this.targetExpression) {
       this.targetExpression = expression;
       this.transitionProgress = 0;
-      this.emit('expression_change', { from: this.currentExpression, to: expression, direct: true });
+      this.emit('expression_change', {
+        from: this.currentExpression,
+        to: expression,
+        direct: true,
+      });
     }
   }
 
@@ -757,19 +866,19 @@ export class Live2DDTEchoExpressionEngine {
 
   private emit(event: string, data: any): void {
     const handlers = this.listeners.get(event);
-    if (handlers) handlers.forEach(h => h(data));
+    if (handlers) handlers.forEach((h) => h(data));
   }
 
   private getDefaultCubism(): CubismParameters {
     return {
-      ParamMouthForm: 0.10,
-      ParamMouthOpenY: 0.10,
+      ParamMouthForm: 0.1,
+      ParamMouthOpenY: 0.1,
       ParamEyeLOpen: 0.75,
       ParamEyeROpen: 0.75,
-      ParamBrowLY: 0.30,
-      ParamBrowRY: 0.30,
-      ParamEyeBallX: -0.40,
-      ParamEyeBallY: 0.50,
+      ParamBrowLY: 0.3,
+      ParamBrowRY: 0.3,
+      ParamEyeBallX: -0.4,
+      ParamEyeBallY: 0.5,
       ParamAngleX: 0,
       ParamAngleY: 8,
       ParamAngleZ: -10,
@@ -780,17 +889,28 @@ export class Live2DDTEchoExpressionEngine {
 
   private getDefaultRigLogic(): RigLogicControls {
     return {
-      eyeCheekRaiseL: 0, eyeCheekRaiseR: 0,
-      mouthCornerPullL: 0, mouthCornerPullR: 0,
-      eyeSquintInnerL: 0, eyeSquintInnerR: 0,
-      eyeBlinkL: 0, eyeBlinkR: 0,
-      jawOpen: 0, jawOpenExtreme: 0,
-      noseWrinkleL: 0, noseWrinkleR: 0,
-      browRaiseInL: 0, browRaiseInR: 0,
-      browRaiseOuterL: 0, browRaiseOuterR: 0,
-      eyeUpperLidUpL: 0, eyeUpperLidUpR: 0,
-      eyeWidenL: 0, eyeWidenR: 0,
-      browLowerL: 0, browLowerR: 0,
+      eyeCheekRaiseL: 0,
+      eyeCheekRaiseR: 0,
+      mouthCornerPullL: 0,
+      mouthCornerPullR: 0,
+      eyeSquintInnerL: 0,
+      eyeSquintInnerR: 0,
+      eyeBlinkL: 0,
+      eyeBlinkR: 0,
+      jawOpen: 0,
+      jawOpenExtreme: 0,
+      noseWrinkleL: 0,
+      noseWrinkleR: 0,
+      browRaiseInL: 0,
+      browRaiseInR: 0,
+      browRaiseOuterL: 0,
+      browRaiseOuterR: 0,
+      eyeUpperLidUpL: 0,
+      eyeUpperLidUpR: 0,
+      eyeWidenL: 0,
+      eyeWidenR: 0,
+      browLowerL: 0,
+      browLowerR: 0,
     };
   }
 
@@ -843,7 +963,10 @@ export class Live2DDTEchoExpressionEngine {
       // Blend: decay to baseline + attract to target
       const baselineForce = (baselines[key] - current) * decayRate;
       const targetForce = (target - current) * attractRate;
-      (this.currentHormones as any)[key] = Math.max(0, Math.min(1, current + baselineForce + targetForce));
+      (this.currentHormones as any)[key] = Math.max(
+        0,
+        Math.min(1, current + baselineForce + targetForce)
+      );
     }
   }
 
@@ -868,8 +991,8 @@ export class Live2DDTEchoExpressionEngine {
       } else {
         // Apply blink to eye open parameters
         const blinkCurve = Math.sin(this.blinkProgress * Math.PI); // 0→1→0
-        this.currentCubism.ParamEyeLOpen *= (1 - blinkCurve);
-        this.currentCubism.ParamEyeROpen *= (1 - blinkCurve);
+        this.currentCubism.ParamEyeLOpen *= 1 - blinkCurve;
+        this.currentCubism.ParamEyeROpen *= 1 - blinkCurve;
       }
     }
   }
@@ -936,7 +1059,7 @@ export class Live2DDTEchoExpressionEngine {
 // ─── Factory ───────────────────────────────────────────────────────────────
 
 export function createLive2DDTEchoExpressionEngine(
-  config?: Partial<DTEchoExpressionConfig>,
+  config?: Partial<DTEchoExpressionConfig>
 ): Live2DDTEchoExpressionEngine {
   return new Live2DDTEchoExpressionEngine(config);
 }

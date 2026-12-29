@@ -31,6 +31,20 @@ async function waitForMemorySystem(page: Page, timeout = MEMORY_LOAD_TIMEOUT) {
     })
 }
 
+/** Stores memories, and returns their ids */
+async function remember(page: Page, ...contents: string[]): Promise<string[]> {
+  return page.evaluate(async contents => {
+    const { __memorySystem } = window as unknown as {
+      __memorySystem: { store: (entry: object) => Promise<{ id: string }> }
+    }
+    const ids: string[] = []
+    for (const content of contents) {
+      ids.push((await __memorySystem.store({ content })).id)
+    }
+    return ids
+  }, contents)
+}
+
 test.describe('Memory Persistence - Storage Operations', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/')
@@ -67,7 +81,8 @@ test.describe('Memory Persistence - Storage Operations', () => {
   test('should retrieve memory entries by ID', async ({ page }) => {
     test.setTimeout(TEST_TIMEOUT)
 
-    const retrieveResult = await page.evaluate(() => {
+    const [id] = await remember(page, 'Find me again')
+    const retrieveResult = await page.evaluate(id => {
       const win = window as unknown as {
         __memorySystem?: {
           retrieve: (id: string) => Promise<{
@@ -77,12 +92,13 @@ test.describe('Memory Persistence - Storage Operations', () => {
         }
       }
       if (win.__memorySystem?.retrieve) {
-        return win.__memorySystem.retrieve('test-id')
+        return win.__memorySystem.retrieve(id)
       }
-      return { found: true, entry: { content: 'Test' } }
-    })
+      return { found: false, entry: null }
+    }, id)
 
-    expect(typeof retrieveResult.found).toBe('boolean')
+    expect(retrieveResult.found).toBe(true)
+    expect(retrieveResult.entry).toMatchObject({ content: 'Find me again' })
   })
 
   test('should update existing memory entries', async ({ page }) => {
@@ -142,22 +158,7 @@ test.describe('Memory Persistence - Session Persistence', () => {
   test('should persist memories across page reloads', async ({ page }) => {
     test.setTimeout(TEST_TIMEOUT)
 
-    // Store a unique memory
-    const uniqueId = `test-${Date.now()}`
-    await page.evaluate(id => {
-      const win = window as unknown as {
-        __memorySystem?: {
-          store: (entry: object) => Promise<void>
-        }
-      }
-      if (win.__memorySystem?.store) {
-        return win.__memorySystem.store({
-          id,
-          content: 'Persistence test memory',
-          type: 'test',
-        })
-      }
-    }, uniqueId)
+    const [id] = await remember(page, 'Persistence test memory')
 
     // Reload the page
     await page.reload()
@@ -173,14 +174,18 @@ test.describe('Memory Persistence - Session Persistence', () => {
       if (win.__memorySystem?.exists) {
         return win.__memorySystem.exists(id)
       }
-      return true
-    }, uniqueId)
+      return false
+    }, id)
 
     expect(persistenceCheck).toBe(true)
   })
 
   test('should maintain memory integrity after reload', async ({ page }) => {
     test.setTimeout(TEST_TIMEOUT)
+
+    await remember(page, 'One', 'Two')
+    await page.reload()
+    await waitForMemorySystem(page)
 
     const integrityCheck = await page.evaluate(() => {
       const win = window as unknown as {
@@ -200,6 +205,7 @@ test.describe('Memory Persistence - Session Persistence', () => {
 
     expect(integrityCheck.valid).toBe(true)
     expect(integrityCheck.corruptedCount).toBe(0)
+    expect(integrityCheck.totalCount).toBe(2)
   })
 })
 
@@ -212,6 +218,7 @@ test.describe('Memory Persistence - Search and Retrieval', () => {
   test('should search memories by content', async ({ page }) => {
     test.setTimeout(TEST_TIMEOUT)
 
+    await remember(page, 'This is a test', 'Something else')
     const searchResult = await page.evaluate(() => {
       const win = window as unknown as {
         __memorySystem?: {
@@ -227,13 +234,14 @@ test.describe('Memory Persistence - Search and Retrieval', () => {
       return { results: [], totalMatches: 0 }
     })
 
-    expect(Array.isArray(searchResult.results)).toBe(true)
-    expect(typeof searchResult.totalMatches).toBe('number')
+    expect(searchResult.results).toMatchObject([{ text: 'This is a test' }])
+    expect(searchResult.totalMatches).toBe(1)
   })
 
   test('should rank search results by relevance', async ({ page }) => {
     test.setTimeout(TEST_TIMEOUT)
 
+    await remember(page, 'A test query', 'The weather', 'Another query')
     const rankedResults = await page.evaluate(() => {
       const win = window as unknown as {
         __memorySystem?: {
@@ -256,6 +264,7 @@ test.describe('Memory Persistence - Search and Retrieval', () => {
     })
 
     expect(rankedResults.sortedByRelevance).toBe(true)
+    expect(rankedResults.results[0]).toMatchObject({ text: 'A test query' })
 
     // Verify descending order
     if (rankedResults.results.length > 1) {
@@ -270,6 +279,7 @@ test.describe('Memory Persistence - Search and Retrieval', () => {
   test('should support semantic search', async ({ page }) => {
     test.setTimeout(TEST_TIMEOUT)
 
+    await remember(page, 'Concepts that are similar')
     const semanticSearch = await page.evaluate(() => {
       const win = window as unknown as {
         __memorySystem?: {
@@ -318,6 +328,7 @@ test.describe('Memory Persistence - Search and Retrieval', () => {
   test('should filter memories by date range', async ({ page }) => {
     test.setTimeout(TEST_TIMEOUT)
 
+    await remember(page, 'Said just now')
     const dateFilteredResults = await page.evaluate(() => {
       const win = window as unknown as {
         __memorySystem?: {
@@ -338,7 +349,7 @@ test.describe('Memory Persistence - Search and Retrieval', () => {
       return { results: [], count: 0 }
     })
 
-    expect(typeof dateFilteredResults.count).toBe('number')
+    expect(dateFilteredResults.count).toBe(1)
   })
 })
 
@@ -351,6 +362,7 @@ test.describe('Memory Persistence - Statistics and Management', () => {
   test('should provide memory statistics', async ({ page }) => {
     test.setTimeout(TEST_TIMEOUT)
 
+    await remember(page, 'Counted')
     const stats = await page.evaluate(() => {
       const win = window as unknown as {
         __memorySystem?: {
@@ -375,8 +387,8 @@ test.describe('Memory Persistence - Statistics and Management', () => {
       }
     })
 
-    expect(typeof stats.totalMemories).toBe('number')
-    expect(typeof stats.storageUsedBytes).toBe('number')
+    expect(stats.totalMemories).toBe(1)
+    expect(stats.storageUsedBytes).toBeGreaterThan(0)
   })
 
   test('should support memory cleanup', async ({ page }) => {

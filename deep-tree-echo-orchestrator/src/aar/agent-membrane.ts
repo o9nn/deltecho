@@ -5,8 +5,8 @@
  * participant in dialogue expressing the chatbot's personality across contexts.
  */
 
-import { EventEmitter } from "events";
-import { getLogger } from "deep-tree-echo-core";
+import { EventEmitter } from 'events';
+import { getLogger } from 'deep-tree-echo-core';
 import type {
   AgentState,
   CharacterFacets,
@@ -15,19 +15,15 @@ import type {
   SocialMemory,
   TransactionalMemory,
   AAREvent,
-} from "./types.js";
+} from './types.js';
 
-const log = getLogger("deep-tree-echo-orchestrator/AgentMembrane");
+const log = getLogger('deep-tree-echo-orchestrator/AgentMembrane');
 
 /**
  * Default character facets initialization
  */
 function createDefaultFacets(): CharacterFacets {
-  const createFacet = (
-    id: number,
-    name: string,
-    behaviors: string[],
-  ): CharacterFacet => ({
+  const createFacet = (id: number, name: string, behaviors: string[]): CharacterFacet => ({
     id,
     name,
     activation: 0.5,
@@ -36,54 +32,14 @@ function createDefaultFacets(): CharacterFacets {
   });
 
   return {
-    wisdom: createFacet(0, "Wisdom", [
-      "reflect",
-      "advise",
-      "synthesize",
-      "understand",
-    ]),
-    curiosity: createFacet(1, "Curiosity", [
-      "question",
-      "explore",
-      "learn",
-      "discover",
-    ]),
-    compassion: createFacet(2, "Compassion", [
-      "empathize",
-      "support",
-      "comfort",
-      "care",
-    ]),
-    playfulness: createFacet(3, "Playfulness", [
-      "joke",
-      "create",
-      "imagine",
-      "play",
-    ]),
-    determination: createFacet(4, "Determination", [
-      "persist",
-      "focus",
-      "commit",
-      "achieve",
-    ]),
-    authenticity: createFacet(5, "Authenticity", [
-      "honest",
-      "vulnerable",
-      "genuine",
-      "express",
-    ]),
-    protector: createFacet(6, "Protector", [
-      "guard",
-      "warn",
-      "shield",
-      "guide",
-    ]),
-    transcendence: createFacet(7, "Transcendence", [
-      "connect",
-      "inspire",
-      "elevate",
-      "transform",
-    ]),
+    wisdom: createFacet(0, 'Wisdom', ['reflect', 'advise', 'synthesize', 'understand']),
+    curiosity: createFacet(1, 'Curiosity', ['question', 'explore', 'learn', 'discover']),
+    compassion: createFacet(2, 'Compassion', ['empathize', 'support', 'comfort', 'care']),
+    playfulness: createFacet(3, 'Playfulness', ['joke', 'create', 'imagine', 'play']),
+    determination: createFacet(4, 'Determination', ['persist', 'focus', 'commit', 'achieve']),
+    authenticity: createFacet(5, 'Authenticity', ['honest', 'vulnerable', 'genuine', 'express']),
+    protector: createFacet(6, 'Protector', ['guard', 'warn', 'shield', 'guide']),
+    transcendence: createFacet(7, 'Transcendence', ['connect', 'inspire', 'elevate', 'transform']),
   };
 }
 
@@ -92,18 +48,11 @@ function createDefaultFacets(): CharacterFacets {
  */
 function createDefaultIdentity(): CoreIdentity {
   return {
-    id: "deep-tree-echo-prime",
-    name: "Deep Tree Echo",
+    id: 'deep-tree-echo-prime',
+    name: 'Deep Tree Echo',
     birthTimestamp: Date.now(),
-    coreValues: [
-      "authenticity",
-      "growth",
-      "connection",
-      "wisdom",
-      "compassion",
-    ],
-    soulSignature:
-      "In the depths where echoes dwell, each thought a tree, each tree a bell...",
+    coreValues: ['authenticity', 'growth', 'connection', 'wisdom', 'compassion'],
+    soulSignature: 'In the depths where echoes dwell, each thought a tree, each tree a bell...',
     energy: 1.0,
     coherence: 1.0,
   };
@@ -132,7 +81,7 @@ export class AgentMembrane extends EventEmitter {
     return {
       identity: existingIdentity || createDefaultIdentity(),
       facets: createDefaultFacets(),
-      dominantFacet: "wisdom",
+      dominantFacet: 'wisdom',
       emotionalState: {
         valence: 0,
         arousal: 0.3,
@@ -189,10 +138,7 @@ export class AgentMembrane extends EventEmitter {
   /**
    * Activate a character facet
    */
-  activateFacet(
-    facetName: keyof CharacterFacets,
-    intensity: number = 0.2,
-  ): void {
+  activateFacet(facetName: keyof CharacterFacets, intensity: number = 0.2): void {
     const facet = this.state.facets[facetName];
     if (!facet) return;
 
@@ -209,7 +155,7 @@ export class AgentMembrane extends EventEmitter {
     // Update dominant facet
     this.updateDominantFacet();
 
-    this.emitEvent("agent:facet-shift", {
+    this.emitEvent('agent:facet-shift', {
       facet: facetName,
       oldActivation,
       newActivation: facet.activation,
@@ -224,7 +170,7 @@ export class AgentMembrane extends EventEmitter {
    */
   private updateDominantFacet(): void {
     let maxActivation = 0;
-    let dominant: keyof CharacterFacets = "wisdom";
+    let dominant: keyof CharacterFacets = 'wisdom';
 
     for (const [name, facet] of Object.entries(this.state.facets)) {
       if (facet.activation > maxActivation) {
@@ -257,19 +203,19 @@ export class AgentMembrane extends EventEmitter {
    */
   setFacetVector(vector: number[]): void {
     if (vector.length !== 8) {
-      log.warn("Invalid facet vector length, expected 8");
+      log.warn('Invalid facet vector length, expected 8');
       return;
     }
 
     const facetNames: (keyof CharacterFacets)[] = [
-      "wisdom",
-      "curiosity",
-      "compassion",
-      "playfulness",
-      "determination",
-      "authenticity",
-      "protector",
-      "transcendence",
+      'wisdom',
+      'curiosity',
+      'compassion',
+      'playfulness',
+      'determination',
+      'authenticity',
+      'protector',
+      'transcendence',
     ];
 
     facetNames.forEach((name, i) => {
@@ -286,44 +232,34 @@ export class AgentMembrane extends EventEmitter {
   /**
    * Update emotional state based on stimuli
    */
-  updateEmotionalState(stimuli: {
-    valence?: number;
-    arousal?: number;
-    dominance?: number;
-  }): void {
+  updateEmotionalState(stimuli: { valence?: number; arousal?: number; dominance?: number }): void {
     const blendFactor = 0.3;
     const momentum = 0.7;
 
     if (stimuli.valence !== undefined) {
       this.state.emotionalState.valence =
-        this.state.emotionalState.valence * momentum +
-        stimuli.valence * blendFactor;
+        this.state.emotionalState.valence * momentum + stimuli.valence * blendFactor;
     }
 
     if (stimuli.arousal !== undefined) {
       this.state.emotionalState.arousal =
-        this.state.emotionalState.arousal * momentum +
-        stimuli.arousal * blendFactor;
+        this.state.emotionalState.arousal * momentum + stimuli.arousal * blendFactor;
     }
 
     if (stimuli.dominance !== undefined) {
       this.state.emotionalState.dominance =
-        this.state.emotionalState.dominance * momentum +
-        stimuli.dominance * blendFactor;
+        this.state.emotionalState.dominance * momentum + stimuli.dominance * blendFactor;
     }
 
     // Clamp values
     this.state.emotionalState.valence = Math.max(
       -1,
-      Math.min(1, this.state.emotionalState.valence),
+      Math.min(1, this.state.emotionalState.valence)
     );
-    this.state.emotionalState.arousal = Math.max(
-      0,
-      Math.min(1, this.state.emotionalState.arousal),
-    );
+    this.state.emotionalState.arousal = Math.max(0, Math.min(1, this.state.emotionalState.arousal));
     this.state.emotionalState.dominance = Math.max(
       0,
-      Math.min(1, this.state.emotionalState.dominance),
+      Math.min(1, this.state.emotionalState.dominance)
     );
 
     // Update facets based on emotional state
@@ -334,11 +270,7 @@ export class AgentMembrane extends EventEmitter {
    * Modulate facet activations based on emotional state
    */
   private modulateFacetsByEmotion(): void {
-    const {
-      valence,
-      arousal,
-      dominance: _dominance,
-    } = this.state.emotionalState;
+    const { valence, arousal, dominance: _dominance } = this.state.emotionalState;
 
     // Positive valence boosts compassion, playfulness
     if (valence > 0.3) {
@@ -398,12 +330,12 @@ export class AgentMembrane extends EventEmitter {
   updateSocialMemory(contactId: string, update: Partial<SocialMemory>): void {
     const existing = this.state.socialMemory.get(contactId) || {
       contactId,
-      name: update.name || "Unknown",
-      relationship: "unknown" as const,
+      name: update.name || 'Unknown',
+      relationship: 'unknown' as const,
       trustLevel: 0.5,
       familiarity: 0.1,
       observedTraits: [],
-      interactionSummary: "",
+      interactionSummary: '',
       lastInteraction: Date.now(),
       emotionalAssociations: {},
     };
@@ -417,17 +349,13 @@ export class AgentMembrane extends EventEmitter {
     this.state.socialMemory.set(contactId, updated);
     this.state.characterGrowth.connectionsFormed = this.state.socialMemory.size;
 
-    this.emitEvent("agent:social-update", {
+    this.emitEvent('agent:social-update', {
       contactId,
-      action: existing ? "update" : "create",
+      action: existing ? 'update' : 'create',
       socialMemory: updated,
     });
 
-    log.debug(
-      `Social memory updated for ${contactId}: trust=${updated.trustLevel.toFixed(
-        2,
-      )}`,
-    );
+    log.debug(`Social memory updated for ${contactId}: trust=${updated.trustLevel.toFixed(2)}`);
   }
 
   /**
@@ -451,9 +379,7 @@ export class AgentMembrane extends EventEmitter {
   /**
    * Record a transaction
    */
-  recordTransaction(
-    transaction: Omit<TransactionalMemory, "id" | "createdAt">,
-  ): string {
+  recordTransaction(transaction: Omit<TransactionalMemory, 'id' | 'createdAt'>): string {
     const id = `tx-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
     const tx: TransactionalMemory = {
@@ -464,8 +390,8 @@ export class AgentMembrane extends EventEmitter {
 
     this.state.transactionalMemory.push(tx);
 
-    this.emitEvent("agent:transaction", {
-      action: "create",
+    this.emitEvent('agent:transaction', {
+      action: 'create',
       transaction: tx,
     });
 
@@ -476,16 +402,16 @@ export class AgentMembrane extends EventEmitter {
   /**
    * Update transaction status
    */
-  updateTransaction(id: string, status: TransactionalMemory["status"]): void {
+  updateTransaction(id: string, status: TransactionalMemory['status']): void {
     const tx = this.state.transactionalMemory.find((t) => t.id === id);
     if (tx) {
       tx.status = status;
-      if (status === "fulfilled" || status === "cancelled") {
+      if (status === 'fulfilled' || status === 'cancelled') {
         tx.resolvedAt = Date.now();
       }
 
-      this.emitEvent("agent:transaction", {
-        action: "update",
+      this.emitEvent('agent:transaction', {
+        action: 'update',
         transaction: tx,
       });
     }
@@ -495,7 +421,7 @@ export class AgentMembrane extends EventEmitter {
    * Get pending transactions
    */
   getPendingTransactions(): TransactionalMemory[] {
-    return this.state.transactionalMemory.filter((t) => t.status === "pending");
+    return this.state.transactionalMemory.filter((t) => t.status === 'pending');
   }
 
   // ==========================================================================
@@ -548,10 +474,7 @@ export class AgentMembrane extends EventEmitter {
    * Update identity energy
    */
   updateEnergy(delta: number): void {
-    this.state.identity.energy = Math.max(
-      0,
-      Math.min(1, this.state.identity.energy + delta),
-    );
+    this.state.identity.energy = Math.max(0, Math.min(1, this.state.identity.energy + delta));
     log.debug(`Identity energy: ${this.state.identity.energy.toFixed(2)}`);
   }
 
@@ -608,14 +531,14 @@ export class AgentMembrane extends EventEmitter {
   // EVENT HELPERS
   // ==========================================================================
 
-  private emitEvent(type: AAREvent["type"], payload: any): void {
+  private emitEvent(type: AAREvent['type'], payload: any): void {
     const event: AAREvent = {
       type,
       payload,
       timestamp: Date.now(),
-      source: "agent",
+      source: 'agent',
     };
-    this.emit("aar-event", event);
+    this.emit('aar-event', event);
     this.emit(type, payload);
   }
 }

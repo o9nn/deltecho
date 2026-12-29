@@ -505,9 +505,10 @@ export class Sys6Dove9Synchronizer extends EventEmitter {
     averageDriftMs: number;
     syncPointCount: number;
   } {
-    const avgDrift = this.driftHistory.length > 0 
-      ? this.driftHistory.reduce((a, b) => a + Math.abs(b), 0) / this.driftHistory.length 
-      : 0;
+    const avgDrift =
+      this.driftHistory.length > 0
+        ? this.driftHistory.reduce((a, b) => a + Math.abs(b), 0) / this.driftHistory.length
+        : 0;
 
     return {
       grandCycles: this.state.currentGrandCycle,

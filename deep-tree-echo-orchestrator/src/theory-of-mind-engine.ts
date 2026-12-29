@@ -46,10 +46,10 @@ export interface InferredIntention {
 
 /** Emotional state estimate (valence-arousal model) */
 export interface EmotionEstimate {
-  valence: number;    // -1 (negative) to +1 (positive)
-  arousal: number;    // 0 (calm) to 1 (excited)
-  dominance: number;  // 0 (submissive) to 1 (dominant)
-  label: string;      // e.g., "frustrated", "engaged", "bored"
+  valence: number; // -1 (negative) to +1 (positive)
+  arousal: number; // 0 (calm) to 1 (excited)
+  dominance: number; // 0 (submissive) to 1 (dominant)
+  label: string; // e.g., "frustrated", "engaged", "bored"
 }
 
 /** Predicted future action */
@@ -64,9 +64,9 @@ export interface PredictedAction {
 export interface CooperativeAction {
   action: string;
   rationale: string;
-  synergy: number;        // 0-1: how well it complements predicted player action
-  urgency: number;        // 0-1: time sensitivity
-  prerequisite?: string;  // action that must happen first
+  synergy: number; // 0-1: how well it complements predicted player action
+  urgency: number; // 0-1: time sensitivity
+  prerequisite?: string; // action that must happen first
 }
 
 /** Complete mental model of an agent */
@@ -242,7 +242,7 @@ export class TheoryOfMindEngine extends EventEmitter {
       // Decay confidence for agents not recently observed
       const ticksSinceObservation = this.tickCount - (model.lastObservation || 0);
       if (ticksSinceObservation > 10) {
-        model.confidence *= (1 - this.config.observationDecayRate);
+        model.confidence *= 1 - this.config.observationDecayRate;
       }
 
       // Decay intention confidence
@@ -251,7 +251,7 @@ export class TheoryOfMindEngine extends EventEmitter {
       }
 
       // Remove low-confidence intentions
-      model.intentions = model.intentions.filter(i => i.confidence > 0.1);
+      model.intentions = model.intentions.filter((i) => i.confidence > 0.1);
     }
   }
 
@@ -318,7 +318,7 @@ export class TheoryOfMindEngine extends EventEmitter {
       model.emotion.valence = model.emotion.valence * 0.8 + 0.3 * 0.2;
       model.emotion.arousal = model.emotion.arousal * 0.9 + 0.4 * 0.1;
     } else if (obs.outcome === 'failure') {
-      model.emotion.valence = model.emotion.valence * 0.8 + (-0.4) * 0.2;
+      model.emotion.valence = model.emotion.valence * 0.8 + -0.4 * 0.2;
       model.emotion.arousal = model.emotion.arousal * 0.8 + 0.6 * 0.2;
     }
 
@@ -356,7 +356,7 @@ export class TheoryOfMindEngine extends EventEmitter {
     if (!inferredIntention) return;
 
     // Check if we already track this intention
-    const existing = model.intentions.find(i => i.intention === inferredIntention);
+    const existing = model.intentions.find((i) => i.intention === inferredIntention);
     if (existing) {
       existing.confidence = Math.min(1.0, existing.confidence + 0.1);
       existing.evidence.push(`${obs.action}@${obs.timestamp}`);
@@ -403,7 +403,7 @@ export class TheoryOfMindEngine extends EventEmitter {
     if (history.length < this.config.minPatternLength * 2) return;
 
     // Extract action sequences
-    const actions = history.map(h => h.action);
+    const actions = history.map((h) => h.action);
 
     // Sliding window pattern detection
     for (let len = this.config.minPatternLength; len <= Math.min(5, actions.length / 2); len++) {
@@ -416,7 +416,7 @@ export class TheoryOfMindEngine extends EventEmitter {
 
       for (const [seq, count] of patternCounts) {
         if (count >= this.config.minPatternFrequency) {
-          const existing = model.behavioralPatterns.find(p => p.id === seq);
+          const existing = model.behavioralPatterns.find((p) => p.id === seq);
           if (existing) {
             existing.frequency = count;
             existing.lastSeen = Date.now();
@@ -473,8 +473,8 @@ export class TheoryOfMindEngine extends EventEmitter {
         agentId: model.agentId,
         probability: model.deceptionProbability,
         evidence: model.intentions
-          .filter(i => i.intention.includes('deceive'))
-          .map(i => i.evidence[0] || ''),
+          .filter((i) => i.intention.includes('deceive'))
+          .map((i) => i.evidence[0] || ''),
       });
     }
   }
@@ -483,7 +483,7 @@ export class TheoryOfMindEngine extends EventEmitter {
     const predictions: PredictedAction[] = [];
 
     // Pattern-based prediction
-    const recentActions = history.slice(-5).map(h => h.action);
+    const recentActions = history.slice(-5).map((h) => h.action);
     for (const pattern of model.behavioralPatterns) {
       const seq = pattern.sequence;
       // Check if recent actions match the beginning of a pattern
@@ -519,7 +519,7 @@ export class TheoryOfMindEngine extends EventEmitter {
     // Deduplicate and sort
     const seen = new Set<string>();
     model.predictedActions = predictions
-      .filter(p => {
+      .filter((p) => {
         if (seen.has(p.action)) return false;
         seen.add(p.action);
         return true;
@@ -559,34 +559,34 @@ export class TheoryOfMindEngine extends EventEmitter {
 
   private intentionToAction(intention: string): string | null {
     const mapping: Record<string, string> = {
-      'engage_combat': 'attack',
-      'support_team': 'heal',
-      'explore_environment': 'move_forward',
-      'gather_resources': 'collect',
-      'construct': 'build',
-      'coordinate': 'signal',
-      'protect': 'defend',
-      'avoid_danger': 'retreat',
-      'economic_exchange': 'trade',
-      'gather_information': 'scan',
+      engage_combat: 'attack',
+      support_team: 'heal',
+      explore_environment: 'move_forward',
+      gather_resources: 'collect',
+      construct: 'build',
+      coordinate: 'signal',
+      protect: 'defend',
+      avoid_danger: 'retreat',
+      economic_exchange: 'trade',
+      gather_information: 'scan',
     };
     return mapping[intention] || null;
   }
 
   private findComplementaryAction(
     prediction: PredictedAction,
-    model: AgentMentalModel,
+    model: AgentMentalModel
   ): CooperativeAction | null {
     // Complementary action mapping for co-op gameplay
     const complements: Record<string, { action: string; rationale: string }> = {
-      'attack': { action: 'flank_support', rationale: 'Provide flanking support during combat' },
-      'heal': { action: 'cover_fire', rationale: 'Provide cover while ally heals' },
-      'move_forward': { action: 'scout_ahead', rationale: 'Scout ahead for threats' },
-      'collect': { action: 'guard_perimeter', rationale: 'Guard while ally gathers resources' },
-      'build': { action: 'supply_materials', rationale: 'Supply materials for construction' },
-      'defend': { action: 'reinforce_position', rationale: 'Reinforce defensive position' },
-      'retreat': { action: 'cover_retreat', rationale: 'Provide covering fire during retreat' },
-      'scan': { action: 'share_intel', rationale: 'Share gathered intelligence' },
+      attack: { action: 'flank_support', rationale: 'Provide flanking support during combat' },
+      heal: { action: 'cover_fire', rationale: 'Provide cover while ally heals' },
+      move_forward: { action: 'scout_ahead', rationale: 'Scout ahead for threats' },
+      collect: { action: 'guard_perimeter', rationale: 'Guard while ally gathers resources' },
+      build: { action: 'supply_materials', rationale: 'Supply materials for construction' },
+      defend: { action: 'reinforce_position', rationale: 'Reinforce defensive position' },
+      retreat: { action: 'cover_retreat', rationale: 'Provide covering fire during retreat' },
+      scan: { action: 'share_intel', rationale: 'Share gathered intelligence' },
     };
 
     const comp = complements[prediction.action];
@@ -604,8 +604,6 @@ export class TheoryOfMindEngine extends EventEmitter {
 /**
  * Create a TheoryOfMindEngine instance
  */
-export function createTheoryOfMindEngine(
-  config?: Partial<TheoryOfMindConfig>,
-): TheoryOfMindEngine {
+export function createTheoryOfMindEngine(config?: Partial<TheoryOfMindConfig>): TheoryOfMindEngine {
   return new TheoryOfMindEngine(config);
 }

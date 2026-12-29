@@ -3,11 +3,7 @@
  */
 
 import { describe, it, expect } from '@jest/globals';
-import {
-  GlyphFormat,
-  StrokeRenderer,
-  TrajectoryDistribution,
-} from '../src/index';
+import { GlyphFormat, StrokeRenderer, TrajectoryDistribution } from '../src/index';
 import type {
   Point2D,
   Point3D,
@@ -138,7 +134,10 @@ describe('type structures', () => {
 
   it('should construct a valid Stroke', () => {
     const s: Stroke = {
-      points: [{ x: 0, y: 0 }, { x: 1, y: 1 }],
+      points: [
+        { x: 0, y: 0 },
+        { x: 1, y: 1 },
+      ],
       thickness: [1, 2],
       color: ['#FF0000', '#00FF00'],
       timestamps: [1000, 2000],

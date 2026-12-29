@@ -73,7 +73,7 @@ describe('DovecotIPCTransport', () => {
     it('should map mailboxes to channels', async () => {
       await transport.initialize();
       const mappings = transport.getAllMappings();
-      const cognitiveMapping = mappings.find(m => m.channel === 'cognitive:process');
+      const cognitiveMapping = mappings.find((m) => m.channel === 'cognitive:process');
       expect(cognitiveMapping).toBeDefined();
       if (cognitiveMapping) {
         const channel = transport.getMailboxChannel(cognitiveMapping.mailbox);
@@ -112,7 +112,7 @@ describe('DovecotIPCTransport', () => {
   describe('message conversion', () => {
     it('should convert mail to IPC message', async () => {
       await transport.initialize();
-      
+
       const mailMessage = {
         messageId: '<test123@dove9.local>',
         from: 'user@example.com',
@@ -133,7 +133,7 @@ describe('DovecotIPCTransport', () => {
       };
 
       const ipcMessage = transport.mailToIPCMessage(mailMessage);
-      
+
       expect(ipcMessage.channel).toBe('cognitive:process');
       expect(ipcMessage.type).toBe('request');
       expect(ipcMessage.source).toBe('user@example.com');
@@ -144,27 +144,27 @@ describe('DovecotIPCTransport', () => {
   describe('subscription', () => {
     it('should subscribe to a channel', async () => {
       await transport.initialize();
-      
+
       let messageReceived = false;
       await transport.subscribe('cognitive:process', (_message: IPCMessage) => {
         messageReceived = true;
       });
-      
+
       const stats = transport.getStats();
       expect(stats.activeSubscriptions).toBe(1);
     });
 
     it('should unsubscribe from a channel', async () => {
       await transport.initialize();
-      
+
       const handler = (_message: IPCMessage) => {};
       await transport.subscribe('cognitive:process', handler);
-      
+
       let stats = transport.getStats();
       expect(stats.activeSubscriptions).toBe(1);
-      
+
       await transport.unsubscribe('cognitive:process', handler);
-      
+
       stats = transport.getStats();
       expect(stats.activeSubscriptions).toBe(0);
     });

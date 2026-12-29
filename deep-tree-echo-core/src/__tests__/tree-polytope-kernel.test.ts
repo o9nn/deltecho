@@ -206,7 +206,7 @@ describe('Tree-Polytope Kernel', () => {
 
     it('should produce unique polynomials for each tree at n=4', () => {
       const trees = enumerateRootedTrees(4);
-      const polys = trees.map(t => JSON.stringify(treeToPoly(t)));
+      const polys = trees.map((t) => JSON.stringify(treeToPoly(t)));
       const unique = new Set(polys);
       // Polynomials should be unique per tree (tree-polynomial correspondence)
       expect(unique.size).toBe(trees.length);
@@ -410,7 +410,7 @@ describe('Tree-Polytope Kernel', () => {
 
     it('should have correct top-level children', () => {
       const model = buildStructuralSelfModel();
-      const childNames = model.root.children.map(c => c.name);
+      const childNames = model.root.children.map((c) => c.name);
       expect(childNames).toContain('core');
       expect(childNames).toContain('active-inference');
       expect(childNames).toContain('consciousness');

@@ -393,10 +393,14 @@ export class Sys6MailScheduler extends EventEmitter {
       const testDove9 = testGrandStep % DOVE9_CYCLE_LENGTH;
 
       // Check Sys6 alignment (within tolerance steps of target)
-      const sys6Aligned = Math.abs(testSys6 - targetSys6Step) <= SYS6_ALIGNMENT_TOLERANCE || testSys6 >= targetSys6Step - SYS6_ALIGNMENT_TOLERANCE;
+      const sys6Aligned =
+        Math.abs(testSys6 - targetSys6Step) <= SYS6_ALIGNMENT_TOLERANCE ||
+        testSys6 >= targetSys6Step - SYS6_ALIGNMENT_TOLERANCE;
 
       // Check Dove9 stream alignment (within same triadic period)
-      const dove9Aligned = Math.floor(testDove9 / DOVE9_STEPS_PER_STREAM) === stream - 1 || testDove9 >= targetDove9Step;
+      const dove9Aligned =
+        Math.floor(testDove9 / DOVE9_STEPS_PER_STREAM) === stream - 1 ||
+        testDove9 >= targetDove9Step;
 
       if (sys6Aligned && dove9Aligned) {
         stepsToTarget = offset;
@@ -501,11 +505,16 @@ export class Sys6MailScheduler extends EventEmitter {
     stream: 1 | 2 | 3;
   } {
     const phase = priority >= 8 ? 1 : priority >= 4 ? 2 : 3;
-    const stage = (Math.ceil(((priority - 1) % 3 + 1) * (5 / 3))) as 1 | 2 | 3 | 4 | 5;
+    const stage = Math.ceil((((priority - 1) % 3) + 1) * (5 / 3)) as 1 | 2 | 3 | 4 | 5;
     const stream = ((this.state.currentStep % 3) + 1) as 1 | 2 | 3;
     const step = this.calculateScheduledStep(phase, stage, 1, stream);
 
-    return { step, phase: phase as 1 | 2 | 3, stage: Math.min(5, stage) as 1 | 2 | 3 | 4 | 5, stream };
+    return {
+      step,
+      phase: phase as 1 | 2 | 3,
+      stage: Math.min(5, stage) as 1 | 2 | 3 | 4 | 5,
+      stream,
+    };
   }
 
   /**

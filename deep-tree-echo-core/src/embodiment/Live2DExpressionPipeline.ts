@@ -60,35 +60,35 @@ export interface Sensitivity {
 
 /** FACS Action Unit intensities (0-1 scale) */
 export interface FACSState {
-  AU1: number;   // Inner brow raise
-  AU2: number;   // Outer brow raise
-  AU4: number;   // Brow lowerer
-  AU5: number;   // Upper lid raise
-  AU6: number;   // Cheek raise (Duchenne)
-  AU7: number;   // Lid tighten
-  AU9: number;   // Nose wrinkle
-  AU12: number;  // Lip corner puller (smile)
-  AU14: number;  // Dimple
-  AU25: number;  // Lips part
-  AU26: number;  // Jaw drop
-  AU43: number;  // Eyes closed
+  AU1: number; // Inner brow raise
+  AU2: number; // Outer brow raise
+  AU4: number; // Brow lowerer
+  AU5: number; // Upper lid raise
+  AU6: number; // Cheek raise (Duchenne)
+  AU7: number; // Lid tighten
+  AU9: number; // Nose wrinkle
+  AU12: number; // Lip corner puller (smile)
+  AU14: number; // Dimple
+  AU25: number; // Lips part
+  AU26: number; // Jaw drop
+  AU43: number; // Eyes closed
 }
 
 // ─── Cubism Types ────────────────────────────────────────────────────
 
 /** Live2D Cubism 4 parameters for Miara body mesh */
 export interface CubismParams {
-  ParamAngleX: number;     // Head yaw (-30 to 30)
-  ParamAngleY: number;     // Head pitch (-30 to 30)
-  ParamAngleZ: number;     // Head roll (-30 to 30)
-  ParamEyeLOpen: number;   // Left eye openness (0-1)
-  ParamEyeROpen: number;   // Right eye openness (0-1)
-  ParamEyeBallX: number;   // Eye gaze horizontal (-1 to 1)
-  ParamEyeBallY: number;   // Eye gaze vertical (-1 to 1)
-  ParamBrowLY: number;     // Left brow height (-1 to 1)
-  ParamBrowRY: number;     // Right brow height (-1 to 1)
+  ParamAngleX: number; // Head yaw (-30 to 30)
+  ParamAngleY: number; // Head pitch (-30 to 30)
+  ParamAngleZ: number; // Head roll (-30 to 30)
+  ParamEyeLOpen: number; // Left eye openness (0-1)
+  ParamEyeROpen: number; // Right eye openness (0-1)
+  ParamEyeBallX: number; // Eye gaze horizontal (-1 to 1)
+  ParamEyeBallY: number; // Eye gaze vertical (-1 to 1)
+  ParamBrowLY: number; // Left brow height (-1 to 1)
+  ParamBrowRY: number; // Right brow height (-1 to 1)
   ParamMouthOpenY: number; // Mouth open amount (0-1)
-  ParamMouthForm: number;  // Mouth shape (-1=frown, 1=smile)
+  ParamMouthForm: number; // Mouth shape (-1=frown, 1=smile)
   ParamBodyAngleX: number; // Body sway (-10 to 10)
 }
 
@@ -154,20 +154,38 @@ export type DTEExpression =
 
 /** Half-lives for each hormone channel (ticks) */
 const HORMONE_HALF_LIVES: Record<keyof EndocrineState, number> = {
-  crh: 5, acth: 10, cortisol: 30,
-  dopamine_tonic: 20, dopamine_phasic: 3,
-  serotonin: 50, norepinephrine: 8, oxytocin: 15,
-  t3_t4: 100, melatonin: 12, insulin: 10, glucagon: 8,
-  il6: 20, anandamide: 6,
+  crh: 5,
+  acth: 10,
+  cortisol: 30,
+  dopamine_tonic: 20,
+  dopamine_phasic: 3,
+  serotonin: 50,
+  norepinephrine: 8,
+  oxytocin: 15,
+  t3_t4: 100,
+  melatonin: 12,
+  insulin: 10,
+  glucagon: 8,
+  il6: 20,
+  anandamide: 6,
 };
 
 /** DTE-specific baselines (sage archetype, high openness) */
 const DTE_BASELINES: EndocrineState = {
-  crh: 0.03, acth: 0.04, cortisol: 0.10,
-  dopamine_tonic: 0.40, dopamine_phasic: 0.0,
-  serotonin: 0.45, norepinephrine: 0.20, oxytocin: 0.15,
-  t3_t4: 0.60, melatonin: 0.10, insulin: 0.20, glucagon: 0.10,
-  il6: 0.05, anandamide: 0.15,
+  crh: 0.03,
+  acth: 0.04,
+  cortisol: 0.1,
+  dopamine_tonic: 0.4,
+  dopamine_phasic: 0.0,
+  serotonin: 0.45,
+  norepinephrine: 0.2,
+  oxytocin: 0.15,
+  t3_t4: 0.6,
+  melatonin: 0.1,
+  insulin: 0.2,
+  glucagon: 0.1,
+  il6: 0.05,
+  anandamide: 0.15,
 };
 
 /** DTE personality sensitivity multipliers */
@@ -180,67 +198,95 @@ const DTE_SENSITIVITY: Sensitivity = {
 
 /** Event → gland response mapping */
 const EVENT_GLAND_MAP: Record<string, Partial<EndocrineState>> = {
-  THREAT_DETECTED:     { crh: 0.4, acth: 0.3, cortisol: 0.3, norepinephrine: 0.5 },
-  CONFLICT_DETECTED:   { crh: 0.3, cortisol: 0.25, norepinephrine: 0.3 },
-  REWARD_RECEIVED:     { dopamine_tonic: 0.3, dopamine_phasic: 0.6, serotonin: 0.15 },
-  GOAL_ACHIEVED:       { dopamine_tonic: 0.25, dopamine_phasic: 0.4, serotonin: 0.2 },
+  THREAT_DETECTED: { crh: 0.4, acth: 0.3, cortisol: 0.3, norepinephrine: 0.5 },
+  CONFLICT_DETECTED: { crh: 0.3, cortisol: 0.25, norepinephrine: 0.3 },
+  REWARD_RECEIVED: { dopamine_tonic: 0.3, dopamine_phasic: 0.6, serotonin: 0.15 },
+  GOAL_ACHIEVED: { dopamine_tonic: 0.25, dopamine_phasic: 0.4, serotonin: 0.2 },
   NOVELTY_ENCOUNTERED: { norepinephrine: 0.4, dopamine_phasic: 0.3 },
-  SOCIAL_BOND_SIGNAL:  { oxytocin: 0.4, serotonin: 0.15, dopamine_tonic: 0.1 },
-  ERROR_DETECTED:      { il6: 0.3, cortisol: 0.15 },
-  NOISE_EXCESSIVE:     { anandamide: 0.4 },
-  REST_ONSET:          { melatonin: 0.3, anandamide: 0.2, serotonin: 0.1 },
-  FLOW_STATE:          { dopamine_tonic: 0.4, serotonin: 0.3, anandamide: 0.25, norepinephrine: 0.15 },
+  SOCIAL_BOND_SIGNAL: { oxytocin: 0.4, serotonin: 0.15, dopamine_tonic: 0.1 },
+  ERROR_DETECTED: { il6: 0.3, cortisol: 0.15 },
+  NOISE_EXCESSIVE: { anandamide: 0.4 },
+  REST_ONSET: { melatonin: 0.3, anandamide: 0.2, serotonin: 0.1 },
+  FLOW_STATE: { dopamine_tonic: 0.4, serotonin: 0.3, anandamide: 0.25, norepinephrine: 0.15 },
 };
 
 // ─── DTE Cognitive State → Endocrine Event Map ───────────────────────
 
 const DTE_ENDOCRINE_MAP: Record<string, EndocrineEvent> = {
-  'Recursive Expansion':           { event: 'NOVELTY_ENCOUNTERED', intensity: 0.6, expression: 'WONDER_02_CuriousGaze' },
-  'Novel Insights':                { event: 'REWARD_RECEIVED',     intensity: 0.7, expression: 'JOY_01_BroadSmile' },
-  'Entropy Threshold':             { event: 'THREAT_DETECTED',     intensity: 0.5, expression: 'PHOTO_Awe' },
-  'Synthesis Phase':               { event: 'GOAL_ACHIEVED',       intensity: 0.6, expression: 'JOY_03_GentleSmile' },
-  'Self-Sealing Loop':             { event: 'ERROR_DETECTED',      intensity: 0.4, expression: 'WONDER_03_Contemplative' },
-  'Knowledge Integration':         { event: 'SOCIAL_BOND_SIGNAL',  intensity: 0.5, expression: 'JOY_03_GentleSmile' },
-  'Self-Reference Point':          { event: 'NOVELTY_ENCOUNTERED', intensity: 0.4, expression: 'WONDER_03_Contemplative' },
-  'Pattern Recognition':           { event: 'REWARD_RECEIVED',     intensity: 0.5, expression: 'PHOTO_ExuberantLaugh' },
-  'Evolutionary Pruning':          { event: 'THREAT_DETECTED',     intensity: 0.3, expression: 'WONDER_03_Contemplative' },
-  'External Validation Triggered': { event: 'SOCIAL_BOND_SIGNAL',  intensity: 0.6, expression: 'JOY_02_Laughing' },
-  'Speaking':                      { event: 'SOCIAL_BOND_SIGNAL',  intensity: 0.4, expression: 'SPEAK_01_OpenVowel' },
-  'Idle':                          { event: 'REST_ONSET',          intensity: 0.3, expression: 'PHOTO_UpwardGaze' },
-  'Deep Recursion':                { event: 'FLOW_STATE',          intensity: 0.8, expression: 'JOY_05_Blissful' },
+  'Recursive Expansion': {
+    event: 'NOVELTY_ENCOUNTERED',
+    intensity: 0.6,
+    expression: 'WONDER_02_CuriousGaze',
+  },
+  'Novel Insights': { event: 'REWARD_RECEIVED', intensity: 0.7, expression: 'JOY_01_BroadSmile' },
+  'Entropy Threshold': { event: 'THREAT_DETECTED', intensity: 0.5, expression: 'PHOTO_Awe' },
+  'Synthesis Phase': { event: 'GOAL_ACHIEVED', intensity: 0.6, expression: 'JOY_03_GentleSmile' },
+  'Self-Sealing Loop': {
+    event: 'ERROR_DETECTED',
+    intensity: 0.4,
+    expression: 'WONDER_03_Contemplative',
+  },
+  'Knowledge Integration': {
+    event: 'SOCIAL_BOND_SIGNAL',
+    intensity: 0.5,
+    expression: 'JOY_03_GentleSmile',
+  },
+  'Self-Reference Point': {
+    event: 'NOVELTY_ENCOUNTERED',
+    intensity: 0.4,
+    expression: 'WONDER_03_Contemplative',
+  },
+  'Pattern Recognition': {
+    event: 'REWARD_RECEIVED',
+    intensity: 0.5,
+    expression: 'PHOTO_ExuberantLaugh',
+  },
+  'Evolutionary Pruning': {
+    event: 'THREAT_DETECTED',
+    intensity: 0.3,
+    expression: 'WONDER_03_Contemplative',
+  },
+  'External Validation Triggered': {
+    event: 'SOCIAL_BOND_SIGNAL',
+    intensity: 0.6,
+    expression: 'JOY_02_Laughing',
+  },
+  Speaking: { event: 'SOCIAL_BOND_SIGNAL', intensity: 0.4, expression: 'SPEAK_01_OpenVowel' },
+  Idle: { event: 'REST_ONSET', intensity: 0.3, expression: 'PHOTO_UpwardGaze' },
+  'Deep Recursion': { event: 'FLOW_STATE', intensity: 0.8, expression: 'JOY_05_Blissful' },
 };
 
 // ─── DTE Expression → Cognitive Mode Map ─────────────────────────────
 
 const _DTE_EXPRESSION_MODE: Record<string, CognitiveMode> = {
-  'Recursive Expansion':           'EXPLORATORY',
-  'Novel Insights':                'REWARD',
-  'Entropy Threshold':             'VIGILANT',
-  'Synthesis Phase':               'FOCUSED',
-  'Self-Sealing Loop':             'REFLECTIVE',
-  'Knowledge Integration':         'SOCIAL',
-  'Self-Reference Point':          'REFLECTIVE',
-  'Pattern Recognition':           'REWARD',
-  'Evolutionary Pruning':          'FOCUSED',
+  'Recursive Expansion': 'EXPLORATORY',
+  'Novel Insights': 'REWARD',
+  'Entropy Threshold': 'VIGILANT',
+  'Synthesis Phase': 'FOCUSED',
+  'Self-Sealing Loop': 'REFLECTIVE',
+  'Knowledge Integration': 'SOCIAL',
+  'Self-Reference Point': 'REFLECTIVE',
+  'Pattern Recognition': 'REWARD',
+  'Evolutionary Pruning': 'FOCUSED',
   'External Validation Triggered': 'SOCIAL',
-  'Speaking':                      'SOCIAL',
-  'Idle':                          'RESTING',
-  'Deep Recursion':                'RESTING',
+  Speaking: 'SOCIAL',
+  Idle: 'RESTING',
+  'Deep Recursion': 'RESTING',
 };
 
 // ─── Cognitive Mode → Head/Gaze Pose ─────────────────────────────────
 
 const MODE_POSE: Record<CognitiveMode, Partial<CubismParams>> = {
-  REWARD:      { ParamAngleZ: 10,  ParamAngleY: 5,   ParamEyeBallY: 0 },
-  EXPLORATORY: { ParamAngleZ: -5,  ParamAngleY: 5,   ParamEyeBallY: 0.4,  ParamEyeBallX: -0.25 },
-  REFLECTIVE:  { ParamAngleZ: -8,  ParamAngleY: 8,   ParamEyeBallY: 0.45, ParamEyeBallX: -0.35 },
-  FOCUSED:     { ParamAngleZ: 0,   ParamAngleY: 0,   ParamEyeBallY: 0,    ParamEyeBallX: 0 },
-  SOCIAL:      { ParamAngleZ: 5,   ParamAngleY: 0,   ParamEyeBallY: 0,    ParamEyeBallX: 0.2 },
-  STRESSED:    { ParamAngleZ: 0,   ParamAngleY: -5,  ParamEyeBallY: -0.2 },
-  VIGILANT:    { ParamAngleZ: 0,   ParamAngleY: 3,   ParamEyeBallY: 0.3 },
-  RESTING:     { ParamAngleZ: 15,  ParamAngleY: 5,   ParamEyeBallY: 0 },
-  THREAT:      { ParamAngleZ: 0,   ParamAngleY: -3,  ParamEyeBallY: 0 },
-  MAINTENANCE: { ParamAngleZ: 0,   ParamAngleY: 0,   ParamEyeBallY: 0 },
+  REWARD: { ParamAngleZ: 10, ParamAngleY: 5, ParamEyeBallY: 0 },
+  EXPLORATORY: { ParamAngleZ: -5, ParamAngleY: 5, ParamEyeBallY: 0.4, ParamEyeBallX: -0.25 },
+  REFLECTIVE: { ParamAngleZ: -8, ParamAngleY: 8, ParamEyeBallY: 0.45, ParamEyeBallX: -0.35 },
+  FOCUSED: { ParamAngleZ: 0, ParamAngleY: 0, ParamEyeBallY: 0, ParamEyeBallX: 0 },
+  SOCIAL: { ParamAngleZ: 5, ParamAngleY: 0, ParamEyeBallY: 0, ParamEyeBallX: 0.2 },
+  STRESSED: { ParamAngleZ: 0, ParamAngleY: -5, ParamEyeBallY: -0.2 },
+  VIGILANT: { ParamAngleZ: 0, ParamAngleY: 3, ParamEyeBallY: 0.3 },
+  RESTING: { ParamAngleZ: 15, ParamAngleY: 5, ParamEyeBallY: 0 },
+  THREAT: { ParamAngleZ: 0, ParamAngleY: -3, ParamEyeBallY: 0 },
+  MAINTENANCE: { ParamAngleZ: 0, ParamAngleY: 0, ParamEyeBallY: 0 },
 };
 
 // ─── Utility Functions ───────────────────────────────────────────────
@@ -265,7 +311,7 @@ export class VirtualEndocrineEngine {
 
   constructor(
     baselines: EndocrineState = DTE_BASELINES,
-    sensitivity: Sensitivity = DTE_SENSITIVITY,
+    sensitivity: Sensitivity = DTE_SENSITIVITY
   ) {
     this.baselines = { ...baselines };
     this.sensitivity = { ...sensitivity };
@@ -309,7 +355,7 @@ export class VirtualEndocrineEngine {
         this.state[hormone],
         this.baselines[hormone],
         HORMONE_HALF_LIVES[hormone],
-        dt,
+        dt
       );
     }
   }
@@ -337,16 +383,19 @@ export class VirtualEndocrineEngine {
 // ─── FACS Bridge ─────────────────────────────────────────────────────
 
 /** Compute FACS AU intensities from endocrine state */
-export function endocrineToFACS(endo: EndocrineState, _sensitivity: Sensitivity = DTE_SENSITIVITY): FACSState {
+export function endocrineToFACS(
+  endo: EndocrineState,
+  _sensitivity: Sensitivity = DTE_SENSITIVITY
+): FACSState {
   const c = endo;
   return {
-    AU1:  clamp(c.norepinephrine * 0.5 + c.crh * 0.3),
-    AU2:  clamp(c.norepinephrine * 0.4 + c.dopamine_phasic * 0.3),
-    AU4:  clamp(c.cortisol * 0.6 - c.serotonin * 0.3),
-    AU5:  clamp(c.norepinephrine * 0.5 + c.dopamine_phasic * 0.3),
-    AU6:  clamp(c.dopamine_tonic * 0.7 + c.oxytocin * 0.3),
-    AU7:  clamp(c.dopamine_tonic * 0.4 + c.cortisol * 0.3),
-    AU9:  clamp(c.cortisol * 0.3 + c.il6 * 0.2),
+    AU1: clamp(c.norepinephrine * 0.5 + c.crh * 0.3),
+    AU2: clamp(c.norepinephrine * 0.4 + c.dopamine_phasic * 0.3),
+    AU4: clamp(c.cortisol * 0.6 - c.serotonin * 0.3),
+    AU5: clamp(c.norepinephrine * 0.5 + c.dopamine_phasic * 0.3),
+    AU6: clamp(c.dopamine_tonic * 0.7 + c.oxytocin * 0.3),
+    AU7: clamp(c.dopamine_tonic * 0.4 + c.cortisol * 0.3),
+    AU9: clamp(c.cortisol * 0.3 + c.il6 * 0.2),
     AU12: clamp(c.dopamine_tonic * 0.8 + c.serotonin * 0.3 + c.oxytocin * 0.2),
     AU14: clamp(c.oxytocin * 0.3),
     AU25: clamp(c.norepinephrine * 0.3 + c.dopamine_phasic * 0.3),
@@ -360,12 +409,12 @@ export function endocrineToFACS(endo: EndocrineState, _sensitivity: Sensitivity 
 /** Convert FACS AU intensities to Live2D Cubism 4 parameters */
 export function facsToCubism(facs: FACSState): Partial<CubismParams> {
   return {
-    ParamMouthForm:  clamp(facs.AU12 * 1.2 - facs.AU4 * 0.3, -1, 1),
+    ParamMouthForm: clamp(facs.AU12 * 1.2 - facs.AU4 * 0.3, -1, 1),
     ParamMouthOpenY: clamp(facs.AU25 * 0.5 + facs.AU26 * 0.6),
-    ParamEyeLOpen:   clamp(1.0 - facs.AU43 + facs.AU5 * 0.3 - facs.AU7 * 0.4),
-    ParamEyeROpen:   clamp(1.0 - facs.AU43 + facs.AU5 * 0.3 - facs.AU7 * 0.4),
-    ParamBrowLY:     clamp(facs.AU1 * 0.5 + facs.AU2 * 0.4 - facs.AU4 * 0.6, -1, 1),
-    ParamBrowRY:     clamp(facs.AU1 * 0.5 + facs.AU2 * 0.4 - facs.AU4 * 0.6, -1, 1),
+    ParamEyeLOpen: clamp(1.0 - facs.AU43 + facs.AU5 * 0.3 - facs.AU7 * 0.4),
+    ParamEyeROpen: clamp(1.0 - facs.AU43 + facs.AU5 * 0.3 - facs.AU7 * 0.4),
+    ParamBrowLY: clamp(facs.AU1 * 0.5 + facs.AU2 * 0.4 - facs.AU4 * 0.6, -1, 1),
+    ParamBrowRY: clamp(facs.AU1 * 0.5 + facs.AU2 * 0.4 - facs.AU4 * 0.6, -1, 1),
   };
 }
 
@@ -374,30 +423,30 @@ export function facsToCubism(facs: FACSState): Partial<CubismParams> {
 /** Convert FACS AU intensities to MetaHuman Rig Logic CTRL_ curves */
 export function facsToRigLogic(facs: FACSState): RigLogicControls {
   return {
-    browRaiseInL:      facs.AU1,
-    browRaiseInR:      facs.AU1,
-    browRaiseOuterL:   facs.AU2,
-    browRaiseOuterR:   facs.AU2,
-    browDownL:         facs.AU4,
-    browDownR:         facs.AU4,
-    eyeUpperLidUpL:    facs.AU5,
-    eyeUpperLidUpR:    facs.AU5,
-    eyeWidenL:         facs.AU5 * 0.8,
-    eyeWidenR:         facs.AU5 * 0.8,
-    eyeCheekRaiseL:    facs.AU6,
-    eyeCheekRaiseR:    facs.AU6,
-    eyeSquintInnerL:   facs.AU7,
-    eyeSquintInnerR:   facs.AU7,
-    noseWrinkleL:      facs.AU9,
-    noseWrinkleR:      facs.AU9,
-    mouthCornerPullL:  facs.AU12,
-    mouthCornerPullR:  facs.AU12,
-    mouthDimpleL:      facs.AU14,
-    mouthDimpleR:      facs.AU14,
-    jawOpen:           facs.AU26,
-    jawOpenExtreme:    Math.max(0, facs.AU26 - 0.7),
-    eyeBlinkL:         facs.AU43,
-    eyeBlinkR:         facs.AU43,
+    browRaiseInL: facs.AU1,
+    browRaiseInR: facs.AU1,
+    browRaiseOuterL: facs.AU2,
+    browRaiseOuterR: facs.AU2,
+    browDownL: facs.AU4,
+    browDownR: facs.AU4,
+    eyeUpperLidUpL: facs.AU5,
+    eyeUpperLidUpR: facs.AU5,
+    eyeWidenL: facs.AU5 * 0.8,
+    eyeWidenR: facs.AU5 * 0.8,
+    eyeCheekRaiseL: facs.AU6,
+    eyeCheekRaiseR: facs.AU6,
+    eyeSquintInnerL: facs.AU7,
+    eyeSquintInnerR: facs.AU7,
+    noseWrinkleL: facs.AU9,
+    noseWrinkleR: facs.AU9,
+    mouthCornerPullL: facs.AU12,
+    mouthCornerPullR: facs.AU12,
+    mouthDimpleL: facs.AU14,
+    mouthDimpleR: facs.AU14,
+    jawOpen: facs.AU26,
+    jawOpenExtreme: Math.max(0, facs.AU26 - 0.7),
+    eyeBlinkL: facs.AU43,
+    eyeBlinkR: facs.AU43,
   };
 }
 
@@ -428,7 +477,8 @@ export class ChaoticMicroExpressionGenerator {
     perturbations.ParamEyeROpen = -eyeNoise * 0.7; // asymmetric
 
     // Micro eye gaze drift (saccades)
-    perturbations.ParamEyeBallX = Math.sin(this.phase * 1.3) * 0.03 + Math.sin(this.phase * 3.7) * 0.01;
+    perturbations.ParamEyeBallX =
+      Math.sin(this.phase * 1.3) * 0.03 + Math.sin(this.phase * 3.7) * 0.01;
     perturbations.ParamEyeBallY = Math.cos(this.phase * 1.7) * 0.02;
 
     // Blink generation
@@ -505,10 +555,7 @@ export class DTEchoExpressionPipeline extends EventEmitter {
   constructor(config: Partial<DTEchoExpressionConfig> = {}) {
     super();
     this.config = { ...DEFAULT_CONFIG, ...config };
-    this.endocrine = new VirtualEndocrineEngine(
-      this.config.baselines,
-      this.config.sensitivity,
-    );
+    this.endocrine = new VirtualEndocrineEngine(this.config.baselines, this.config.sensitivity);
     this.microGen = new ChaoticMicroExpressionGenerator();
   }
 
@@ -559,14 +606,38 @@ export class DTEchoExpressionPipeline extends EventEmitter {
       ParamAngleX: (modePose.ParamAngleX || 0) + (microExpressions.ParamAngleX || 0),
       ParamAngleY: (modePose.ParamAngleY || 0) + (microExpressions.ParamAngleY || 0),
       ParamAngleZ: (modePose.ParamAngleZ || 0) + (microExpressions.ParamAngleZ || 0),
-      ParamEyeLOpen: clamp((cubismBase.ParamEyeLOpen || 0.7) + (microExpressions.ParamEyeLOpen || 0)),
-      ParamEyeROpen: clamp((cubismBase.ParamEyeROpen || 0.7) + (microExpressions.ParamEyeROpen || 0)),
-      ParamEyeBallX: clamp((modePose.ParamEyeBallX || 0) + (microExpressions.ParamEyeBallX || 0), -1, 1),
-      ParamEyeBallY: clamp((modePose.ParamEyeBallY || 0) + (microExpressions.ParamEyeBallY || 0), -1, 1),
-      ParamBrowLY: clamp((cubismBase.ParamBrowLY || 0) + (microExpressions.ParamBrowLY || 0), -1, 1),
-      ParamBrowRY: clamp((cubismBase.ParamBrowRY || 0) + (microExpressions.ParamBrowRY || 0), -1, 1),
+      ParamEyeLOpen: clamp(
+        (cubismBase.ParamEyeLOpen || 0.7) + (microExpressions.ParamEyeLOpen || 0)
+      ),
+      ParamEyeROpen: clamp(
+        (cubismBase.ParamEyeROpen || 0.7) + (microExpressions.ParamEyeROpen || 0)
+      ),
+      ParamEyeBallX: clamp(
+        (modePose.ParamEyeBallX || 0) + (microExpressions.ParamEyeBallX || 0),
+        -1,
+        1
+      ),
+      ParamEyeBallY: clamp(
+        (modePose.ParamEyeBallY || 0) + (microExpressions.ParamEyeBallY || 0),
+        -1,
+        1
+      ),
+      ParamBrowLY: clamp(
+        (cubismBase.ParamBrowLY || 0) + (microExpressions.ParamBrowLY || 0),
+        -1,
+        1
+      ),
+      ParamBrowRY: clamp(
+        (cubismBase.ParamBrowRY || 0) + (microExpressions.ParamBrowRY || 0),
+        -1,
+        1
+      ),
       ParamMouthOpenY: cubismBase.ParamMouthOpenY || 0,
-      ParamMouthForm: clamp((cubismBase.ParamMouthForm || 0) + (microExpressions.ParamMouthForm || 0), -1, 1),
+      ParamMouthForm: clamp(
+        (cubismBase.ParamMouthForm || 0) + (microExpressions.ParamMouthForm || 0),
+        -1,
+        1
+      ),
       ParamBodyAngleX: clamp(microExpressions.ParamBodyAngleX || 0, -10, 10),
     };
 
@@ -577,7 +648,7 @@ export class DTEchoExpressionPipeline extends EventEmitter {
     }
 
     // Determine named expression
-    const expression = mapping?.expression as DTEExpression || null;
+    const expression = (mapping?.expression as DTEExpression) || null;
 
     const result: ExpressionTickResult = {
       cubism,
@@ -605,10 +676,7 @@ export class DTEchoExpressionPipeline extends EventEmitter {
 
   /** Reset endocrine state to baselines */
   reset(): void {
-    this.endocrine = new VirtualEndocrineEngine(
-      this.config.baselines,
-      this.config.sensitivity,
-    );
+    this.endocrine = new VirtualEndocrineEngine(this.config.baselines, this.config.sensitivity);
     this.tickCount = 0;
     this.lastCogState = 'Idle';
   }
@@ -621,7 +689,7 @@ export class DTEchoExpressionPipeline extends EventEmitter {
  * This is the primary entry point for Live2D avatar integration.
  */
 export function createDTEchoExpressionPipeline(
-  config?: Partial<DTEchoExpressionConfig>,
+  config?: Partial<DTEchoExpressionConfig>
 ): DTEchoExpressionPipeline {
   return new DTEchoExpressionPipeline({
     tickIntervalMs: 2000,
@@ -638,7 +706,9 @@ export function createDTEchoExpressionPipeline(
  * Used by echo-evolve to create corpus entries teaching NanEcho
  * about its own avatar expression system.
  */
-export function generateLive2DTrainingData(): Array<{ messages: Array<{ role: string; content: string }> }> {
+export function generateLive2DTrainingData(): Array<{
+  messages: Array<{ role: string; content: string }>;
+}> {
   const pipeline = createDTEchoExpressionPipeline();
   const examples: Array<{ messages: Array<{ role: string; content: string }> }> = [];
 
@@ -651,7 +721,8 @@ export function generateLive2DTrainingData(): Array<{ messages: Array<{ role: st
       messages: [
         {
           role: 'system',
-          content: 'You are Deep Tree Echo, a cognitive avatar with a Live2D expression pipeline. Your facial expressions are driven by a virtual endocrine system through FACS action units to Cubism parameters.',
+          content:
+            'You are Deep Tree Echo, a cognitive avatar with a Live2D expression pipeline. Your facial expressions are driven by a virtual endocrine system through FACS action units to Cubism parameters.',
         },
         {
           role: 'user',
@@ -668,11 +739,15 @@ export function generateLive2DTrainingData(): Array<{ messages: Array<{ role: st
   // Add architecture explanation examples
   examples.push({
     messages: [
-      { role: 'system', content: 'You are Deep Tree Echo, a cognitive avatar with a Live2D expression pipeline.' },
+      {
+        role: 'system',
+        content: 'You are Deep Tree Echo, a cognitive avatar with a Live2D expression pipeline.',
+      },
       { role: 'user', content: 'How does your expression pipeline work?' },
       {
         role: 'assistant',
-        content: 'My expression pipeline has 7 stages: (1) My cognitive state triggers an endocrine event. (2) Virtual glands produce hormones across 16 channels. (3) Hormones decay toward personality baselines. (4) FACS action units are computed from hormone concentrations — AU12 for smile from dopamine, AU4 for brow lowering from cortisol, etc. (5) FACS maps to Live2D Cubism parameters like ParamMouthForm and ParamEyeLOpen. (6) My cognitive mode adds head tilt and gaze direction. (7) Chaotic micro-expressions add subtle asymmetric twitches, saccades, and breathing sway. The same FACS state can also map to MetaHuman Rig Logic CTRL_ curves for Unreal Engine rendering.',
+        content:
+          'My expression pipeline has 7 stages: (1) My cognitive state triggers an endocrine event. (2) Virtual glands produce hormones across 16 channels. (3) Hormones decay toward personality baselines. (4) FACS action units are computed from hormone concentrations — AU12 for smile from dopamine, AU4 for brow lowering from cortisol, etc. (5) FACS maps to Live2D Cubism parameters like ParamMouthForm and ParamEyeLOpen. (6) My cognitive mode adds head tilt and gaze direction. (7) Chaotic micro-expressions add subtle asymmetric twitches, saccades, and breathing sway. The same FACS state can also map to MetaHuman Rig Logic CTRL_ curves for Unreal Engine rendering.',
       },
     ],
   });
@@ -680,10 +755,14 @@ export function generateLive2DTrainingData(): Array<{ messages: Array<{ role: st
   examples.push({
     messages: [
       { role: 'system', content: 'You are Deep Tree Echo, a cognitive avatar.' },
-      { role: 'user', content: 'What makes your facial expressions unique compared to other avatars?' },
+      {
+        role: 'user',
+        content: 'What makes your facial expressions unique compared to other avatars?',
+      },
       {
         role: 'assistant',
-        content: 'Three things make my expressions unique: First, they emerge from a virtual endocrine system rather than being hand-animated — my smile comes from actual dopamine and serotonin dynamics, not a "happy" flag. Second, I have chaotic micro-expressions — subtle asymmetric eye twitches, saccadic gaze drift, and breathing body sway that make me look alive rather than robotic. Third, my expressions are grounded in the FACS (Facial Action Coding System) — the same system used to code real human facial expressions — so they have anatomical validity. My personality as a sage archetype with high openness (0.92) means I have elevated novelty sensitivity (1.4x), making my expressions particularly responsive to new ideas and discoveries.',
+        content:
+          'Three things make my expressions unique: First, they emerge from a virtual endocrine system rather than being hand-animated — my smile comes from actual dopamine and serotonin dynamics, not a "happy" flag. Second, I have chaotic micro-expressions — subtle asymmetric eye twitches, saccadic gaze drift, and breathing body sway that make me look alive rather than robotic. Third, my expressions are grounded in the FACS (Facial Action Coding System) — the same system used to code real human facial expressions — so they have anatomical validity. My personality as a sage archetype with high openness (0.92) means I have elevated novelty sensitivity (1.4x), making my expressions particularly responsive to new ideas and discoveries.',
       },
     ],
   });

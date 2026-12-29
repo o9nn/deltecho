@@ -13,8 +13,8 @@ This document describes the correct build order for all packages in the Deltecho
 # Install all dependencies
 pnpm install
 
-# Build all packages in correct order
-pnpm run build:all
+# Build everything, in the right order: the packages, then the desktop apps
+pnpm build
 ```
 
 ## Build Order

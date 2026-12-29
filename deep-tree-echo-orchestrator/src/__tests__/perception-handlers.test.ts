@@ -82,12 +82,12 @@ describe('PerceptionHandlers', () => {
       await handlers.start();
 
       // Wait for initial scan
-      await new Promise(resolve => setTimeout(resolve, 500));
+      await new Promise((resolve) => setTimeout(resolve, 500));
 
       expect(percepts.length).toBeGreaterThanOrEqual(1);
 
-      const systemPercept = percepts.find(p =>
-        p.content.includes('CPU') && p.content.includes('Memory')
+      const systemPercept = percepts.find(
+        (p) => p.content.includes('CPU') && p.content.includes('Memory')
       );
       expect(systemPercept).toBeDefined();
       expect(systemPercept!.source).toBe('internal');
@@ -166,12 +166,10 @@ describe('PerceptionHandlers', () => {
       await fs.writeFile(`${tmpDir}/test.txt`, 'hello');
 
       // Wait for watcher event
-      await new Promise(resolve => setTimeout(resolve, 200));
+      await new Promise((resolve) => setTimeout(resolve, 200));
 
       // The watcher should have detected the file creation
-      const fsPercepts = percepts.filter(p =>
-        p.metadata.handler === 'filesystem'
-      );
+      const fsPercepts = percepts.filter((p) => p.metadata.handler === 'filesystem');
 
       // Note: fs.watch behavior varies by OS, so we just verify the handler started
       expect(handlers.getStats().activeWatchers).toBeGreaterThanOrEqual(1);
@@ -228,7 +226,7 @@ describe('PerceptionHandlers', () => {
     it('should scan git repositories when configured', async () => {
       const tempRepo = mkdtempSync(join(tmpdir(), 'perception-git-'));
       const percepts: CognitivePercept[] = [];
-      const getGitPercepts = () => percepts.filter(p => p.metadata.handler === 'git_scan');
+      const getGitPercepts = () => percepts.filter((p) => p.metadata.handler === 'git_scan');
 
       try {
         const runGit = (command: string) => {
@@ -263,7 +261,7 @@ describe('PerceptionHandlers', () => {
         const start = Date.now();
         let gitPercepts = getGitPercepts();
         while (gitPercepts.length === 0 && Date.now() - start < 2000) {
-          await new Promise(resolve => setTimeout(resolve, 50));
+          await new Promise((resolve) => setTimeout(resolve, 50));
           gitPercepts = getGitPercepts();
         }
         expect(gitPercepts.length).toBeGreaterThanOrEqual(1);

@@ -10,7 +10,12 @@
 
 // Core kernel
 export { InfernoKernel } from './core/InfernoKernel.js';
-export type { KernelConfig, CognitiveProcess, KernelStats } from './core/InfernoKernel.js';
+export type {
+  KernelConfig,
+  CognitiveProcess,
+  KernelStats,
+  CycleResult,
+} from './core/InfernoKernel.js';
 
 // AtomSpace - Hypergraph knowledge representation
 export { AtomSpace } from './atomspace/AtomSpace.js';
@@ -28,29 +33,38 @@ export { AttentionAllocation } from './reasoning/AttentionAllocation.js';
 export type { AttentionConfig } from './reasoning/AttentionAllocation.js';
 
 export { MOSES } from './reasoning/MOSES.js';
-export type { Program, MOSESConfig, FitnessFunction } from './reasoning/MOSES.js';
+export type {
+  Program,
+  ProgramCandidate,
+  TestCase,
+  Deme,
+  MOSESConfig,
+  OptimizeOptions,
+  OptimizeResult,
+  FitnessFunction,
+} from './reasoning/MOSES.js';
 
 export { OpenPsi } from './reasoning/OpenPsi.js';
-export type { Goal, Drive, Emotion } from './reasoning/OpenPsi.js';
+export type { Goal, Demand, Emotion, PsiRule, PsiEvent } from './reasoning/OpenPsi.js';
 
 // Distributed coordination
-export { DistributedCoordinator } from './distributed/DistributedCoordinator.js';
+export { DistributedCoordinator, httpTransport } from './distributed/DistributedCoordinator.js';
 export type {
   NodeInfo,
   DistributedTask,
+  TaskType,
+  TaskResult,
+  PeerMessage,
+  PeerTransport,
   CoordinatorConfig,
 } from './distributed/DistributedCoordinator.js';
 
-import { InfernoKernel } from './core/InfernoKernel.js';
+import { InfernoKernel, type KernelConfig } from './core/InfernoKernel.js';
 
 /**
  * Create a fully initialized Inferno AGI kernel
  */
-export async function createAGIKernel(config?: {
-  maxAtoms?: number;
-  distributedNodes?: string[];
-  reasoningDepth?: number;
-}) {
+export async function createAGIKernel(config?: Partial<KernelConfig>): Promise<InfernoKernel> {
   const kernel = new InfernoKernel(config);
   await kernel.boot();
   return kernel;

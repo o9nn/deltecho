@@ -257,13 +257,13 @@ describe('Mathar Flip Transform — free trees → rooted trees', () => {
 
     it('Sys4 clusters should have distinct symmetry partitions', () => {
       const t = buildFlipTransform(4);
-      const labels = t.clusters.map(c => c.symmetryPartition.label);
+      const labels = t.clusters.map((c) => c.symmetryPartition.label);
       expect(labels).toEqual(['4+1', '2+2+1', '2+1+1+1']);
     });
 
     it('Sys6 clusters should have 11 distinct symmetry partitions', () => {
       const t = buildFlipTransform(6);
-      const labels = new Set(t.clusters.map(c => c.symmetryPartition.label));
+      const labels = new Set(t.clusters.map((c) => c.symmetryPartition.label));
       expect(labels.size).toBe(11);
     });
   });

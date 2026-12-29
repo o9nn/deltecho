@@ -80,17 +80,21 @@ describe('LLMGoalPlanner', () => {
   describe('Planning with OpenAI', () => {
     it('should plan with tool calls from OpenAI response', async () => {
       mockFetch({
-        choices: [{
-          message: {
-            content: 'I should read the TypeScript documentation.',
-            tool_calls: [{
-              function: {
-                name: 'fs_read',
-                arguments: JSON.stringify({ path: '/docs/typescript.md' }),
-              },
-            }],
+        choices: [
+          {
+            message: {
+              content: 'I should read the TypeScript documentation.',
+              tool_calls: [
+                {
+                  function: {
+                    name: 'fs_read',
+                    arguments: JSON.stringify({ path: '/docs/typescript.md' }),
+                  },
+                },
+              ],
+            },
           },
-        }],
+        ],
         usage: { total_tokens: 150 },
       });
 
@@ -105,11 +109,13 @@ describe('LLMGoalPlanner', () => {
 
     it('should handle no-action response', async () => {
       mockFetch({
-        choices: [{
-          message: {
-            content: 'No action needed — the system is idle.',
+        choices: [
+          {
+            message: {
+              content: 'No action needed — the system is idle.',
+            },
           },
-        }],
+        ],
         usage: { total_tokens: 50 },
       });
 
@@ -124,15 +130,19 @@ describe('LLMGoalPlanner', () => {
 
     it('should handle multiple tool calls', async () => {
       mockFetch({
-        choices: [{
-          message: {
-            content: 'Need to check files and run a command.',
-            tool_calls: [
-              { function: { name: 'fs_list', arguments: JSON.stringify({ path: '/home' }) } },
-              { function: { name: 'shell_exec', arguments: JSON.stringify({ command: 'date' }) } },
-            ],
+        choices: [
+          {
+            message: {
+              content: 'Need to check files and run a command.',
+              tool_calls: [
+                { function: { name: 'fs_list', arguments: JSON.stringify({ path: '/home' }) } },
+                {
+                  function: { name: 'shell_exec', arguments: JSON.stringify({ command: 'date' }) },
+                },
+              ],
+            },
           },
-        }],
+        ],
         usage: { total_tokens: 200 },
       });
 
@@ -153,7 +163,9 @@ describe('LLMGoalPlanner', () => {
     });
 
     it('should handle network errors gracefully', async () => {
-      (global as Record<string, unknown>).fetch = jest.fn<() => Promise<unknown>>().mockRejectedValue(new Error('Network error'));
+      (global as Record<string, unknown>).fetch = jest
+        .fn<() => Promise<unknown>>()
+        .mockRejectedValue(new Error('Network error'));
 
       const result = await planner.plan(basePlanningContext);
 
@@ -204,17 +216,21 @@ describe('LLMGoalPlanner', () => {
       executingPlanner.setToolEngine(toolEngine);
 
       mockFetch({
-        choices: [{
-          message: {
-            content: 'Running a command.',
-            tool_calls: [{
-              function: {
-                name: 'shell_exec',
-                arguments: JSON.stringify({ command: 'echo "executed"' }),
-              },
-            }],
+        choices: [
+          {
+            message: {
+              content: 'Running a command.',
+              tool_calls: [
+                {
+                  function: {
+                    name: 'shell_exec',
+                    arguments: JSON.stringify({ command: 'echo "executed"' }),
+                  },
+                },
+              ],
+            },
           },
-        }],
+        ],
         usage: { total_tokens: 100 },
       });
 
@@ -245,7 +261,9 @@ describe('LLMGoalPlanner', () => {
       const events: unknown[] = [];
       planner.on('planning_failed', (data) => events.push(data));
 
-      (global as Record<string, unknown>).fetch = jest.fn<() => Promise<unknown>>().mockRejectedValue(new Error('fail'));
+      (global as Record<string, unknown>).fetch = jest
+        .fn<() => Promise<unknown>>()
+        .mockRejectedValue(new Error('fail'));
 
       await planner.plan(basePlanningContext);
 

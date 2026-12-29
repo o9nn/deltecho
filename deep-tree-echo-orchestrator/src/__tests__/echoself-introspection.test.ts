@@ -62,24 +62,54 @@ describe('EchoselfIntrospection', () => {
     });
 
     it('should add multiple nodes', () => {
-      introspection.addNode({ type: 'concept', label: 'A', weight: 1, memoryType: 'declarative', metadata: {} });
-      introspection.addNode({ type: 'entity', label: 'B', weight: 1, memoryType: 'episodic', metadata: {} });
-      introspection.addNode({ type: 'goal', label: 'C', weight: 1, memoryType: 'intentional', metadata: {} });
+      introspection.addNode({
+        type: 'concept',
+        label: 'A',
+        weight: 1,
+        memoryType: 'declarative',
+        metadata: {},
+      });
+      introspection.addNode({
+        type: 'entity',
+        label: 'B',
+        weight: 1,
+        memoryType: 'episodic',
+        metadata: {},
+      });
+      introspection.addNode({
+        type: 'goal',
+        label: 'C',
+        weight: 1,
+        memoryType: 'intentional',
+        metadata: {},
+      });
 
       expect(introspection.getNodeCount()).toBe(3);
     });
 
     it('should emit node_added event', () => {
       let emitted = false;
-      introspection.on('node_added', () => { emitted = true; });
+      introspection.on('node_added', () => {
+        emitted = true;
+      });
 
-      introspection.addNode({ type: 'concept', label: 'test', weight: 1, memoryType: 'declarative', metadata: {} });
+      introspection.addNode({
+        type: 'concept',
+        label: 'test',
+        weight: 1,
+        memoryType: 'declarative',
+        metadata: {},
+      });
       expect(emitted).toBe(true);
     });
 
     it('should track access count on accessNode', () => {
       const id = introspection.addNode({
-        type: 'concept', label: 'test', weight: 1, memoryType: 'declarative', metadata: {},
+        type: 'concept',
+        label: 'test',
+        weight: 1,
+        memoryType: 'declarative',
+        metadata: {},
       });
 
       introspection.accessNode(id);
@@ -88,15 +118,27 @@ describe('EchoselfIntrospection', () => {
 
       // Access count should be 4 (1 initial + 3 accesses)
       const snapshot = introspection.takeSnapshot();
-      const node = snapshot.nodes.find(n => n.id === id);
+      const node = snapshot.nodes.find((n) => n.id === id);
       expect(node?.accessCount).toBe(4);
     });
   });
 
   describe('Hypergraph Edge Management', () => {
     it('should add edges between nodes', () => {
-      const nodeA = introspection.addNode({ type: 'concept', label: 'A', weight: 1, memoryType: 'declarative', metadata: {} });
-      const nodeB = introspection.addNode({ type: 'concept', label: 'B', weight: 1, memoryType: 'declarative', metadata: {} });
+      const nodeA = introspection.addNode({
+        type: 'concept',
+        label: 'A',
+        weight: 1,
+        memoryType: 'declarative',
+        metadata: {},
+      });
+      const nodeB = introspection.addNode({
+        type: 'concept',
+        label: 'B',
+        weight: 1,
+        memoryType: 'declarative',
+        metadata: {},
+      });
 
       const edgeId = introspection.addEdge({
         source: nodeA,
@@ -111,8 +153,20 @@ describe('EchoselfIntrospection', () => {
     });
 
     it('should add meta-edges', () => {
-      const e1 = introspection.addEdge({ source: 'a', target: 'b', type: 'association', weight: 1, bidirectional: false });
-      const e2 = introspection.addEdge({ source: 'b', target: 'c', type: 'causal', weight: 1, bidirectional: false });
+      const e1 = introspection.addEdge({
+        source: 'a',
+        target: 'b',
+        type: 'association',
+        weight: 1,
+        bidirectional: false,
+      });
+      const e2 = introspection.addEdge({
+        source: 'b',
+        target: 'c',
+        type: 'causal',
+        weight: 1,
+        bidirectional: false,
+      });
 
       const metaId = introspection.addMetaEdge({
         edges: [e1, e2],
@@ -127,7 +181,9 @@ describe('EchoselfIntrospection', () => {
   describe('Conversation Ingestion', () => {
     it('should ingest a conversation turn', () => {
       let ingested = false;
-      introspection.on('conversation_ingested', () => { ingested = true; });
+      introspection.on('conversation_ingested', () => {
+        ingested = true;
+      });
 
       introspection.ingestConversationTurn({
         role: 'user',
@@ -195,8 +251,20 @@ describe('EchoselfIntrospection', () => {
 
   describe('Snapshots', () => {
     it('should take a snapshot', () => {
-      introspection.addNode({ type: 'concept', label: 'A', weight: 1, memoryType: 'declarative', metadata: {} });
-      introspection.addNode({ type: 'entity', label: 'B', weight: 1, memoryType: 'episodic', metadata: {} });
+      introspection.addNode({
+        type: 'concept',
+        label: 'A',
+        weight: 1,
+        memoryType: 'declarative',
+        metadata: {},
+      });
+      introspection.addNode({
+        type: 'entity',
+        label: 'B',
+        weight: 1,
+        memoryType: 'episodic',
+        metadata: {},
+      });
 
       const snapshot = introspection.takeSnapshot();
 
@@ -207,9 +275,27 @@ describe('EchoselfIntrospection', () => {
     });
 
     it('should compute clusters', () => {
-      introspection.addNode({ type: 'concept', label: 'A', weight: 1, memoryType: 'declarative', metadata: {} });
-      introspection.addNode({ type: 'concept', label: 'B', weight: 1, memoryType: 'declarative', metadata: {} });
-      introspection.addNode({ type: 'memory', label: 'C', weight: 1, memoryType: 'episodic', metadata: {} });
+      introspection.addNode({
+        type: 'concept',
+        label: 'A',
+        weight: 1,
+        memoryType: 'declarative',
+        metadata: {},
+      });
+      introspection.addNode({
+        type: 'concept',
+        label: 'B',
+        weight: 1,
+        memoryType: 'declarative',
+        metadata: {},
+      });
+      introspection.addNode({
+        type: 'memory',
+        label: 'C',
+        weight: 1,
+        memoryType: 'episodic',
+        metadata: {},
+      });
 
       const snapshot = introspection.takeSnapshot();
       expect(snapshot.clusterCentroids.length).toBeGreaterThan(0);
@@ -228,7 +314,9 @@ describe('EchoselfIntrospection', () => {
 
     it('should emit snapshot_taken event', () => {
       let emitted = false;
-      introspection.on('snapshot_taken', () => { emitted = true; });
+      introspection.on('snapshot_taken', () => {
+        emitted = true;
+      });
 
       introspection.takeSnapshot();
       expect(emitted).toBe(true);
@@ -236,9 +324,27 @@ describe('EchoselfIntrospection', () => {
 
     it('should compute coherence score', () => {
       // Add nodes and edges to create non-zero coherence
-      const a = introspection.addNode({ type: 'concept', label: 'A', weight: 1, memoryType: 'declarative', metadata: {} });
-      const b = introspection.addNode({ type: 'concept', label: 'B', weight: 1, memoryType: 'declarative', metadata: {} });
-      introspection.addEdge({ source: a, target: b, type: 'association', weight: 1, bidirectional: false });
+      const a = introspection.addNode({
+        type: 'concept',
+        label: 'A',
+        weight: 1,
+        memoryType: 'declarative',
+        metadata: {},
+      });
+      const b = introspection.addNode({
+        type: 'concept',
+        label: 'B',
+        weight: 1,
+        memoryType: 'declarative',
+        metadata: {},
+      });
+      introspection.addEdge({
+        source: a,
+        target: b,
+        type: 'association',
+        weight: 1,
+        bidirectional: false,
+      });
 
       introspection.accessNode(a);
       introspection.accessNode(b);
@@ -280,7 +386,9 @@ describe('EchoselfIntrospection', () => {
 
     it('should emit identity_updated event', () => {
       let emitted = false;
-      introspection.on('identity_updated', () => { emitted = true; });
+      introspection.on('identity_updated', () => {
+        emitted = true;
+      });
 
       introspection.updateIdentity({ coherence: 0.5 });
       expect(emitted).toBe(true);
@@ -300,7 +408,9 @@ describe('EchoselfIntrospection', () => {
 
     it('should emit training_recorded event', () => {
       let emitted = false;
-      introspection.on('training_recorded', () => { emitted = true; });
+      introspection.on('training_recorded', () => {
+        emitted = true;
+      });
 
       introspection.recordTrainingEvent(5, 2500);
       expect(emitted).toBe(true);
@@ -310,7 +420,13 @@ describe('EchoselfIntrospection', () => {
   describe('Dashboard Data', () => {
     it('should return comprehensive dashboard data', () => {
       introspection.start();
-      introspection.addNode({ type: 'concept', label: 'test', weight: 1, memoryType: 'declarative', metadata: {} });
+      introspection.addNode({
+        type: 'concept',
+        label: 'test',
+        weight: 1,
+        memoryType: 'declarative',
+        metadata: {},
+      });
       introspection.takeSnapshot();
 
       const data = introspection.getDashboardData();
@@ -329,9 +445,27 @@ describe('EchoselfIntrospection', () => {
 
   describe('Hypergraph Export', () => {
     it('should export the full hypergraph', () => {
-      introspection.addNode({ type: 'concept', label: 'A', weight: 1, memoryType: 'declarative', metadata: {} });
-      introspection.addNode({ type: 'entity', label: 'B', weight: 1, memoryType: 'episodic', metadata: {} });
-      introspection.addEdge({ source: 'node_1', target: 'node_2', type: 'association', weight: 1, bidirectional: false });
+      introspection.addNode({
+        type: 'concept',
+        label: 'A',
+        weight: 1,
+        memoryType: 'declarative',
+        metadata: {},
+      });
+      introspection.addNode({
+        type: 'entity',
+        label: 'B',
+        weight: 1,
+        memoryType: 'episodic',
+        metadata: {},
+      });
+      introspection.addEdge({
+        source: 'node_1',
+        target: 'node_2',
+        type: 'association',
+        weight: 1,
+        bidirectional: false,
+      });
 
       const exported = introspection.exportHypergraph();
       expect(exported.nodes).toHaveLength(2);

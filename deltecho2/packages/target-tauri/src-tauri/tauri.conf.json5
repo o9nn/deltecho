@@ -14,7 +14,8 @@
       // The CSP will be further adjusted in `run()`, see `context.config_mut()`.
       "csp": {
         "default-src": "none",
-        "connect-src": "'self' ipc:",
+        // The hosts are explained in frontend/static/main.html
+        "connect-src": "'self' ipc: https://api.anthropic.com https://api.openai.com http://localhost:* http://127.0.0.1:*",
         // The sha-256 values are for
         // - `emoji-mart`.
         // - `react-zoom-pan-pinch`'s TransformComponent (2nd and 3rd entries).

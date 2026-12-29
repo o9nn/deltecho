@@ -4,7 +4,12 @@
  */
 
 import { useState, useEffect, useRef, useCallback } from "react";
-import { DTECognitiveEngine, CognitiveSnapshot, DTEState, DTEExpression } from "@/lib/cognitive";
+import {
+  DTECognitiveEngine,
+  CognitiveSnapshot,
+  DTEState,
+  DTEExpression,
+} from "@/lib/cognitive";
 import { CognitiveMode, EndocrineEvent } from "@/lib/endocrine";
 
 export function useCognitiveEngine(autoRunInterval: number = 2500) {
@@ -24,9 +29,9 @@ export function useCognitiveEngine(autoRunInterval: number = 2500) {
     const engine = new DTECognitiveEngine();
     engineRef.current = engine;
 
-    engine.onStateChange((snap) => {
+    engine.onStateChange(snap => {
       setSnapshot(snap);
-      setStateHistory((prev) => [...prev.slice(-50), snap]);
+      setStateHistory(prev => [...prev.slice(-50), snap]);
     });
 
     return () => {
@@ -55,11 +60,14 @@ export function useCognitiveEngine(autoRunInterval: number = 2500) {
     }
   }, []);
 
-  const triggerEvent = useCallback((event: EndocrineEvent, intensity?: number) => {
-    if (engineRef.current) {
-      engineRef.current.triggerExternalEvent(event, intensity);
-    }
-  }, []);
+  const triggerEvent = useCallback(
+    (event: EndocrineEvent, intensity?: number) => {
+      if (engineRef.current) {
+        engineRef.current.triggerExternalEvent(event, intensity);
+      }
+    },
+    []
+  );
 
   const triggerSpeaking = useCallback(() => {
     if (engineRef.current) {

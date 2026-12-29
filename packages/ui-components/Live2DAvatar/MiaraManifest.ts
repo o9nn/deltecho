@@ -22,7 +22,7 @@ export const MiaraManifest: CharacterManifest = {
     openness: 0.75,
     conscientiousness: 0.55,
     extraversion: 0.65,
-    agreeableness: 0.70,
+    agreeableness: 0.7,
     neuroticism: 0.35,
   },
 
@@ -30,9 +30,9 @@ export const MiaraManifest: CharacterManifest = {
     cortisol: 0.25,
     dopamine: 0.55,
     serotonin: 0.65,
-    norepinephrine: 0.30,
-    oxytocin: 0.50,
-    t3_t4: 0.50,
+    norepinephrine: 0.3,
+    oxytocin: 0.5,
+    t3_t4: 0.5,
     anandamide: 0.35,
   },
 

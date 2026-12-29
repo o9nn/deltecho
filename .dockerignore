@@ -1,0 +1,14 @@
+**/node_modules
+**/dist
+**/*.tsbuildinfo
+**/coverage
+.git
+_archived
+delta-echo-desk
+deltecho2
+dovecot-core
+dtecho-nakama-airi
+docs
+e2e-logs
+research
+.env

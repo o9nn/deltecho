@@ -19,7 +19,7 @@ import type {
   Subscription,
   TransportAdapter,
   WireMessage,
-} from "../types.js";
+} from '../types.js';
 
 /**
  * Event context for type-safe event communication
@@ -47,7 +47,9 @@ export class EventContext {
     this.transport = adapter;
 
     const sub = adapter.onMessage((message) => {
-      this.handleWireMessage(message);
+      this.handleWireMessage(message).catch((error: unknown) =>
+        console.error('[eventa] Error handling a message:', error)
+      );
     });
 
     return {
@@ -68,26 +70,25 @@ export class EventContext {
       timestamp: Date.now(),
     };
 
-    this.log("emit", event.id, payload);
+    this.log('emit', event.id, payload);
 
     // Notify local listeners
     const listeners = this.listeners.get(event.id);
     if (listeners) {
       for (const listener of listeners) {
-        try {
-          listener(envelope as EventEnvelope<unknown>);
-        } catch (error) {
-          console.error(`[eventa] Error in listener for ${event.id}:`, error);
-        }
+        // The promise also catches the failures of asynchronous listeners
+        new Promise<void>((resolve) => resolve(listener(envelope as EventEnvelope<unknown>))).catch(
+          (error: unknown) => console.error(`[eventa] Error in listener for ${event.id}:`, error)
+        );
       }
     }
 
     // Send over transport if attached
     if (this.transport) {
       const wireMessage: WireMessage = {
-        type: "event",
+        type: 'event',
         eventId: event.id,
-        correlationId: "",
+        correlationId: '',
         payload,
         timestamp: envelope.timestamp,
       };
@@ -98,10 +99,7 @@ export class EventContext {
   /**
    * Subscribe to an event
    */
-  on<TPayload>(
-    event: EventDefinition<TPayload>,
-    listener: EventListener<TPayload>,
-  ): Subscription {
+  on<TPayload>(event: EventDefinition<TPayload>, listener: EventListener<TPayload>): Subscription {
     if (!this.listeners.has(event.id)) {
       this.listeners.set(event.id, new Set());
     }
@@ -109,7 +107,7 @@ export class EventContext {
     const listeners = this.listeners.get(event.id)!;
     listeners.add(listener as EventListener<unknown>);
 
-    this.log("on", event.id);
+    this.log('on', event.id);
 
     return {
       unsubscribe: () => {
@@ -126,11 +124,11 @@ export class EventContext {
    */
   once<TPayload>(
     event: EventDefinition<TPayload>,
-    listener: EventListener<TPayload>,
+    listener: EventListener<TPayload>
   ): Subscription {
     const sub = this.on(event, (envelope) => {
       sub.unsubscribe();
-      listener(envelope);
+      return listener(envelope);
     });
     return sub;
   }
@@ -140,13 +138,10 @@ export class EventContext {
    */
   registerHandler<TResponse, TRequest>(
     event: InvokeEventDefinition<TResponse, TRequest>,
-    handler: InvokeHandler<TResponse, TRequest>,
+    handler: InvokeHandler<TResponse, TRequest>
   ): Subscription {
-    this.invokeHandlers.set(
-      event.id,
-      handler as InvokeHandler<unknown, unknown>,
-    );
-    this.log("registerHandler", event.id);
+    this.invokeHandlers.set(event.id, handler as InvokeHandler<unknown, unknown>);
+    this.log('registerHandler', event.id);
 
     return {
       unsubscribe: () => {
@@ -160,13 +155,10 @@ export class EventContext {
    */
   registerStreamHandler<TResponse, TRequest>(
     event: InvokeEventDefinition<TResponse, TRequest>,
-    handler: StreamHandler<TResponse, TRequest>,
+    handler: StreamHandler<TResponse, TRequest>
   ): Subscription {
-    this.streamHandlers.set(
-      event.id,
-      handler as StreamHandler<unknown, unknown>,
-    );
-    this.log("registerStreamHandler", event.id);
+    this.streamHandlers.set(event.id, handler as StreamHandler<unknown, unknown>);
+    this.log('registerStreamHandler', event.id);
 
     return {
       unsubscribe: () => {
@@ -180,13 +172,11 @@ export class EventContext {
    */
   async invoke<TResponse, TRequest>(
     event: InvokeEventDefinition<TResponse, TRequest>,
-    request: TRequest,
+    request: TRequest
   ): Promise<TResponse> {
-    const correlationId = `${this.contextId}_${Date.now()}_${Math.random()
-      .toString(36)
-      .slice(2)}`;
+    const correlationId = `${this.contextId}_${Date.now()}_${Math.random().toString(36).slice(2)}`;
 
-    this.log("invoke", event.id, request);
+    this.log('invoke', event.id, request);
 
     // Check for local handler first
     const handler = this.invokeHandlers.get(event.id);
@@ -202,19 +192,13 @@ export class EventContext {
 
     // Use transport for remote invocation
     if (!this.transport) {
-      throw new Error(
-        `No handler registered for ${event.id} and no transport attached`,
-      );
+      throw new Error(`No handler registered for ${event.id} and no transport attached`);
     }
 
     return new Promise<TResponse>((resolve, reject) => {
       const timeout = setTimeout(() => {
         this.pendingCalls.delete(correlationId);
-        reject(
-          new Error(
-            `RPC call ${event.id} timed out after ${this.rpcTimeout}ms`,
-          ),
-        );
+        reject(new Error(`RPC call ${event.id} timed out after ${this.rpcTimeout}ms`));
       }, this.rpcTimeout);
 
       this.pendingCalls.set(correlationId, {
@@ -224,7 +208,7 @@ export class EventContext {
       });
 
       const wireMessage: WireMessage = {
-        type: "invoke-request",
+        type: 'invoke-request',
         eventId: event.id,
         correlationId,
         payload: request,
@@ -239,10 +223,10 @@ export class EventContext {
    * Handle incoming wire messages
    */
   private async handleWireMessage(message: WireMessage): Promise<void> {
-    this.log("handleWireMessage", message.type, message.eventId);
+    this.log('handleWireMessage', message.type, message.eventId);
 
     switch (message.type) {
-      case "event": {
+      case 'event': {
         const listeners = this.listeners.get(message.eventId as EventId);
         if (listeners) {
           const envelope: EventEnvelope = {
@@ -262,7 +246,7 @@ export class EventContext {
         break;
       }
 
-      case "invoke-request": {
+      case 'invoke-request': {
         const handler = this.invokeHandlers.get(message.eventId as EventId);
         if (handler && this.transport) {
           try {
@@ -274,7 +258,7 @@ export class EventContext {
             };
             const result = await handler(message.payload, envelope);
             this.transport.send({
-              type: "invoke-response",
+              type: 'invoke-response',
               eventId: message.eventId,
               correlationId: message.correlationId,
               payload: result,
@@ -282,7 +266,7 @@ export class EventContext {
             });
           } catch (error) {
             this.transport.send({
-              type: "invoke-error",
+              type: 'invoke-error',
               eventId: message.eventId,
               correlationId: message.correlationId,
               payload: {
@@ -296,7 +280,7 @@ export class EventContext {
         break;
       }
 
-      case "invoke-response": {
+      case 'invoke-response': {
         const pending = this.pendingCalls.get(message.correlationId);
         if (pending) {
           clearTimeout(pending.timeout);
@@ -306,7 +290,7 @@ export class EventContext {
         break;
       }
 
-      case "invoke-error": {
+      case 'invoke-error': {
         const pending = this.pendingCalls.get(message.correlationId);
         if (pending) {
           clearTimeout(pending.timeout);
@@ -324,8 +308,8 @@ export class EventContext {
         break;
       }
 
-      case "stream-data":
-      case "stream-end":
+      case 'stream-data':
+      case 'stream-end':
         // TODO: Implement stream handling
         break;
     }
@@ -345,7 +329,7 @@ export class EventContext {
     // Cancel all pending calls
     for (const [id, pending] of this.pendingCalls) {
       clearTimeout(pending.timeout);
-      pending.reject(new Error("Context closed"));
+      pending.reject(new Error('Context closed'));
       this.pendingCalls.delete(id);
     }
 

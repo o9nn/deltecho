@@ -118,13 +118,15 @@ describe('VorticogCoreSelfEngine', () => {
 
     it('should process external events', () => {
       const result = engine.tick({
-        events: [{
-          id: 'test-1',
-          type: 'social',
-          description: 'A friend visited',
-          emotionalImpact: { valence: 0.8, arousal: 0.5 },
-          timestamp: Date.now(),
-        }],
+        events: [
+          {
+            id: 'test-1',
+            type: 'social',
+            description: 'A friend visited',
+            emotionalImpact: { valence: 0.8, arousal: 0.5 },
+            timestamp: Date.now(),
+          },
+        ],
       });
 
       expect(result.needsState).toBeDefined();
@@ -197,9 +199,14 @@ describe('VorticogCoreSelfEngine', () => {
 
       for (let i = 0; i < 200; i++) {
         diverseEngine.queueAction(
-          [ActionType.EXPLORE, ActionType.CREATE, ActionType.MEDITATE,
-           ActionType.SOCIALIZE, ActionType.LEARN][i % 5],
-          5,
+          [
+            ActionType.EXPLORE,
+            ActionType.CREATE,
+            ActionType.MEDITATE,
+            ActionType.SOCIALIZE,
+            ActionType.LEARN,
+          ][i % 5],
+          5
         );
         diverseEngine.tick();
       }
@@ -340,13 +347,15 @@ describe('VorticogCoreSelfEngine', () => {
       engine.on('event_processed', handler);
 
       engine.tick({
-        events: [{
-          id: 'e1',
-          type: 'discovery',
-          description: 'Found a new pattern',
-          emotionalImpact: { valence: 0.7, arousal: 0.6 },
-          timestamp: Date.now(),
-        }],
+        events: [
+          {
+            id: 'e1',
+            type: 'discovery',
+            description: 'Found a new pattern',
+            emotionalImpact: { valence: 0.7, arousal: 0.6 },
+            timestamp: Date.now(),
+          },
+        ],
       });
 
       expect(handler).toHaveBeenCalledTimes(1);

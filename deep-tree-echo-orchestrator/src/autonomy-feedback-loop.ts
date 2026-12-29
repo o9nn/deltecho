@@ -151,7 +151,7 @@ export class AutonomyFeedbackLoop extends EventEmitter {
 
     // Start batch update timer
     this.batchTimer = setInterval(() => {
-      this.processBatch().catch(err => {
+      this.processBatch().catch((err) => {
         log.error('Batch processing error:', err);
         this.emit('event', { type: 'error', error: String(err) } as FeedbackLoopEvent);
       });
@@ -210,7 +210,7 @@ export class AutonomyFeedbackLoop extends EventEmitter {
 
     // Process immediately if buffer is full
     if (this.feedbackBuffer.length >= this.config.batchSize) {
-      this.processBatch().catch(err => {
+      this.processBatch().catch((err) => {
         log.error('Immediate batch processing error:', err);
       });
     }
@@ -223,7 +223,7 @@ export class AutonomyFeedbackLoop extends EventEmitter {
     actionId: string,
     reservoirState: number[],
     dteOutput: number[],
-    userSatisfaction: number, // 0-1 scale
+    userSatisfaction: number // 0-1 scale
   ): FeedbackSignal {
     return {
       actionId,
@@ -243,7 +243,7 @@ export class AutonomyFeedbackLoop extends EventEmitter {
     actionId: string,
     reservoirState: number[],
     output: number[],
-    coherenceScore: number,
+    coherenceScore: number
   ): FeedbackSignal {
     return {
       actionId,
@@ -269,12 +269,14 @@ export class AutonomyFeedbackLoop extends EventEmitter {
       for (const signal of batch) {
         if (Math.abs(signal.reward - 0.5) >= this.config.minRewardDelta) {
           // Weight the target by reward: high reward = reinforce, low = suppress
-          const weightedTarget = signal.targetOutput.map(v => v * signal.reward);
+          const weightedTarget = signal.targetOutput.map((v) => v * signal.reward);
           this.onlineLearner.update(signal.reservoirState, weightedTarget);
         }
       }
       this.stats.totalLearningUpdates++;
-      log.info(`Batch learning update: ${batch.length} signals, avg reward=${avgReward.toFixed(3)}`);
+      log.info(
+        `Batch learning update: ${batch.length} signals, avg reward=${avgReward.toFixed(3)}`
+      );
     }
 
     // Step 2: Record experience in identity mesh
@@ -322,7 +324,9 @@ export class AutonomyFeedbackLoop extends EventEmitter {
     } as FeedbackLoopEvent);
 
     if (score < this.config.minCoherenceThreshold) {
-      log.warn(`Coherence below threshold: ${score.toFixed(3)} < ${this.config.minCoherenceThreshold}`);
+      log.warn(
+        `Coherence below threshold: ${score.toFixed(3)} < ${this.config.minCoherenceThreshold}`
+      );
       this.emit('event', {
         type: 'coherence_alert',
         score,

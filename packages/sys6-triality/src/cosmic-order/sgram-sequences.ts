@@ -138,7 +138,7 @@ export function repeatingExpansion(
   numerator: number,
   denominator: number,
   base: number,
-  maxDigits = 200,
+  maxDigits = 200
 ): RepeatingExpansion {
   const digits: number[] = [];
   const remainders = new Map<number, number>();
@@ -486,8 +486,8 @@ export function triadicDenominatorRelation(): {
     sys3_d: d3,
     sys4_d: d4,
     sys6_d: d6,
-    ratio_6_3: d6 / d3,  // 21/3 = 7 = d(4)
-    ratio_6_4: d6 / d4,  // 21/7 = 3 = d(3)
+    ratio_6_3: d6 / d3, // 21/3 = 7 = d(4)
+    ratio_6_4: d6 / d4, // 21/7 = 3 = d(3)
     sys3_reappears: d6 % d3 === 0 && d6 / d3 === d4,
     sys4_reappears: d6 % d4 === 0 && d6 / d4 === d3,
   };

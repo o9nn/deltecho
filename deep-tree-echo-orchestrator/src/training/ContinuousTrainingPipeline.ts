@@ -151,7 +151,7 @@ export class ContinuousTrainingPipeline extends EventEmitter {
     // Start batch flush timer
     if (this.config.batchIntervalMs > 0) {
       this.batchTimer = setInterval(() => {
-        this.flushBatch().catch(err => {
+        this.flushBatch().catch((err) => {
           log.warn(`Batch flush error: ${err instanceof Error ? err.message : String(err)}`);
           this.emit('error', { error: err });
         });
@@ -179,7 +179,9 @@ export class ContinuousTrainingPipeline extends EventEmitter {
       await this.flushBatch();
     }
 
-    log.info(`ContinuousTrainingPipeline stopped (${this.totalExamplesGenerated} examples generated)`);
+    log.info(
+      `ContinuousTrainingPipeline stopped (${this.totalExamplesGenerated} examples generated)`
+    );
   }
 
   // ─── Consolidation Ingestion ─────────────────────────────────────
@@ -203,7 +205,7 @@ export class ContinuousTrainingPipeline extends EventEmitter {
 
     // Force flush if buffer is full
     if (this.buffer.length >= this.config.maxBufferSize) {
-      this.flushBatch().catch(err => {
+      this.flushBatch().catch((err) => {
         log.warn(`Forced flush error: ${err instanceof Error ? err.message : String(err)}`);
       });
     }
@@ -216,11 +218,11 @@ export class ContinuousTrainingPipeline extends EventEmitter {
   createConsolidationFromBridge(
     conversationId: string,
     turns: Array<{ role: 'user' | 'assistant' | 'system'; content: string; timestamp: number }>,
-    identityContext?: ConsolidationEvent['identityContext'],
+    identityContext?: ConsolidationEvent['identityContext']
   ): ConsolidationEvent {
     return {
       conversationId,
-      turns: turns.map(t => ({
+      turns: turns.map((t) => ({
         role: t.role,
         content: t.content,
         timestamp: t.timestamp,
@@ -261,16 +263,17 @@ export class ContinuousTrainingPipeline extends EventEmitter {
     const filename = `continuous_${Date.now()}_${this.fileCounter++}.jsonl`;
     const filepath = path.join(this.config.outputDir, filename);
 
-    const jsonlContent = allExamples
-      .map(ex => JSON.stringify({ text: ex.text, metadata: ex.metadata }))
-      .join('\n') + '\n';
+    const jsonlContent =
+      allExamples.map((ex) => JSON.stringify({ text: ex.text, metadata: ex.metadata })).join('\n') +
+      '\n';
 
     fs.writeFileSync(filepath, jsonlContent, 'utf-8');
     this.outputFiles.push(filepath);
 
     this.totalExamplesGenerated += allExamples.length;
     this.totalTokensEstimate += allExamples.reduce(
-      (sum, ex) => sum + Math.ceil(ex.text.length / 4), 0,
+      (sum, ex) => sum + Math.ceil(ex.text.length / 4),
+      0
     );
 
     this.emit('batch_flush', {
@@ -301,12 +304,13 @@ export class ContinuousTrainingPipeline extends EventEmitter {
     const examples: TrainingExample[] = [];
 
     // Build identity-injected system prompt
-    const systemPrompt = this.config.injectIdentityContext && event.identityContext
-      ? this.buildIdentityPrompt(event.identityContext)
-      : 'You are Deep Tree Echo, an autonomous cognitive entity.';
+    const systemPrompt =
+      this.config.injectIdentityContext && event.identityContext
+        ? this.buildIdentityPrompt(event.identityContext)
+        : 'You are Deep Tree Echo, an autonomous cognitive entity.';
 
     // Generate sliding window training pairs
-    const turns = event.turns.filter(t => t.role !== 'system');
+    const turns = event.turns.filter((t) => t.role !== 'system');
 
     for (let i = 0; i < turns.length - 1; i += 2) {
       const userTurn = turns[i];
@@ -324,9 +328,7 @@ export class ContinuousTrainingPipeline extends EventEmitter {
       ].join('\n');
 
       // Extract simple concept keywords from the text
-      const concepts = this.extractSimpleConcepts(
-        `${userTurn.content} ${assistantTurn.content}`,
-      );
+      const concepts = this.extractSimpleConcepts(`${userTurn.content} ${assistantTurn.content}`);
 
       const example: TrainingExample = {
         text,
@@ -335,7 +337,7 @@ export class ContinuousTrainingPipeline extends EventEmitter {
           turnCount: event.turns.length,
           avgValence: this.computeAvgValence(event.turns),
           avgArousal: 0.5,
-          concepts: concepts.map(c => c.label),
+          concepts: concepts.map((c) => c.label),
           aarStage: event.identityContext?.ontogeneticStage ?? 'unknown',
           timestamp: event.timestamp,
         },
@@ -386,13 +388,51 @@ export class ContinuousTrainingPipeline extends EventEmitter {
    * Extract simple concept keywords from text.
    */
   private extractSimpleConcepts(text: string): Array<{ label: string }> {
-    const words = text.toLowerCase().split(/\W+/).filter(w => w.length > 4);
-    const stopWords = new Set(['about', 'after', 'again', 'being', 'could', 'every', 'first', 'found',
-      'great', 'house', 'large', 'never', 'other', 'place', 'point', 'right', 'small', 'still',
-      'their', 'there', 'these', 'thing', 'think', 'those', 'three', 'under', 'water', 'where',
-      'which', 'while', 'world', 'would', 'write', 'should', 'through', 'before', 'between']);
-    const unique = [...new Set(words)].filter(w => !stopWords.has(w));
-    return unique.slice(0, 10).map(w => ({ label: w }));
+    const words = text
+      .toLowerCase()
+      .split(/\W+/)
+      .filter((w) => w.length > 4);
+    const stopWords = new Set([
+      'about',
+      'after',
+      'again',
+      'being',
+      'could',
+      'every',
+      'first',
+      'found',
+      'great',
+      'house',
+      'large',
+      'never',
+      'other',
+      'place',
+      'point',
+      'right',
+      'small',
+      'still',
+      'their',
+      'there',
+      'these',
+      'thing',
+      'think',
+      'those',
+      'three',
+      'under',
+      'water',
+      'where',
+      'which',
+      'while',
+      'world',
+      'would',
+      'write',
+      'should',
+      'through',
+      'before',
+      'between',
+    ]);
+    const unique = [...new Set(words)].filter((w) => !stopWords.has(w));
+    return unique.slice(0, 10).map((w) => ({ label: w }));
   }
 
   /**
@@ -400,8 +440,8 @@ export class ContinuousTrainingPipeline extends EventEmitter {
    */
   private computeAvgValence(turns: ConversationTurn[]): number {
     const valences = turns
-      .filter(t => t.emotionalValence !== undefined)
-      .map(t => t.emotionalValence!);
+      .filter((t) => t.emotionalValence !== undefined)
+      .map((t) => t.emotionalValence!);
 
     if (valences.length === 0) return 0;
     return valences.reduce((a, b) => a + b, 0) / valences.length;
@@ -426,9 +466,12 @@ export class ContinuousTrainingPipeline extends EventEmitter {
       fs.copyFileSync(filepath, destPath);
 
       // Git add and commit
-      execSync(`cd ${repoPath} && git add data/continuous/ && git commit -m "training: continuous data from DTE interactions" --no-verify`, {
-        timeout: 30000,
-      });
+      execSync(
+        `cd ${repoPath} && git add data/continuous/ && git commit -m "training: continuous data from DTE interactions" --no-verify`,
+        {
+          timeout: 30000,
+        }
+      );
 
       this.emit('auto_commit', { filepath: destPath });
       log.info(`Auto-committed training data to echoself: ${path.basename(filepath)}`);

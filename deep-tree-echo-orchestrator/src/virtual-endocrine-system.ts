@@ -117,16 +117,16 @@ export interface VESEvents {
 const DTE_BASELINES: Record<number, number> = {
   [HormoneId.CRH]: 0.05,
   [HormoneId.ACTH]: 0.05,
-  [HormoneId.CORTISOL]: 0.10,
-  [HormoneId.DOPAMINE_TONIC]: 0.40,
+  [HormoneId.CORTISOL]: 0.1,
+  [HormoneId.DOPAMINE_TONIC]: 0.4,
   [HormoneId.DOPAMINE_PHASIC]: 0.0,
   [HormoneId.SEROTONIN]: 0.45,
-  [HormoneId.NOREPINEPHRINE]: 0.20,
+  [HormoneId.NOREPINEPHRINE]: 0.2,
   [HormoneId.OXYTOCIN]: 0.15,
-  [HormoneId.T3_T4]: 0.60,
-  [HormoneId.MELATONIN]: 0.10,
-  [HormoneId.INSULIN]: 0.20,
-  [HormoneId.GLUCAGON]: 0.10,
+  [HormoneId.T3_T4]: 0.6,
+  [HormoneId.MELATONIN]: 0.1,
+  [HormoneId.INSULIN]: 0.2,
+  [HormoneId.GLUCAGON]: 0.1,
   [HormoneId.IL6]: 0.05,
   [HormoneId.ANANDAMIDE]: 0.15,
 };
@@ -173,16 +173,56 @@ const DTE_SENSITIVITY = {
 };
 
 const MODE_CENTROIDS: Record<EndocrineCognitiveMode, Partial<Record<HormoneId, number>>> = {
-  [EndocrineCognitiveMode.RESTING]: { [HormoneId.SEROTONIN]: 0.5, [HormoneId.ANANDAMIDE]: 0.3, [HormoneId.CORTISOL]: 0.05 },
-  [EndocrineCognitiveMode.EXPLORATORY]: { [HormoneId.NOREPINEPHRINE]: 0.5, [HormoneId.DOPAMINE_PHASIC]: 0.4, [HormoneId.T3_T4]: 0.6 },
-  [EndocrineCognitiveMode.FOCUSED]: { [HormoneId.NOREPINEPHRINE]: 0.4, [HormoneId.T3_T4]: 0.7, [HormoneId.DOPAMINE_TONIC]: 0.4 },
-  [EndocrineCognitiveMode.STRESSED]: { [HormoneId.CORTISOL]: 0.6, [HormoneId.NOREPINEPHRINE]: 0.5, [HormoneId.SEROTONIN]: 0.2 },
-  [EndocrineCognitiveMode.SOCIAL]: { [HormoneId.OXYTOCIN]: 0.5, [HormoneId.DOPAMINE_TONIC]: 0.4, [HormoneId.SEROTONIN]: 0.5 },
-  [EndocrineCognitiveMode.REFLECTIVE]: { [HormoneId.SEROTONIN]: 0.5, [HormoneId.T3_T4]: 0.6, [HormoneId.ANANDAMIDE]: 0.2 },
-  [EndocrineCognitiveMode.VIGILANT]: { [HormoneId.NOREPINEPHRINE]: 0.7, [HormoneId.CORTISOL]: 0.3, [HormoneId.DOPAMINE_PHASIC]: 0.3 },
-  [EndocrineCognitiveMode.MAINTENANCE]: { [HormoneId.INSULIN]: 0.3, [HormoneId.GLUCAGON]: 0.2, [HormoneId.T3_T4]: 0.4 },
-  [EndocrineCognitiveMode.REWARD]: { [HormoneId.DOPAMINE_TONIC]: 0.7, [HormoneId.SEROTONIN]: 0.5, [HormoneId.OXYTOCIN]: 0.3 },
-  [EndocrineCognitiveMode.THREAT]: { [HormoneId.CORTISOL]: 0.7, [HormoneId.CRH]: 0.5, [HormoneId.NOREPINEPHRINE]: 0.6 },
+  [EndocrineCognitiveMode.RESTING]: {
+    [HormoneId.SEROTONIN]: 0.5,
+    [HormoneId.ANANDAMIDE]: 0.3,
+    [HormoneId.CORTISOL]: 0.05,
+  },
+  [EndocrineCognitiveMode.EXPLORATORY]: {
+    [HormoneId.NOREPINEPHRINE]: 0.5,
+    [HormoneId.DOPAMINE_PHASIC]: 0.4,
+    [HormoneId.T3_T4]: 0.6,
+  },
+  [EndocrineCognitiveMode.FOCUSED]: {
+    [HormoneId.NOREPINEPHRINE]: 0.4,
+    [HormoneId.T3_T4]: 0.7,
+    [HormoneId.DOPAMINE_TONIC]: 0.4,
+  },
+  [EndocrineCognitiveMode.STRESSED]: {
+    [HormoneId.CORTISOL]: 0.6,
+    [HormoneId.NOREPINEPHRINE]: 0.5,
+    [HormoneId.SEROTONIN]: 0.2,
+  },
+  [EndocrineCognitiveMode.SOCIAL]: {
+    [HormoneId.OXYTOCIN]: 0.5,
+    [HormoneId.DOPAMINE_TONIC]: 0.4,
+    [HormoneId.SEROTONIN]: 0.5,
+  },
+  [EndocrineCognitiveMode.REFLECTIVE]: {
+    [HormoneId.SEROTONIN]: 0.5,
+    [HormoneId.T3_T4]: 0.6,
+    [HormoneId.ANANDAMIDE]: 0.2,
+  },
+  [EndocrineCognitiveMode.VIGILANT]: {
+    [HormoneId.NOREPINEPHRINE]: 0.7,
+    [HormoneId.CORTISOL]: 0.3,
+    [HormoneId.DOPAMINE_PHASIC]: 0.3,
+  },
+  [EndocrineCognitiveMode.MAINTENANCE]: {
+    [HormoneId.INSULIN]: 0.3,
+    [HormoneId.GLUCAGON]: 0.2,
+    [HormoneId.T3_T4]: 0.4,
+  },
+  [EndocrineCognitiveMode.REWARD]: {
+    [HormoneId.DOPAMINE_TONIC]: 0.7,
+    [HormoneId.SEROTONIN]: 0.5,
+    [HormoneId.OXYTOCIN]: 0.3,
+  },
+  [EndocrineCognitiveMode.THREAT]: {
+    [HormoneId.CORTISOL]: 0.7,
+    [HormoneId.CRH]: 0.5,
+    [HormoneId.NOREPINEPHRINE]: 0.6,
+  },
 };
 
 // ─── Default Config ─────────────────────────────────────────────
@@ -251,15 +291,17 @@ export class VirtualEndocrineSystem extends EventEmitter {
 
   /** Get state as flat array (for reservoir input) */
   stateArray(): number[] {
-    return this.channels.map(ch => ch.concentration);
+    return this.channels.map((ch) => ch.concentration);
   }
 
   /** Get simplified state for Live2D EndocrineExpressionBridge */
   toLive2DState(): EndocrineState {
     return {
       cortisol: this.channels[HormoneId.CORTISOL].concentration,
-      dopamine: (this.channels[HormoneId.DOPAMINE_TONIC].concentration +
-                 this.channels[HormoneId.DOPAMINE_PHASIC].concentration) / 2,
+      dopamine:
+        (this.channels[HormoneId.DOPAMINE_TONIC].concentration +
+          this.channels[HormoneId.DOPAMINE_PHASIC].concentration) /
+        2,
       serotonin: this.channels[HormoneId.SEROTONIN].concentration,
       norepinephrine: this.channels[HormoneId.NOREPINEPHRINE].concentration,
       oxytocin: this.channels[HormoneId.OXYTOCIN].concentration,
@@ -377,8 +419,8 @@ export class VirtualEndocrineSystem extends EventEmitter {
     // Check homeostasis restoration
     const ticksSinceDisturbance = this.tickCount - this.lastDisturbanceTick;
     if (ticksSinceDisturbance === 20) {
-      const isHomeostatic = this.channels.every(ch =>
-        Math.abs(ch.concentration - ch.baseline) < 0.1
+      const isHomeostatic = this.channels.every(
+        (ch) => Math.abs(ch.concentration - ch.baseline) < 0.1
       );
       if (isHomeostatic) {
         this.emit('homeostasis_restored', { ticksSinceDisturbance });
@@ -472,7 +514,7 @@ export class VirtualEndocrineSystem extends EventEmitter {
  * Create a VirtualEndocrineSystem instance
  */
 export function createVirtualEndocrineSystem(
-  config?: Partial<VirtualEndocrineConfig>,
+  config?: Partial<VirtualEndocrineConfig>
 ): VirtualEndocrineSystem {
   return new VirtualEndocrineSystem(config);
 }

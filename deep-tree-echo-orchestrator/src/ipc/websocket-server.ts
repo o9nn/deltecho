@@ -5,17 +5,13 @@
  * This enables the frontend/Electron renderer to communicate with the orchestrator.
  */
 
-import { getLogger } from "deep-tree-echo-core";
-import { EventEmitter } from "events";
-import * as http from "http";
-import * as https from "https";
-import {
-  IPCMessageType,
-  type IPCMessage,
-  type IPCResponse as _IPCResponse,
-} from "./types.js";
+import { getLogger } from 'deep-tree-echo-core';
+import { EventEmitter } from 'events';
+import * as http from 'http';
+import * as https from 'https';
+import { IPCMessageType, type IPCMessage, type IPCResponse as _IPCResponse } from './types.js';
 
-const log = getLogger("deep-tree-echo-orchestrator/WebSocketServer");
+const log = getLogger('deep-tree-echo-orchestrator/WebSocketServer');
 
 /**
  * WebSocket Server configuration
@@ -35,8 +31,8 @@ export interface WebSocketServerConfig {
 
 const DEFAULT_CONFIG: WebSocketServerConfig = {
   port: 9877,
-  host: "localhost",
-  path: "/ws",
+  host: 'localhost',
+  path: '/ws',
   maxConnections: 50,
   heartbeatInterval: 30000,
   useHttps: false,
@@ -91,11 +87,11 @@ export class WebSocketServer extends EventEmitter {
    */
   public async start(): Promise<void> {
     if (this.running) {
-      log.warn("WebSocket server is already running");
+      log.warn('WebSocket server is already running');
       return;
     }
 
-    log.info("Starting WebSocket server...");
+    log.info('Starting WebSocket server...');
 
     return new Promise((resolve, reject) => {
       try {
@@ -110,11 +106,8 @@ export class WebSocketServer extends EventEmitter {
         }
 
         // Handle upgrade requests for WebSocket
-        this.httpServer.on("upgrade", (request, socket, head) => {
-          const url = new URL(
-            request.url || "/",
-            `http://${request.headers.host}`,
-          );
+        this.httpServer.on('upgrade', (request, socket, head) => {
+          const url = new URL(request.url || '/', `http://${request.headers.host}`);
 
           if (url.pathname === this.config.path) {
             this.handleUpgrade(request, socket, head);
@@ -124,40 +117,40 @@ export class WebSocketServer extends EventEmitter {
         });
 
         // Basic HTTP endpoint for health checks
-        this.httpServer.on("request", (req, res) => {
-          if (req.url === "/health") {
-            res.writeHead(200, { "Content-Type": "application/json" });
+        this.httpServer.on('request', (req, res) => {
+          if (req.url === '/health') {
+            res.writeHead(200, { 'Content-Type': 'application/json' });
             res.end(
               JSON.stringify({
-                status: "ok",
+                status: 'ok',
                 clients: this.clients.size,
                 uptime: process.uptime(),
-              }),
+              })
             );
           } else {
             res.writeHead(404);
-            res.end("Not Found");
+            res.end('Not Found');
           }
         });
 
         this.httpServer.listen(this.config.port, this.config.host, () => {
           log.info(
             `WebSocket server listening on ${
-              this.config.useHttps ? "wss" : "ws"
-            }://${this.config.host}:${this.config.port}${this.config.path}`,
+              this.config.useHttps ? 'wss' : 'ws'
+            }://${this.config.host}:${this.config.port}${this.config.path}`
           );
           this.running = true;
           this.startHeartbeat();
           resolve();
         });
 
-        this.httpServer.on("error", (error) => {
-          log.error("WebSocket server error:", error);
-          this.emit("error", error);
+        this.httpServer.on('error', (error) => {
+          log.error('WebSocket server error:', error);
+          this.emit('error', error);
           reject(error);
         });
       } catch (error) {
-        log.error("Failed to start WebSocket server:", error);
+        log.error('Failed to start WebSocket server:', error);
         reject(error);
       }
     });
@@ -166,15 +159,11 @@ export class WebSocketServer extends EventEmitter {
   /**
    * Handle WebSocket upgrade request
    */
-  private handleUpgrade(
-    _request: http.IncomingMessage,
-    socket: any,
-    _head: Buffer,
-  ): void {
+  private handleUpgrade(_request: http.IncomingMessage, socket: any, _head: Buffer): void {
     // Check max connections
     if (this.clients.size >= this.config.maxConnections!) {
-      log.warn("Max WebSocket connections reached");
-      socket.write("HTTP/1.1 503 Service Unavailable\r\n\r\n");
+      log.warn('Max WebSocket connections reached');
+      socket.write('HTTP/1.1 503 Service Unavailable\r\n\r\n');
       socket.destroy();
       return;
     }
@@ -193,14 +182,12 @@ export class WebSocketServer extends EventEmitter {
     // If the user wants a working WebSocket server, they need 'ws' package.
     // But since I'm refactoring, I should leave it as-is logic-wise, just type updates.
 
-    log.debug("WebSocket upgrade requested - using fallback mode");
+    log.debug('WebSocket upgrade requested - using fallback mode');
 
-    socket.write("HTTP/1.1 501 Not Implemented\r\n");
-    socket.write("Content-Type: text/plain\r\n");
-    socket.write("\r\n");
-    socket.write(
-      "WebSocket requires ws package. Install with: pnpm add ws @types/ws\r\n",
-    );
+    socket.write('HTTP/1.1 501 Not Implemented\r\n');
+    socket.write('Content-Type: text/plain\r\n');
+    socket.write('\r\n');
+    socket.write('WebSocket requires ws package. Install with: pnpm add ws @types/ws\r\n');
     socket.destroy();
   }
 
@@ -219,24 +206,23 @@ export class WebSocketServer extends EventEmitter {
 
     this.clients.set(clientId, client);
     log.info(`WebSocket client connected: ${clientId}`);
-    this.emit("client_connected", { clientId });
+    this.emit('client_connected', { clientId });
 
     ws.onmessage = async (event) => {
       try {
-        const data =
-          typeof event.data === "string" ? event.data : event.data.toString();
+        const data = typeof event.data === 'string' ? event.data : event.data.toString();
         const message: IPCMessage = JSON.parse(data);
         await this.handleMessage(client, message);
       } catch (error) {
         log.error(`Failed to parse WebSocket message:`, error);
-        this.sendError(ws, "parse_error", "Invalid JSON message");
+        this.sendError(ws, 'parse_error', 'Invalid JSON message');
       }
     };
 
     ws.onclose = () => {
       log.info(`WebSocket client disconnected: ${clientId}`);
       this.removeClient(clientId);
-      this.emit("client_disconnected", { clientId });
+      this.emit('client_disconnected', { clientId });
     };
 
     ws.onerror = (error: Event) => {
@@ -248,10 +234,7 @@ export class WebSocketServer extends EventEmitter {
   /**
    * Handle incoming message
    */
-  private async handleMessage(
-    client: WebSocketClient,
-    message: IPCMessage,
-  ): Promise<void> {
+  private async handleMessage(client: WebSocketClient, message: IPCMessage): Promise<void> {
     log.debug(`WS message from ${client.id}: ${message.type}`);
 
     // Handle control messages
@@ -264,8 +247,7 @@ export class WebSocketServer extends EventEmitter {
     }
 
     if (message.type === IPCMessageType.SUBSCRIBE) {
-      const eventTypes =
-        (message.payload as { eventTypes?: string[] })?.eventTypes || [];
+      const eventTypes = (message.payload as { eventTypes?: string[] })?.eventTypes || [];
       for (const eventType of eventTypes) {
         client.subscriptions.add(eventType);
         if (!this.subscriptions.has(eventType)) {
@@ -273,50 +255,34 @@ export class WebSocketServer extends EventEmitter {
         }
         this.subscriptions.get(eventType)!.add(client.id);
       }
-      this.sendResponse(
-        client.ws,
-        message.id,
-        IPCMessageType.RESPONSE_SUCCESS,
-        { subscribed: eventTypes },
-      );
+      this.sendResponse(client.ws, message.id, IPCMessageType.RESPONSE_SUCCESS, {
+        subscribed: eventTypes,
+      });
       return;
     }
 
     if (message.type === IPCMessageType.UNSUBSCRIBE) {
-      const eventTypes =
-        (message.payload as { eventTypes?: string[] })?.eventTypes || [];
+      const eventTypes = (message.payload as { eventTypes?: string[] })?.eventTypes || [];
       for (const eventType of eventTypes) {
         client.subscriptions.delete(eventType);
         this.subscriptions.get(eventType)?.delete(client.id);
       }
-      this.sendResponse(
-        client.ws,
-        message.id,
-        IPCMessageType.RESPONSE_SUCCESS,
-        { unsubscribed: eventTypes },
-      );
+      this.sendResponse(client.ws, message.id, IPCMessageType.RESPONSE_SUCCESS, {
+        unsubscribed: eventTypes,
+      });
       return;
     }
 
     // Handle registered handlers
     const handler = this.handlers.get(message.type);
     if (!handler) {
-      this.sendError(
-        client.ws,
-        message.id,
-        `Unknown message type: ${message.type}`,
-      );
+      this.sendError(client.ws, message.id, `Unknown message type: ${message.type}`);
       return;
     }
 
     try {
       const result = await handler(message.payload);
-      this.sendResponse(
-        client.ws,
-        message.id,
-        IPCMessageType.RESPONSE_SUCCESS,
-        result,
-      );
+      this.sendResponse(client.ws, message.id, IPCMessageType.RESPONSE_SUCCESS, result);
     } catch (error) {
       log.error(`Handler error for ${message.type}:`, error);
       this.sendError(client.ws, message.id, (error as Error).message);
@@ -330,7 +296,7 @@ export class WebSocketServer extends EventEmitter {
     ws: WebSocket,
     requestId: string,
     type: IPCMessageType | string,
-    payload: unknown,
+    payload: unknown
   ): void {
     const response: IPCMessage = {
       id: requestId,
@@ -409,7 +375,7 @@ export class WebSocketServer extends EventEmitter {
   public async stop(): Promise<void> {
     if (!this.running) return;
 
-    log.info("Stopping WebSocket server...");
+    log.info('Stopping WebSocket server...');
 
     if (this.heartbeatTimer) {
       clearInterval(this.heartbeatTimer);
@@ -428,7 +394,7 @@ export class WebSocketServer extends EventEmitter {
         this.httpServer.close(() => {
           this.httpServer = null;
           this.running = false;
-          log.info("WebSocket server stopped");
+          log.info('WebSocket server stopped');
           resolve();
         });
       } else {

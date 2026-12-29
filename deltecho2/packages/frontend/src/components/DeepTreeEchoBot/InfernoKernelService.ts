@@ -1,11 +1,6 @@
 import { getLogger } from '@deltachat-desktop/shared/logger'
 import { runtime } from '@deltachat-desktop/runtime-interface'
-import {
-  InfernoKernel,
-  AtomSpace,
-  PLNEngine,
-  AttentionAllocation,
-} from '@deltachat-desktop/inferno-kernel'
+import { InfernoKernel } from '@deltachat-desktop/inferno-kernel'
 import type {
   Atom,
   AtomType,
@@ -56,9 +51,6 @@ export class InfernoKernelService {
   private static instance: InfernoKernelService | null = null
 
   private kernel: InfernoKernel | null = null
-  private atomSpace: AtomSpace | null = null
-  private plnEngine: PLNEngine | null = null
-  private attention: AttentionAllocation | null = null
 
   private state: InfernoKernelState = 'stopped'
   private enabled = false
@@ -106,10 +98,6 @@ export class InfernoKernelService {
       this.kernel = new InfernoKernel()
       await this.kernel.boot()
 
-      this.atomSpace = new AtomSpace()
-      this.plnEngine = new PLNEngine(this.atomSpace)
-      this.attention = new AttentionAllocation(this.atomSpace)
-
       this.state = 'running'
       log.info('Inferno AGI kernel booted successfully')
       return true
@@ -133,9 +121,6 @@ export class InfernoKernelService {
     }
 
     this.kernel = null
-    this.atomSpace = null
-    this.plnEngine = null
-    this.attention = null
     this.state = 'stopped'
     log.info('Inferno kernel service stopped')
   }
@@ -155,8 +140,8 @@ export class InfernoKernelService {
       enabled: this.enabled,
       state: this.state,
       kernelStats: this.kernel ? this.kernel.getStats() : null,
-      atomCount: this.atomSpace ? this.atomSpace.getSize() : 0,
-      attentionStats: this.attention ? this.attention.getStats() : null,
+      atomCount: this.kernel ? this.kernel.atomSpace.getSize() : 0,
+      attentionStats: this.kernel ? this.kernel.attention.getStats() : null,
     }
   }
 
@@ -164,11 +149,11 @@ export class InfernoKernelService {
    * Add a concept node to the AtomSpace
    */
   public addConcept(name: string, tv?: Partial<TruthValue>): Atom | null {
-    if (!this.atomSpace) {
+    if (!this.kernel) {
       log.warn('Cannot add concept: kernel not running')
       return null
     }
-    return this.atomSpace.addNode('ConceptNode', name, tv)
+    return this.kernel.atomSpace.addNode('ConceptNode', name, tv)
   }
 
   /**
@@ -179,11 +164,11 @@ export class InfernoKernelService {
     name: string,
     tv?: Partial<TruthValue>
   ): Atom | null {
-    if (!this.atomSpace) {
+    if (!this.kernel) {
       log.warn('Cannot add node: kernel not running')
       return null
     }
-    return this.atomSpace.addNode(type, name, tv)
+    return this.kernel.atomSpace.addNode(type, name, tv)
   }
 
   /**
@@ -194,21 +179,21 @@ export class InfernoKernelService {
     outgoing: string[],
     tv?: Partial<TruthValue>
   ): Atom | null {
-    if (!this.atomSpace) {
+    if (!this.kernel) {
       log.warn('Cannot add link: kernel not running')
       return null
     }
-    return this.atomSpace.addLink(type, outgoing, tv)
+    return this.kernel.atomSpace.addLink(type, outgoing, tv)
   }
 
   /**
    * Look up atoms by name
    */
   public getAtomsByName(name: string): Atom[] {
-    if (!this.atomSpace) {
+    if (!this.kernel) {
       return []
     }
-    return this.atomSpace.getAtomsByName(name)
+    return this.kernel.atomSpace.getAtomsByName(name)
   }
 
   /**
@@ -217,32 +202,32 @@ export class InfernoKernelService {
    * @returns newly inferred atoms
    */
   public runInference(maxInferences: number = 10): Atom[] {
-    if (!this.plnEngine) {
+    if (!this.kernel) {
       log.warn('Cannot run inference: kernel not running')
       return []
     }
-    return this.plnEngine.forwardChain(maxInferences)
+    return this.kernel.pln.forwardChain(maxInferences)
   }
 
   /**
    * Stimulate an atom, increasing its short-term importance
    */
   public stimulateAtom(atomId: string, amount: number): void {
-    if (!this.attention) {
+    if (!this.kernel) {
       log.warn('Cannot stimulate atom: kernel not running')
       return
     }
-    this.attention.stimulate(atomId, amount)
+    this.kernel.attention.stimulate(atomId, amount)
   }
 
   /**
    * Get attention allocation statistics
    */
   public getAttentionStats(): AttentionStats | null {
-    if (!this.attention) {
+    if (!this.kernel) {
       return null
     }
-    return this.attention.getStats()
+    return this.kernel.attention.getStats()
   }
 }
 

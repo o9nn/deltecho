@@ -83,17 +83,13 @@ export interface SystemKernel {
 // ============================================================
 
 const PRIMES: number[] = [
-  0, 2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47,
-  53, 59, 61, 67, 71, 73, 79, 83, 89, 97, 101, 103, 107, 109,
-  113, 127, 131, 137, 139, 149, 151, 157, 163, 167, 173, 179,
-  181, 191, 193, 197, 199, 211, 223, 227, 229, 233, 239, 241,
-  251, 257, 263, 269, 271, 277, 281, 283, 293, 307, 311, 313,
-  317, 331, 337, 347, 349, 353, 359, 367, 373, 379, 383, 389,
-  397, 401, 409, 419, 421, 431, 433, 439, 443, 449, 457, 461,
-  463, 467, 479, 487, 491, 499, 503, 509, 521, 523, 541, 547,
-  557, 563, 569, 571, 577, 587, 593, 599, 601, 607, 613, 617,
-  619, 631, 641, 643, 647, 653, 659, 661, 673, 677, 683, 691,
-  701, 709,
+  0, 2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97,
+  101, 103, 107, 109, 113, 127, 131, 137, 139, 149, 151, 157, 163, 167, 173, 179, 181, 191, 193,
+  197, 199, 211, 223, 227, 229, 233, 239, 241, 251, 257, 263, 269, 271, 277, 281, 283, 293, 307,
+  311, 313, 317, 331, 337, 347, 349, 353, 359, 367, 373, 379, 383, 389, 397, 401, 409, 419, 421,
+  431, 433, 439, 443, 449, 457, 461, 463, 467, 479, 487, 491, 499, 503, 509, 521, 523, 541, 547,
+  557, 563, 569, 571, 577, 587, 593, 599, 601, 607, 613, 617, 619, 631, 641, 643, 647, 653, 659,
+  661, 673, 677, 683, 691, 701, 709,
 ];
 
 function isPrime(n: number): boolean {
@@ -203,11 +199,7 @@ export function enumerateRootedTrees(n: number): RootedTree[] {
   const result = new Set<string>();
   const trees: RootedTree[] = [];
 
-  function genForests(
-    remaining: number,
-    maxSize: number,
-    current: RootedTree[],
-  ): void {
+  function genForests(remaining: number, maxSize: number, current: RootedTree[]): void {
     if (remaining === 0) {
       const sorted = [...current].sort(compareTrees);
       const key = treeToParenthesis(sorted);
@@ -221,17 +213,11 @@ export function enumerateRootedTrees(n: number): RootedTree[] {
     for (let size = Math.min(remaining, maxSize); size >= 1; size--) {
       for (const tree of enumerateRootedTrees(size)) {
         // Canonical ordering
-        if (
-          current.length > 0 &&
-          compareTrees(tree, current[current.length - 1]) < 0
-        ) {
+        if (current.length > 0 && compareTrees(tree, current[current.length - 1]) < 0) {
           continue;
         }
         const nextMax =
-          current.length > 0 &&
-          compareTrees(tree, current[current.length - 1]) === 0
-            ? size
-            : size;
+          current.length > 0 && compareTrees(tree, current[current.length - 1]) === 0 ? size : size;
         genForests(remaining - size, nextMax, [...current, tree]);
       }
     }
@@ -304,7 +290,7 @@ export function treeToPoly(tree: RootedTree): number[] {
  */
 export function matulaToPolyViaFactors(
   matula: number,
-  polyTable: ReadonlyMap<number, Polynomial>,
+  polyTable: ReadonlyMap<number, Polynomial>
 ): number[] | null {
   if (matula === 1) return [1];
   if (isPrime(matula)) return null; // irreducible, no factorization
@@ -355,8 +341,7 @@ function buildTreeRecord(tree: RootedTree, system: number): TreeRecord {
   const factors = factorize(matula);
 
   // Check two leading 1s (polynomic signature)
-  const isPolynomic =
-    polynomial.length >= 2 && polynomial[0] === 1 && polynomial[1] === 1;
+  const isPolynomic = polynomial.length >= 2 && polynomial[0] === 1 && polynomial[1] === 1;
 
   // Classify: star (all branching), chain (linear path), or mixed
   // Check chain first: a path is a tree where every node has at most 1 child
@@ -433,9 +418,11 @@ export function buildAllSystemKernels(): Map<number, SystemKernel> {
  *
  * Returns { total, passed, failures }.
  */
-export function verifyFactorizationTheorem(
-  kernels: ReadonlyMap<number, SystemKernel>,
-): { total: number; passed: number; failures: string[] } {
+export function verifyFactorizationTheorem(kernels: ReadonlyMap<number, SystemKernel>): {
+  total: number;
+  passed: number;
+  failures: string[];
+} {
   // Build global polynomial table keyed by Matula number
   const polyTable = new Map<number, Polynomial>();
   for (const kernel of kernels.values()) {
@@ -458,9 +445,7 @@ export function verifyFactorizationTheorem(
         if (term.isPolynomic) {
           passed++;
         } else {
-          failures.push(
-            `M=${term.matula}: prime but not polynomic: ${polyStr(term.polynomial)}`,
-          );
+          failures.push(`M=${term.matula}: prime but not polynomic: ${polyStr(term.polynomial)}`);
         }
       } else {
         // Composite → should factor via convolution of edge polynomials
@@ -469,7 +454,7 @@ export function verifyFactorizationTheorem(
           passed++;
         } else {
           failures.push(
-            `M=${term.matula}: expected ${polyStr(term.polynomial)}, got ${reconstructed ? polyStr(reconstructed) : 'null'}`,
+            `M=${term.matula}: expected ${polyStr(term.polynomial)}, got ${reconstructed ? polyStr(reconstructed) : 'null'}`
           );
         }
       }

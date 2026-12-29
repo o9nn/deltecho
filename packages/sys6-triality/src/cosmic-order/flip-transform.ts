@@ -187,25 +187,29 @@ function buildClusters(level: SystemLevel): Cluster[] {
   switch (level) {
     case 1:
       // 2 nodes: 1 free tree (edge), 1 rooting
-      return [{
-        index: 1,
-        nodes: 2,
-        rootedCount: 1,
-        symmetryPartition: { parts: [2], n: 2, length: 1, label: '2' },
-        description: 'The single edge — symmetric, 1 rooting',
-        termIndices: [1],
-      }];
+      return [
+        {
+          index: 1,
+          nodes: 2,
+          rootedCount: 1,
+          symmetryPartition: { parts: [2], n: 2, length: 1, label: '2' },
+          description: 'The single edge — symmetric, 1 rooting',
+          termIndices: [1],
+        },
+      ];
 
     case 2:
       // 3 nodes: 1 free tree (path P₃), 2 rootings
-      return [{
-        index: 1,
-        nodes: 3,
-        rootedCount: 2,
-        symmetryPartition: { parts: [2, 1], n: 3, length: 2, label: '2+1' },
-        description: 'Path P₃ — root at centre (chain) or end (branch)',
-        termIndices: [1, 2],
-      }];
+      return [
+        {
+          index: 1,
+          nodes: 3,
+          rootedCount: 2,
+          symmetryPartition: { parts: [2, 1], n: 3, length: 2, label: '2+1' },
+          description: 'Path P₃ — root at centre (chain) or end (branch)',
+          termIndices: [1, 2],
+        },
+      ];
 
     case 3:
       // 4 nodes: 2 free trees, 4 rootings total
@@ -314,68 +318,95 @@ function buildClusters(level: SystemLevel): Cluster[] {
       // 7 nodes: 11 free trees, 48 rootings total
       return [
         {
-          index: 1, nodes: 7, rootedCount: 4,
+          index: 1,
+          nodes: 7,
+          rootedCount: 4,
           symmetryPartition: { parts: [6, 1], n: 7, length: 2, label: '6+1' },
           description: 'Path P₇ — 4 distinct rootings',
           termIndices: [1, 2, 3, 4],
         },
         {
-          index: 2, nodes: 7, rootedCount: 6,
+          index: 2,
+          nodes: 7,
+          rootedCount: 6,
           symmetryPartition: { parts: [4, 2, 1], n: 7, length: 3, label: '4+2+1' },
           description: 'Long caterpillar — 6 distinct rootings',
           termIndices: [5, 6, 7, 8, 9, 10],
         },
         {
-          index: 3, nodes: 7, rootedCount: 4,
+          index: 3,
+          nodes: 7,
+          rootedCount: 4,
           symmetryPartition: { parts: [4, 1, 1, 1], n: 7, length: 4, label: '4+1+1+1' },
           description: 'Extended spider — 4 distinct rootings',
           termIndices: [11, 12, 13, 14],
         },
         {
-          index: 4, nodes: 7, rootedCount: 6,
+          index: 4,
+          nodes: 7,
+          rootedCount: 6,
           symmetryPartition: { parts: [3, 3, 1], n: 7, length: 3, label: '3+3+1' },
           description: 'Symmetric double-arm — 6 distinct rootings',
           termIndices: [15, 16, 17, 18, 19, 20],
         },
         {
-          index: 5, nodes: 7, rootedCount: 5,
+          index: 5,
+          nodes: 7,
+          rootedCount: 5,
           symmetryPartition: { parts: [3, 2, 2], n: 7, length: 3, label: '3+2+2' },
           description: 'Balanced caterpillar — 5 distinct rootings',
           termIndices: [21, 22, 23, 24, 25],
         },
         {
-          index: 6, nodes: 7, rootedCount: 4,
+          index: 6,
+          nodes: 7,
+          rootedCount: 4,
           symmetryPartition: { parts: [3, 2, 1, 1], n: 7, length: 4, label: '3+2+1+1' },
           description: 'Asymmetric T-branch — 4 distinct rootings',
           termIndices: [26, 27, 28, 29],
         },
         {
-          index: 7, nodes: 7, rootedCount: 3,
+          index: 7,
+          nodes: 7,
+          rootedCount: 3,
           symmetryPartition: { parts: [3, 1, 1, 1, 1], n: 7, length: 5, label: '3+1+1+1+1' },
           description: 'Extended star — 3 distinct rootings',
           termIndices: [30, 31, 32],
         },
         {
-          index: 8, nodes: 7, rootedCount: 5,
+          index: 8,
+          nodes: 7,
+          rootedCount: 5,
           symmetryPartition: { parts: [2, 2, 2, 1], n: 7, length: 4, label: '2+2+2+1' },
           description: 'Triple-T tree — 5 distinct rootings',
           termIndices: [33, 34, 35, 36, 37],
         },
         {
-          index: 9, nodes: 7, rootedCount: 4,
+          index: 9,
+          nodes: 7,
+          rootedCount: 4,
           symmetryPartition: { parts: [2, 2, 1, 1, 1], n: 7, length: 5, label: '2+2+1+1+1' },
           description: 'Wide Y-tree — 4 distinct rootings',
           termIndices: [38, 39, 40, 41],
         },
         {
-          index: 10, nodes: 7, rootedCount: 5,
+          index: 10,
+          nodes: 7,
+          rootedCount: 5,
           symmetryPartition: { parts: [2, 1, 1, 1, 1, 1], n: 7, length: 6, label: '2+1+1+1+1+1' },
           description: 'Near-star — 5 distinct rootings',
           termIndices: [42, 43, 44, 45, 46],
         },
         {
-          index: 11, nodes: 7, rootedCount: 2,
-          symmetryPartition: { parts: [1, 1, 1, 1, 1, 1, 1], n: 7, length: 7, label: '1+1+1+1+1+1+1' },
+          index: 11,
+          nodes: 7,
+          rootedCount: 2,
+          symmetryPartition: {
+            parts: [1, 1, 1, 1, 1, 1, 1],
+            n: 7,
+            length: 7,
+            label: '1+1+1+1+1+1+1',
+          },
           description: 'Star K₁,₆ — root at centre (star-6) or leaf',
           termIndices: [47, 48],
         },
@@ -405,7 +436,7 @@ export function buildFlipTransform(level: SystemLevel): FlipTransform {
   const partitions = integerPartitions(nodes);
 
   // Build transform matrix rows from clusters
-  const matrix: FlipTransformRow[] = clusters.map(cluster => ({
+  const matrix: FlipTransformRow[] = clusters.map((cluster) => ({
     partition: cluster.symmetryPartition,
     freeTrees: 1,
     rootingsPerTree: cluster.rootedCount,

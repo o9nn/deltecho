@@ -5,7 +5,6 @@ module.exports = {
   rootDir: '.',
   moduleNameMapper: {
     '^(\\.{1,2}/.*)\\.js$': '$1',
-    '^@deltecho/cognitive$': '<rootDir>/../cognitive/index.ts',
   },
   transform: {
     '^.+\\.tsx?$': [

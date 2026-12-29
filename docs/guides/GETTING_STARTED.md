@@ -90,8 +90,8 @@ export ANTHROPIC_API_KEY="sk-ant-your-anthropic-key-here"
 export DEFAULT_PROVIDER="openai"  # or "anthropic"
 
 # Optional: Specify models
-export OPENAI_MODEL="gpt-4-turbo-preview"
-export ANTHROPIC_MODEL="claude-3-sonnet-20240229"
+export OPENAI_MODEL="gpt-4o"
+export ANTHROPIC_MODEL="claude-opus-5-6"
 ```
 
 ### Persistent Configuration
@@ -115,26 +115,26 @@ The fastest way to start is with the CLI tool:
 
 ```bash
 # Check status
-npx ts-node bin/deltecho-cli.ts status
+pnpm start:cli status
 
 # Interactive chat
-npx ts-node bin/deltecho-cli.ts chat
+pnpm start:cli chat
 
 # Triadic processing (all three cognitive cores)
-npx ts-node bin/deltecho-cli.ts triadic "Should I accept this job offer?"
+pnpm start:cli triadic "Should I accept this job offer?"
 ```
 
 ### Option 2: Running Examples
 
 ```bash
 # Basic LLM usage
-npx ts-node examples/basic-llm-usage.ts
+npx tsx examples/basic-llm-usage.ts
 
 # Triadic cognitive loop
-npx ts-node examples/triadic-cognitive-loop.ts
+npx tsx examples/triadic-cognitive-loop.ts
 
 # Full 12-step cognitive cycle
-npx ts-node examples/twelve-step-cognitive-cycle.ts
+npx tsx examples/twelve-step-cognitive-cycle.ts
 ```
 
 ---
@@ -161,7 +161,7 @@ The Deltecho CLI provides a command-line interface for cognitive AI processing.
 **Interactive Chat:**
 
 ```bash
-npx ts-node bin/deltecho-cli.ts chat
+pnpm start:cli chat
 ```
 
 In chat mode, you can switch between cognitive modes:
@@ -175,7 +175,7 @@ In chat mode, you can switch between cognitive modes:
 **Triadic Processing:**
 
 ```bash
-npx ts-node bin/deltecho-cli.ts triadic "What are the implications of AI in healthcare?"
+pnpm start:cli triadic "What are the implications of AI in healthcare?"
 ```
 
 This processes your input through all three cognitive cores and provides:
@@ -188,7 +188,7 @@ This processes your input through all three cognitive cores and provides:
 **12-Step Cognitive Cycle:**
 
 ```bash
-npx ts-node bin/deltecho-cli.ts cycle "A customer is threatening to leave due to a service issue"
+pnpm start:cli cycle "A customer is threatening to leave due to a service issue"
 ```
 
 This runs the full 12-step cognitive loop with 3 concurrent streams.
@@ -200,49 +200,40 @@ This runs the full 12-step cognitive loop with 3 concurrent streams.
 ### Basic Usage
 
 ```typescript
-import {
-  UnifiedLLMService,
-  CognitiveFunction,
-  LLMProviderRegistry,
-  OpenAIProvider,
-} from 'deep-tree-echo-core';
+import { UnifiedLLMService, CognitiveFunctionType } from 'deep-tree-echo-core';
 
-// Initialize
-const registry = LLMProviderRegistry.getInstance();
-registry.register(
-  new OpenAIProvider({
-    apiKey: process.env.OPENAI_API_KEY,
-    model: 'gpt-4-turbo-preview',
-  })
+const { COGNITIVE_CORE, AFFECTIVE_CORE, RELEVANCE_CORE } = CognitiveFunctionType;
+
+const service = new UnifiedLLMService();
+for (const core of [COGNITIVE_CORE, AFFECTIVE_CORE, RELEVANCE_CORE]) {
+  service.configure(core, {
+    provider: 'openai', // or 'anthropic'
+    apiKey: process.env.OPENAI_API_KEY!,
+    model: 'gpt-4o',
+  });
+}
+
+const response = await service.generate(
+  COGNITIVE_CORE,
+  'Analyze the key factors for startup success'
 );
-
-const llmService = new UnifiedLLMService({
-  defaultProvider: 'openai',
-  registry,
-});
-
-await llmService.initialize();
-
-// Process through Cognitive Core
-const response = await llmService.process(
-  'Analyze the key factors for startup success',
-  CognitiveFunction.COGNITIVE_CORE
-);
-
 console.log(response.content);
 ```
 
 ### Triadic Processing
 
 ```typescript
-// Process through all three cores in parallel
-const triadicResponse = await llmService.processTriadic('Should we pivot our product strategy?');
+// All three cores answer at the same time
+const { responses, integratedResponse } = await service.generateParallel(
+  'Should we pivot our product strategy?'
+);
 
-console.log('Cognitive:', triadicResponse.cognitive);
-console.log('Affective:', triadicResponse.affective);
-console.log('Relevance:', triadicResponse.relevance);
-console.log('Synthesis:', triadicResponse.synthesis);
+console.log('Cognitive:', responses.get(COGNITIVE_CORE)?.content);
+console.log('Affective:', responses.get(AFFECTIVE_CORE)?.content);
+console.log('Integrated:', integratedResponse);
 ```
+
+See the [API reference](../api/LLM_SERVICE_API.md) for the rest.
 
 ### Using LLMIntegration in UI Components
 

@@ -5,6 +5,9 @@
  * for production deployment of Deltecho.
  */
 
+import { DEFAULT_ANTHROPIC_MODEL } from '../cognitive/providers/anthropic-wire.js';
+import type { LLMServiceConfig } from '../cognitive/LLMService.js';
+
 export interface LLMProviderConfig {
   apiKey?: string;
   model: string;
@@ -68,13 +71,13 @@ export function loadProductionConfig(): ProductionConfig {
     },
     anthropic: {
       apiKey: process.env.ANTHROPIC_API_KEY,
-      model: process.env.ANTHROPIC_MODEL || 'claude-3-opus-20240229',
+      model: process.env.ANTHROPIC_MODEL || DEFAULT_ANTHROPIC_MODEL,
       temperature: parseFloat(process.env.ANTHROPIC_TEMPERATURE || '0.7'),
       maxTokens: parseInt(process.env.ANTHROPIC_MAX_TOKENS || '4096', 10),
     },
     openrouter: {
       apiKey: process.env.OPENROUTER_API_KEY,
-      model: process.env.OPENROUTER_MODEL || 'anthropic/claude-3-opus',
+      model: process.env.OPENROUTER_MODEL || 'openrouter/auto',
       temperature: parseFloat(process.env.OPENROUTER_TEMPERATURE || '0.7'),
       maxTokens: 4096,
     },
@@ -189,3 +192,91 @@ export default {
   getBestAvailableProvider,
   createProductionInstance,
 };
+
+/**
+ * Work out which language model the environment asks for.
+ *
+ * DEEP_TREE_ECHO_LLM_* settings win. Otherwise the first provider with a key is
+ * used, and OLLAMA_BASE_URL selects a local model that needs none. Returns null
+ * when nothing is configured.
+ */
+export function llmConfigFromEnv(
+  env: Record<string, string | undefined> = process.env
+): LLMServiceConfig | null {
+  const number = (value: string | undefined) => {
+    const parsed = value ? Number(value) : NaN;
+    return Number.isFinite(parsed) ? parsed : undefined;
+  };
+  const defined = (config: LLMServiceConfig) =>
+    Object.fromEntries(
+      Object.entries(config).filter(([, value]) => value !== undefined)
+    ) as unknown as LLMServiceConfig;
+
+  const presets = {
+    openai: () => ({
+      provider: 'openai' as const,
+      apiKey: env.OPENAI_API_KEY ?? '',
+      apiEndpoint: env.OPENAI_API_BASE
+        ? `${env.OPENAI_API_BASE.replace(/\/+$/, '')}/chat/completions`
+        : 'https://api.openai.com/v1/chat/completions',
+      model: env.OPENAI_MODEL || 'gpt-4o-mini',
+      temperature: number(env.OPENAI_TEMPERATURE),
+      maxTokens: number(env.OPENAI_MAX_TOKENS),
+    }),
+    anthropic: () => ({
+      provider: 'anthropic' as const,
+      apiKey: env.ANTHROPIC_API_KEY ?? '',
+      apiEndpoint: 'https://api.anthropic.com/v1/messages',
+      model: env.ANTHROPIC_MODEL || DEFAULT_ANTHROPIC_MODEL,
+      maxTokens: number(env.ANTHROPIC_MAX_TOKENS),
+    }),
+    openrouter: () => ({
+      provider: 'custom' as const,
+      apiKey: env.OPENROUTER_API_KEY ?? '',
+      apiEndpoint: 'https://openrouter.ai/api/v1/chat/completions',
+      model: env.OPENROUTER_MODEL || 'openrouter/auto',
+      temperature: number(env.OPENROUTER_TEMPERATURE),
+    }),
+    ollama: () => ({
+      provider: 'ollama' as const,
+      apiKey: '',
+      apiEndpoint: `${(env.OLLAMA_BASE_URL || 'http://localhost:11434').replace(/\/+$/, '')}/v1/chat/completions`,
+      model: env.OLLAMA_MODEL || 'llama2',
+    }),
+  };
+
+  const requested = env.DEEP_TREE_ECHO_LLM_PROVIDER?.toLowerCase();
+  if (requested && !(requested in presets)) {
+    throw new Error(
+      `DEEP_TREE_ECHO_LLM_PROVIDER must be one of ${Object.keys(presets).join(', ')}, not "${requested}"`
+    );
+  }
+
+  const endpoint = env.DEEP_TREE_ECHO_LLM_ENDPOINT;
+  const provider =
+    (requested as keyof typeof presets | undefined) ??
+    (env.DEEP_TREE_ECHO_LLM_API_KEY || endpoint
+      ? endpoint?.includes('anthropic.com')
+        ? 'anthropic'
+        : 'openai'
+      : env.OPENAI_API_KEY
+        ? 'openai'
+        : env.ANTHROPIC_API_KEY
+          ? 'anthropic'
+          : env.OPENROUTER_API_KEY
+            ? 'openrouter'
+            : env.OLLAMA_BASE_URL
+              ? 'ollama'
+              : undefined);
+  if (!provider) return null;
+
+  const config = defined(presets[provider]());
+  if (env.DEEP_TREE_ECHO_LLM_API_KEY) config.apiKey = env.DEEP_TREE_ECHO_LLM_API_KEY;
+  if (env.DEEP_TREE_ECHO_LLM_MODEL) config.model = env.DEEP_TREE_ECHO_LLM_MODEL;
+  if (endpoint) {
+    config.apiEndpoint = endpoint;
+    // A custom endpoint decides for itself whether it needs a key
+    if (!requested && !endpoint.includes('api.')) delete config.provider;
+  }
+  return config;
+}

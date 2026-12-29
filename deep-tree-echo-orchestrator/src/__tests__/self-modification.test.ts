@@ -151,24 +151,26 @@ describe('SelfModificationEngine', () => {
     it('should enforce rate limit', () => {
       const results = [];
       for (let i = 0; i < 25; i++) {
-        results.push(engine.modify({
-          key: 'inference.temperature',
-          newValue: 0.7 + (i % 2) * 0.01,
-          reason: `Rate limit test ${i}`,
-          source: 'enaction',
-          coherenceAtRequest: 0.7,
-        }));
+        results.push(
+          engine.modify({
+            key: 'inference.temperature',
+            newValue: 0.7 + (i % 2) * 0.01,
+            reason: `Rate limit test ${i}`,
+            source: 'enaction',
+            coherenceAtRequest: 0.7,
+          })
+        );
       }
 
-      const applied = results.filter(r => r.applied).length;
-      const rejected = results.filter(r => !r.applied).length;
+      const applied = results.filter((r) => r.applied).length;
+      const rejected = results.filter((r) => !r.applied).length;
 
       expect(applied).toBeLessThanOrEqual(20);
       expect(rejected).toBeGreaterThan(0);
     });
   });
 
-  describe('dead man\'s switch', () => {
+  describe("dead man's switch", () => {
     it('should activate when coherence is critically low', () => {
       // First modify to change from default
       engine.modify({
@@ -189,7 +191,7 @@ describe('SelfModificationEngine', () => {
       });
 
       expect(result.applied).toBe(false);
-      expect(result.rejectionReason).toContain('dead man\'s switch');
+      expect(result.rejectionReason).toContain("dead man's switch");
       expect(engine.isDeadManSwitchActive()).toBe(true);
 
       // Temperature should be reverted to default
@@ -217,42 +219,42 @@ describe('SelfModificationEngine', () => {
       });
 
       expect(result.applied).toBe(false);
-      expect(result.rejectionReason).toContain('Dead man\'s switch active');
+      expect(result.rejectionReason).toContain("Dead man's switch active");
     });
   });
 
   describe('modification proposals', () => {
     it('should propose slowing cycle when coherence is low', () => {
       const proposals = engine.proposeModifications(0.3, 0.2, 5, 0.5);
-      const cycleProposal = proposals.find(p => p.key === 'echobeats.cycleInterval');
+      const cycleProposal = proposals.find((p) => p.key === 'echobeats.cycleInterval');
       expect(cycleProposal).toBeDefined();
       expect(cycleProposal!.newValue).toBeGreaterThan(2000); // Should increase
     });
 
     it('should propose accelerating cycle when coherence is high', () => {
       const proposals = engine.proposeModifications(0.9, 0.05, 5, 0.8);
-      const cycleProposal = proposals.find(p => p.key === 'echobeats.cycleInterval');
+      const cycleProposal = proposals.find((p) => p.key === 'echobeats.cycleInterval');
       expect(cycleProposal).toBeDefined();
       expect(cycleProposal!.newValue).toBeLessThan(2000); // Should decrease
     });
 
     it('should propose increasing adaptation speed on high prediction error', () => {
       const proposals = engine.proposeModifications(0.6, 0.7, 5, 0.5);
-      const ffProposal = proposals.find(p => p.key === 'reservoir.forgettingFactor');
+      const ffProposal = proposals.find((p) => p.key === 'reservoir.forgettingFactor');
       expect(ffProposal).toBeDefined();
       expect(ffProposal!.newValue).toBeLessThan(0.995); // Lower = faster adaptation
     });
 
     it('should propose reducing temperature on goal overload', () => {
       const proposals = engine.proposeModifications(0.6, 0.2, 10, 0.5);
-      const tempProposal = proposals.find(p => p.key === 'inference.temperature');
+      const tempProposal = proposals.find((p) => p.key === 'inference.temperature');
       expect(tempProposal).toBeDefined();
       expect(tempProposal!.newValue).toBeLessThan(0.7); // Lower for focus
     });
 
     it('should propose increasing consolidation frequency on low ratio', () => {
       const proposals = engine.proposeModifications(0.6, 0.2, 5, 0.1);
-      const consProposal = proposals.find(p => p.key === 'consolidation.interval');
+      const consProposal = proposals.find((p) => p.key === 'consolidation.interval');
       expect(consProposal).toBeDefined();
       expect(consProposal!.newValue).toBeLessThan(300000); // Shorter interval = more frequent
     });

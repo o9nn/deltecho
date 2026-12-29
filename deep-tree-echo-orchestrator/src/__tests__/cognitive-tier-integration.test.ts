@@ -22,11 +22,14 @@ jest.unstable_mockModule('deep-tree-echo-core', () => ({
       integratedResponse: 'Mock response from LLM',
     }),
     setConfig: jest.fn(),
+    getActiveFunctions: jest.fn().mockReturnValue([{}]),
   })),
   RAGMemoryStore: jest.fn().mockImplementation(() => ({
     setEnabled: jest.fn(),
     storeMemory: jest.fn(),
     retrieveRecentMemories: jest.fn().mockReturnValue([]),
+    getConversationContext: jest.fn().mockReturnValue([]),
+    isEnabled: jest.fn().mockReturnValue(true),
   })),
   PersonaCore: jest.fn().mockImplementation(() => ({
     getPersonality: jest.fn().mockReturnValue('Test personality'),
@@ -36,7 +39,8 @@ jest.unstable_mockModule('deep-tree-echo-core', () => ({
     }),
     updateEmotionalState: jest.fn(),
   })),
-  InMemoryStorage: jest.fn().mockImplementation(() => ({})),
+  InMemoryStorage: jest.fn().mockImplementation(() => ({ save: jest.fn(), load: jest.fn() })),
+  FileSystemStorage: jest.fn(),
 }));
 
 // Mock Sys6 Bridge
@@ -106,6 +110,7 @@ jest.unstable_mockModule('../dovecot-interface/index.js', () => ({
 
 jest.unstable_mockModule('../ipc/server.js', () => ({
   IPCServer: jest.fn().mockImplementation(() => ({
+    registerHandler: jest.fn(),
     start: jest.fn<() => Promise<void>>().mockResolvedValue(undefined),
     stop: jest.fn<() => Promise<void>>().mockResolvedValue(undefined),
   })),
@@ -176,10 +181,15 @@ jest.unstable_mockModule('../autonomy-pipeline.js', () => ({
     stop: jest.fn<() => Promise<void>>().mockResolvedValue(undefined),
     isRunning: jest.fn().mockReturnValue(false),
     setLLMService: jest.fn(),
+    setThinkingPace: jest.fn(),
     setProactiveLoop: jest.fn(),
     getStats: jest.fn().mockReturnValue({
-      perceptsReceived: 0, planningCycles: 0, toolsExecuted: 0,
-      memoriesConsolidated: 0, echobeatTicks: 0, errors: 0,
+      perceptsReceived: 0,
+      planningCycles: 0,
+      toolsExecuted: 0,
+      memoriesConsolidated: 0,
+      echobeatTicks: 0,
+      errors: 0,
     }),
     on: jest.fn(),
   })),

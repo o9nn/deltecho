@@ -8,7 +8,13 @@
  * - Message flags → Process states
  */
 
-import { MessageProcess, ProcessState, CognitiveContext, StreamId, CouplingType } from '../types/index.js';
+import {
+  MessageProcess,
+  ProcessState,
+  CognitiveContext,
+  StreamId,
+  CouplingType,
+} from '../types/index.js';
 import { MailMessage, MailFlag, MailboxMapping, DEFAULT_MAILBOX_MAPPING } from '../types/mail.js';
 
 export interface MailProtocolBridgeConfig {

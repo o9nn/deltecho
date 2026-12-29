@@ -31,6 +31,9 @@ export interface LLMServiceInterface {
 
 /**
  * Memory store interface
+ *
+ * `from` is the person who will read the answer. A store that remembers more
+ * than one person must return only what belongs to them.
  */
 export interface MemoryStoreInterface {
   storeMemory(memory: {
@@ -39,8 +42,8 @@ export interface MemoryStoreInterface {
     sender: string;
     text: string;
   }): Promise<void>;
-  retrieveRecentMemories(count: number): string[];
-  retrieveRelevantMemories(query: string, count: number): Promise<string[]>;
+  retrieveRecentMemories(count: number, from?: string): string[];
+  retrieveRelevantMemories(query: string, count: number, from?: string): Promise<string[]>;
 }
 
 /**
@@ -152,8 +155,10 @@ export class DeepTreeEchoProcessor implements CognitiveProcessor {
 
     if (mode === CognitiveMode.EXPRESSIVE) {
       // Expressive: Generate ideas actively
+      const { message } = context;
       const recentMemories = this.memoryStore.retrieveRecentMemories(
-        this.config.memoryRetrievalCount
+        this.config.memoryRetrievalCount,
+        message?.from
       );
 
       // Build thought generation prompt
@@ -163,7 +168,15 @@ Current context:
 - Emotional state: ${JSON.stringify(context.perceptionData?.emotionalState)}
 - Salience: ${context.salienceScore}
 
-Generate a thoughtful response or insight.`;
+${
+  message
+    ? `Write a thoughtful response to this message.
+
+Subject: ${message.subject}
+
+${message.content}`
+    : 'Generate a thoughtful response or insight.'
+}`;
 
       if (this.config.enableParallelCognition) {
         const result = await this.llmService.generateParallelResponse(
@@ -298,7 +311,8 @@ Generate a thoughtful response or insight.`;
 
       const relevantMemories = await this.memoryStore.retrieveRelevantMemories(
         query,
-        this.config.memoryRetrievalCount
+        this.config.memoryRetrievalCount,
+        updated.message?.from
       );
 
       updated.relevantMemories = [...new Set([...updated.relevantMemories, ...relevantMemories])];

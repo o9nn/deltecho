@@ -4,8 +4,14 @@ import {
   CognitiveFunctionType,
   RAGMemoryStore,
   PersonaCore,
-  InMemoryStorage,
 } from 'deep-tree-echo-core';
+import {
+  createCognitiveServices,
+  previousTurns,
+  transcript,
+  type CognitiveServices,
+} from '../cognitive-services.js';
+import { emailConversation } from '../conversation-id.js';
 import { EmailMessage } from './milter-server.js';
 
 const log = getLogger('deep-tree-echo-orchestrator/EmailProcessor');
@@ -30,15 +36,13 @@ export class EmailProcessor {
   private llmService: LLMService;
   private memoryStore: RAGMemoryStore;
   private personaCore: PersonaCore;
-  private storage = new InMemoryStorage();
   private emailCounter = 0;
 
-  constructor(botEmailAddress: string) {
+  constructor(botEmailAddress: string, services: CognitiveServices = createCognitiveServices()) {
     this.botEmailAddress = botEmailAddress;
-    this.memoryStore = new RAGMemoryStore(this.storage);
-    this.memoryStore.setEnabled(true);
-    this.personaCore = new PersonaCore(this.storage);
-    this.llmService = new LLMService();
+    this.memoryStore = services.memoryStore;
+    this.personaCore = services.personaCore;
+    this.llmService = services.llmService;
   }
 
   /**
@@ -82,7 +86,7 @@ export class EmailProcessor {
       // Store the incoming message in memory
       this.emailCounter++;
       await this.memoryStore.storeMemory({
-        chatId: 0, // Email chat
+        chatId: emailConversation(email.from), // Email chat
         messageId: this.emailCounter,
         sender: 'user',
         text: `[Email from ${email.from}]\nSubject: ${email.subject}\n\n${content}`,
@@ -95,7 +99,7 @@ export class EmailProcessor {
         // Store our response in memory
         this.emailCounter++;
         await this.memoryStore.storeMemory({
-          chatId: 0,
+          chatId: emailConversation(email.from),
           messageId: this.emailCounter,
           sender: 'bot',
           text: response,
@@ -115,7 +119,7 @@ export class EmailProcessor {
   private async generateResponse(email: EmailMessage, content: string): Promise<string | null> {
     try {
       // Get conversation history for context
-      const history = this.memoryStore.retrieveRecentMemories(10);
+      const history = transcript(previousTurns(this.memoryStore, emailConversation(email.from)));
 
       // Get persona context
       const personality = this.personaCore.getPersonality();
@@ -129,8 +133,8 @@ Current emotional state: ${emotionalState.emotion} (intensity: ${emotionalState.
 You are responding to an email. Be helpful, thoughtful, and authentic in your response.
 Format your response as a proper email reply.
 
-Recent conversation context:
-${history.join('\n')}`;
+Earlier in your correspondence with this person:
+${history}`;
 
       const userMessage = `From: ${email.from}
 Subject: ${email.subject}
@@ -140,8 +144,7 @@ ${content}`;
 
       // Process through cognitive cores using parallel response generation
       const result = await this.llmService.generateFullParallelResponse(
-        `${systemPrompt}\n\nEmail to respond to:\n${userMessage}`,
-        history
+        `${systemPrompt}\n\nEmail to respond to:\n${userMessage}`
       );
 
       // Update emotional state based on the interaction

@@ -2,8 +2,18 @@ import { getLogger } from 'deep-tree-echo-core';
 import { MilterServer, MilterConfig, EmailMessage } from './milter-server.js';
 import { LMTPServer, LMTPConfig } from './lmtp-server.js';
 import { EmailProcessor } from './email-processor.js';
-import { EmailSanitizer, type SanitizerConfig, type SanitizationResult } from './email-sanitizer.js';
-import { MailRateLimiter, type RateLimiterConfig, type RateLimitResult } from './mail-rate-limiter.js';
+import {
+  EmailSanitizer,
+  type SanitizerConfig,
+  type SanitizationResult,
+} from './email-sanitizer.js';
+import {
+  MailRateLimiter,
+  type RateLimiterConfig,
+  type RateLimitResult,
+} from './mail-rate-limiter.js';
+
+import type { CognitiveServices } from '../cognitive-services.js';
 
 const log = getLogger('deep-tree-echo-orchestrator/DovecotInterface');
 
@@ -72,9 +82,9 @@ export class DovecotInterface {
     rateLimited: 0,
   };
 
-  constructor(config: Partial<DovecotConfig> = {}) {
+  constructor(config: Partial<DovecotConfig> = {}, services?: CognitiveServices) {
     this.config = { ...DEFAULT_CONFIG, ...config };
-    this.emailProcessor = new EmailProcessor(this.config.botEmailAddress);
+    this.emailProcessor = new EmailProcessor(this.config.botEmailAddress, services);
 
     // Initialize security components
     if (this.config.enableSanitization) {
@@ -126,8 +136,7 @@ export class DovecotInterface {
       this.running = true;
       log.info('Dovecot integration started successfully');
     } catch (error) {
-      log.error('Failed to start Dovecot integration:', error);
-      await this.stop();
+      await this.stopServers();
       throw error;
     }
   }
@@ -140,20 +149,15 @@ export class DovecotInterface {
 
     log.info('Stopping Dovecot integration...');
 
-    if (this.milterServer) {
-      await this.milterServer.stop();
-    }
-
-    if (this.lmtpServer) {
-      await this.lmtpServer.stop();
-    }
-
-    if (this.mailRateLimiter) {
-      this.mailRateLimiter.stop();
-    }
-
+    await this.stopServers();
     this.running = false;
     log.info('Dovecot integration stopped');
+  }
+
+  private async stopServers(): Promise<void> {
+    await this.milterServer?.stop();
+    await this.lmtpServer?.stop();
+    this.mailRateLimiter?.stop();
   }
 
   /**
@@ -274,5 +278,13 @@ export class DovecotInterface {
 }
 
 export { EmailMessage, MilterConfig, LMTPConfig };
-export { EmailSanitizer, type SanitizerConfig, type SanitizationResult } from './email-sanitizer.js';
-export { MailRateLimiter, type RateLimiterConfig, type RateLimitResult } from './mail-rate-limiter.js';
+export {
+  EmailSanitizer,
+  type SanitizerConfig,
+  type SanitizationResult,
+} from './email-sanitizer.js';
+export {
+  MailRateLimiter,
+  type RateLimiterConfig,
+  type RateLimitResult,
+} from './mail-rate-limiter.js';

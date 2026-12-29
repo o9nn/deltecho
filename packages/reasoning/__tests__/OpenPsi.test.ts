@@ -3,6 +3,7 @@
  * Tests the motivational and emotional system
  */
 
+import { jest } from '@jest/globals';
 import { OpenPsi, PsiRule, Demand, Emotion } from '../reasoning/OpenPsi.js';
 import { AtomSpace } from '../atomspace/AtomSpace.js';
 
@@ -14,7 +15,7 @@ describe('OpenPsi', () => {
     atomSpace = new AtomSpace();
     openPsi = new OpenPsi(atomSpace);
     // Suppress console.log during tests
-    jest.spyOn(console, 'log').mockImplementation();
+    jest.spyOn(console, 'log').mockImplementation(() => {});
   });
 
   afterEach(() => {
@@ -327,6 +328,50 @@ describe('OpenPsi', () => {
 
       const updated = openPsi.getDemand('hunger');
       expect(updated?.currentValue).toBe(0.8);
+    });
+  });
+
+  describe('motivation', () => {
+    it('serves the most urgent demand, not just the best rule', () => {
+      const acted: string[] = [];
+      openPsi.addRule({
+        id: 'learn',
+        context: () => true,
+        action: () => acted.push('learn'),
+        goal: 'certainty',
+        weight: 0.9,
+      });
+      openPsi.addRule({
+        id: 'rest',
+        context: () => true,
+        action: () => {
+          acted.push('rest');
+          openPsi.updateDemand('energy', { currentValue: 1 });
+        },
+        goal: 'energy',
+        weight: 0.6,
+      });
+      openPsi.step();
+      openPsi.updateDemand('energy', { currentValue: 0.1 });
+      openPsi.step();
+      openPsi.step();
+      expect(acted).toEqual(['learn', 'rest', 'learn']);
+    });
+
+    it('feels better after relief, and calms down with time', () => {
+      openPsi.updateDemand('energy', { currentValue: 0 });
+      openPsi.addRule({
+        id: 'rest',
+        context: () => openPsi.getDemand('energy')!.currentValue < 0.2,
+        action: () => openPsi.updateDemand('energy', { currentValue: 1 }),
+        goal: 'energy',
+        weight: 1,
+      });
+      openPsi.step();
+      const relieved = openPsi.getEmotionalState();
+      expect(relieved.valence).toBeGreaterThan(0.3);
+      for (let i = 0; i < 20; i++) openPsi.step();
+      expect(openPsi.getEmotionalState().valence).toBeLessThan(relieved.valence / 2);
     });
   });
 });

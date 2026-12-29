@@ -1,7 +1,8 @@
 import { getLogger } from 'deep-tree-echo-core';
 import * as net from 'net';
 import * as fs from 'fs';
-import { EmailMessage, EmailAttachment as _EmailAttachment } from './milter-server.js';
+import { prepareSocketPath } from '../utils/socket-path.js';
+import { EmailMessage, EmailAttachment } from './milter-server.js';
 
 const log = getLogger('deep-tree-echo-orchestrator/LMTPServer');
 
@@ -53,9 +54,8 @@ export class LMTPServer {
    */
   public async start(): Promise<void> {
     return new Promise((resolve, reject) => {
-      // Clean up existing socket file if it exists
-      if (this.config.socketPath.startsWith('/') && fs.existsSync(this.config.socketPath)) {
-        fs.unlinkSync(this.config.socketPath);
+      if (this.config.socketPath.startsWith('/')) {
+        prepareSocketPath(this.config.socketPath);
       }
 
       this.server = net.createServer((socket) => {
@@ -459,7 +459,7 @@ export class LMTPServer {
   /**
    * Decode body content based on encoding
    */
-  private decodeBodyContent(body: string, contentType: string, encoding: string = '7bit'): string {
+  private decodeBodyContent(body: string, _contentType: string, encoding: string = '7bit'): string {
     let decoded = body;
 
     // Handle transfer encoding

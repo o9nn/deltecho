@@ -2,6 +2,7 @@
  * Integration utilities for connecting cognitive subsystems
  */
 
+import { LLMService } from 'deep-tree-echo-core/dist/cognitive/LLMService.js';
 import type {
   UnifiedMessage,
   UnifiedCognitiveState,
@@ -19,6 +20,12 @@ interface LLMProviderConfig {
   temperature: number;
   maxTokens: number;
 }
+
+/**
+ * Default width of the Sys6 state; has to be even. The engine's bilinear layers hold dim³ weights each,
+ * over a hundred of them: 32 makes 4 million weights, 256 would make 1.7 billion.
+ */
+const DEFAULT_SYS6_DIM = 32;
 
 /**
  * Sys6 Cognitive Processing Mode
@@ -47,11 +54,12 @@ export class CognitiveOrchestrator {
   private config: DeepTreeEchoBotConfig;
   private state: UnifiedCognitiveState | null = null;
   private eventListeners: Map<string, Array<(event: UnifiedCognitiveEvent) => void>> = new Map();
-  private conversationHistory: Array<{ role: string; content: string }> = [];
+  private conversationHistory: Array<{ role: UnifiedMessage['role']; content: string }> = [];
   private llmConfig: LLMProviderConfig | null = null;
 
   // Sys6 integration
   private sys6Mode: Sys6ProcessingMode = Sys6ProcessingMode.DISABLED;
+  private readonly sys6Dim: number;
   private sys6Engine: any | null = null; // Will be Sys6CycleEngine if enabled
   private sys6CycleCount: number = 0;
   private sys6Telemetry: {
@@ -69,6 +77,7 @@ export class CognitiveOrchestrator {
     options?: { sys6Mode?: Sys6ProcessingMode; sys6Dim?: number }
   ) {
     this.config = config;
+    this.sys6Dim = options?.sys6Dim ?? DEFAULT_SYS6_DIM;
 
     // Initialize LLM config from settings if available
     if (config.apiKey) {
@@ -247,18 +256,14 @@ export class CognitiveOrchestrator {
     // Lazy load Sys6CycleEngine if not yet initialized
     if (!this.sys6Engine) {
       try {
-        // Dynamic import to avoid loading sys6-triality unless needed
-        // Using string literal to avoid TypeScript compile-time resolution
-        const sys6Module: any = await (
-          new Function('return import("@deltecho/sys6-triality")')() as Promise<any>
-        ).catch(() => {
-          throw new Error(
-            'Sys6-Triality package not installed. Install with: pnpm add @deltecho/sys6-triality'
-          );
-        });
-        this.sys6Engine = new sys6Module.Sys6CycleEngine({ dim: 256 });
+        // An optional peer dependency, so the compiler must not look for it
+        const packageName: string = '@deltecho/sys6-triality';
+        const sys6Module = await import(packageName);
+        this.sys6Engine = new sys6Module.Sys6CycleEngine({ dim: this.sys6Dim });
       } catch (error) {
-        throw new Error('Failed to load Sys6-Triality engine: ' + error);
+        throw new Error(
+          `Failed to load the Sys6 engine. Is @deltecho/sys6-triality installed? ${error}`
+        );
       }
     }
 
@@ -308,25 +313,22 @@ export class CognitiveOrchestrator {
    * Encode text message into tensor representation for Sys6
    */
   private encodeMessageToTensor(text: string): any {
-    // Simple encoding: create a 256-dimensional vector from text features
-    const dim = 256;
+    // One half holds the characters, the other the words. Texts longer than a
+    // half wrap around, so that the end of a message counts as well.
+    const dim = this.sys6Dim;
+    const half = dim / 2;
     const data = new Float32Array(dim);
 
-    // Fill with features derived from text
-    const words = text.toLowerCase().split(/\s+/);
     const chars = text.toLowerCase().split('');
+    chars.forEach((char, i) => {
+      data[i % half] += (char.charCodeAt(0) % 256) / 255 / Math.ceil(chars.length / half);
+    });
 
-    // Character frequency features (first 128 dimensions)
-    for (let i = 0; i < Math.min(chars.length, 128); i++) {
-      const charCode = chars[i].charCodeAt(0);
-      data[i] = (charCode % 256) / 255.0; // Normalize to [0, 1]
-    }
-
-    // Word-based features (last 128 dimensions)
-    for (let i = 0; i < Math.min(words.length, 128); i++) {
-      const wordHash = this.hashString(words[i]);
-      data[128 + i] = (wordHash % 1000) / 1000.0; // Normalize to [0, 1]
-    }
+    const words = text.toLowerCase().split(/\s+/);
+    words.forEach((word, i) => {
+      data[half + (i % half)] +=
+        (this.hashString(word) % 1000) / 1000 / Math.ceil(words.length / half);
+    });
 
     // Add noise for robustness
     for (let i = 0; i < dim; i++) {
@@ -452,34 +454,12 @@ export class CognitiveOrchestrator {
       throw new Error('LLM not configured');
     }
 
-    const systemPrompt = this.buildSystemPrompt();
-    const messages = [
-      { role: 'system', content: systemPrompt },
+    const service = new LLMService();
+    service.setConfig(this.llmConfig);
+    return service.chat([
+      { role: 'system', content: this.buildSystemPrompt() },
       ...this.conversationHistory.slice(-10), // Use recent history for context
-    ];
-
-    const response = await fetch(this.llmConfig.apiEndpoint, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${this.llmConfig.apiKey}`,
-      },
-      body: JSON.stringify({
-        model: this.llmConfig.model,
-        messages,
-        temperature: this.llmConfig.temperature,
-        max_tokens: this.llmConfig.maxTokens,
-      }),
-    });
-
-    if (!response.ok) {
-      throw new Error(`LLM API error: ${response.status} ${response.statusText}`);
-    }
-
-    const data = (await response.json()) as { choices: Array<{ message: { content: string } }> };
-    return (
-      data.choices[0]?.message?.content || 'I apologize, but I was unable to generate a response.'
-    );
+    ]);
   }
 
   /**

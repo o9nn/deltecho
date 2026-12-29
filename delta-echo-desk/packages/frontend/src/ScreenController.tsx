@@ -364,11 +364,6 @@ export default class ScreenController extends Component {
   }
 
   render() {
-    // Get bot settings from the settings store
-    const botEnabled =
-      SettingsStoreInstance.state?.desktopSettings.deepTreeEchoBotEnabled ||
-      false
-
     return (
       <div data-testid={`selected-account:${this.selectedAccountId}`}>
         {this.state.message && (
@@ -401,9 +396,7 @@ export default class ScreenController extends Component {
               <ContextMenuProvider>
                 <DialogContextProvider>
                   <RuntimeAdapter accountId={this.selectedAccountId} />
-                  {this.selectedAccountId && (
-                    <DeepTreeEchoBot enabled={botEnabled} />
-                  )}
+                  {this.selectedAccountId && <DeepTreeEchoBot />}
                   <KeybindingsContextProvider>
                     <div className='main-container-container'>
                       {this.state.smallScreenMode &&

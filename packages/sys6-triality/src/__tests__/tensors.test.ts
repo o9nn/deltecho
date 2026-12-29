@@ -13,6 +13,7 @@ import {
   toStepAddress,
   getDoubleStepDelayState,
   getPrimaryStreamForStep,
+  STREAM_STEP_GROUPS,
   getDyadicPairForStep,
   getTriadicPermutationsForStep,
 } from '../tensors/types.js';
@@ -315,6 +316,13 @@ describe('30-Step Cycle Addressing', () => {
     expect(stream1).toBe(1);
     expect(stream11).toBe(2);
     expect(stream21).toBe(3);
+
+    const leads = [1, 2, 3].map((stream) =>
+      Array.from({ length: 30 }, (_, i) => i + 1).filter(
+        (step) => getPrimaryStreamForStep(step) === stream
+      )
+    );
+    expect(leads).toEqual(Object.values(STREAM_STEP_GROUPS));
   });
 
   test('getDyadicPairForStep returns valid pair', () => {

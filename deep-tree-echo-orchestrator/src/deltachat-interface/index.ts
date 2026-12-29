@@ -1,6 +1,8 @@
 import { getLogger } from 'deep-tree-echo-core';
-import * as net from 'net';
 import { EventEmitter } from 'events';
+import { mkdirSync } from 'fs';
+import { dirname } from 'path';
+import { openTransport, type Transport, type TransportConfig } from './transport.js';
 
 const log = getLogger('deep-tree-echo-orchestrator/DeltaChatInterface');
 
@@ -66,7 +68,7 @@ class JsonRpcClient {
 }
 
 /**
- * DeltaChat RPC message types
+ * A message, as far as the orchestrator needs it. The core sends more fields.
  */
 export interface DeltaChatMessage {
   id: number;
@@ -76,13 +78,15 @@ export interface DeltaChatMessage {
   timestamp: number;
   isInfo: boolean;
   isForwarded: boolean;
+  /** Sent by a program that marks its mail as automatic */
+  isBot: boolean;
   hasHtml: boolean;
-  viewtype: string;
-  file?: string;
-  fileMime?: string;
-  fileName?: string;
+  viewType: string;
+  file?: string | null;
+  fileMime?: string | null;
+  fileName?: string | null;
   subject?: string;
-  overrideSenderName?: string;
+  overrideSenderName?: string | null;
 }
 
 /**
@@ -93,10 +97,11 @@ export interface DeltaChatContact {
   address: string;
   name: string;
   displayName: string;
-  profileImage?: string;
-  color: number;
+  profileImage?: string | null;
+  color: string;
   isBlocked: boolean;
   isVerified: boolean;
+  isBot: boolean;
 }
 
 /**
@@ -106,17 +111,26 @@ export interface DeltaChatChat {
   id: number;
   name: string;
   isProtected: boolean;
-  profileImage?: string;
+  profileImage?: string | null;
   archived: boolean;
-  chatType: 'Single' | 'Group' | 'Mailinglist' | 'Broadcast';
+  chatType: 'Single' | 'Group' | 'Mailinglist' | 'Broadcast' | 'Unknown';
   isContactRequest: boolean;
   isSelfTalk: boolean;
   isDeviceChat: boolean;
-  selfInGroup: boolean;
   isUnpromoted: boolean;
-  canSend: boolean;
   isMuted: boolean;
 }
+
+/** The core identifies chat types by number */
+const CHAT_TYPES: Record<number, DeltaChatChat['chatType']> = {
+  100: 'Single',
+  120: 'Group',
+  140: 'Mailinglist',
+  160: 'Broadcast',
+};
+
+/** The contact id that stands for the account itself */
+export const SELF_CONTACT_ID = 1;
 
 /**
  * DeltaChat account info
@@ -125,7 +139,8 @@ export interface DeltaChatAccount {
   id: number;
   email?: string;
   displayName?: string;
-  profileImage?: string;
+  /** Whether the account is logged in to a mail server */
+  configured: boolean;
 }
 
 /**
@@ -176,25 +191,37 @@ export interface DeltaChatEvent {
 }
 
 /**
+ * How to log in the account the orchestrator uses. Only needed once: the core
+ * keeps the account in its accounts directory.
+ */
+export interface DeltaChatLogin {
+  /** Email address and password of an existing mailbox */
+  email?: string;
+  password?: string;
+  /** Alternatively, a chatmail setup code (`dcaccount:...`), which creates one */
+  qr?: string;
+  /** Name shown to other people */
+  displayName?: string;
+  /**
+   * Further settings of the core, for mail servers that cannot be found
+   * automatically, such as { mail_server: 'imap.example.org' }
+   */
+  settings?: Record<string, string>;
+}
+
+/**
  * Configuration for DeltaChat interface
  */
-export interface DeltaChatConfig {
-  /** Socket path for Unix socket connection */
-  socketPath?: string;
-  /** Host for TCP connection */
-  host?: string;
-  /** Port for TCP connection */
-  port?: number;
-  /** Connection timeout in ms */
-  timeout?: number;
+export interface DeltaChatConfig extends TransportConfig {
   /** Auto-reconnect on disconnect */
   autoReconnect?: boolean;
   /** Reconnect interval in ms */
   reconnectInterval?: number;
+  /** Account to set up when none is configured yet */
+  login?: DeltaChatLogin;
 }
 
 const DEFAULT_CONFIG: DeltaChatConfig = {
-  socketPath: '/run/deltachat-rpc-server/socket',
   timeout: 30000,
   autoReconnect: true,
   reconnectInterval: 5000,
@@ -207,10 +234,10 @@ const DEFAULT_CONFIG: DeltaChatConfig = {
 export class DeltaChatInterface extends EventEmitter {
   private config: DeltaChatConfig;
   private client: JsonRpcClient | null = null;
-  private socket: net.Socket | null = null;
+  private transport: Transport | null = null;
   private connected: boolean = false;
-  private reconnecting: boolean = false;
-  private accountEventListeners: Map<number, boolean> = new Map();
+  private stopped: boolean = false;
+  private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(config: Partial<DeltaChatConfig> = {}) {
     super();
@@ -218,7 +245,7 @@ export class DeltaChatInterface extends EventEmitter {
   }
 
   /**
-   * Connect to DeltaChat RPC server
+   * Connect to the DeltaChat RPC server, log in if needed and start receiving
    */
   public async connect(): Promise<void> {
     if (this.connected) {
@@ -226,180 +253,125 @@ export class DeltaChatInterface extends EventEmitter {
       return;
     }
 
+    this.stopped = false;
     log.info('Connecting to DeltaChat RPC server...');
 
     try {
-      // Create socket connection
-      this.socket = await this.createSocket();
+      if (this.config.accountsPath) {
+        // The server creates the directory itself, but not its parents
+        mkdirSync(dirname(this.config.accountsPath), { recursive: true });
+      }
 
-      // Create JSON-RPC client using the socket
-      this.client = new JsonRpcClient((msg: string) => {
-        if (this.socket && !this.socket.destroyed) {
-          this.socket.write(msg + '\n');
-        }
+      this.transport = await openTransport(this.config, {
+        onLine: (line) => this.client?.handleMessage(line),
+        onClose: (reason) => this.handleDisconnect(reason),
       });
-
-      // Handle incoming data from socket
-      let buffer = '';
-      this.socket.on('data', (data: Buffer) => {
-        buffer += data.toString();
-        const lines = buffer.split('\n');
-        buffer = lines.pop() || '';
-
-        for (const line of lines) {
-          if (line.trim()) {
-            try {
-              this.client?.handleMessage(line);
-            } catch (error) {
-              log.error('Error handling RPC message:', error);
-            }
-          }
-        }
-      });
-
-      // Handle socket events
-      this.socket.on('close', () => {
-        this.handleDisconnect();
-      });
-
-      this.socket.on('error', (error) => {
-        log.error('Socket error:', error);
-        this.handleDisconnect();
-      });
-
+      this.client = new JsonRpcClient((message) => this.transport?.send(message));
       this.connected = true;
-      log.info('Connected to DeltaChat RPC server');
-      this.emit('connected');
 
-      // Start listening for events on all accounts
-      await this.startEventListening();
+      const info = await this.getSystemInfo();
+      log.info(`Connected to DeltaChat core ${info.deltachat_core_version}`);
+
+      // Listen first: configuring an account reports its progress as events
+      void this.pollEvents();
+      // Reconnecting would only repeat a rejected login, so report it and carry on
+      await this.ensureAccount().catch((error) => log.error('DeltaChat login failed:', error));
+      await this.call('start_io_for_all_accounts');
+
+      this.emit('connected');
     } catch (error) {
-      log.error('Failed to connect to DeltaChat:', error);
-      this.handleDisconnect();
+      await this.closeTransport();
+      this.scheduleReconnect();
       throw error;
     }
   }
 
   /**
-   * Create socket connection based on config
+   * Log in with the configured credentials unless an account already is
    */
-  private createSocket(): Promise<net.Socket> {
-    return new Promise((resolve, reject) => {
-      const socket = new net.Socket();
+  private async ensureAccount(): Promise<void> {
+    const accounts = await this.getAllAccounts();
+    if (accounts.some((account) => account.configured)) return;
 
-      const timeoutId = setTimeout(() => {
-        socket.destroy();
-        reject(new Error('Connection timeout'));
-      }, this.config.timeout);
-
-      const connectHandler = () => {
-        clearTimeout(timeoutId);
-        resolve(socket);
-      };
-
-      const errorHandler = (error: Error) => {
-        clearTimeout(timeoutId);
-        reject(error);
-      };
-
-      socket.once('connect', connectHandler);
-      socket.once('error', errorHandler);
-
-      if (this.config.socketPath) {
-        log.debug(`Connecting to Unix socket: ${this.config.socketPath}`);
-        socket.connect(this.config.socketPath);
-      } else if (this.config.host && this.config.port) {
-        log.debug(`Connecting to TCP: ${this.config.host}:${this.config.port}`);
-        socket.connect(this.config.port, this.config.host);
-      } else {
-        reject(new Error('No connection method specified'));
-      }
-    });
-  }
-
-  /**
-   * Handle disconnection
-   */
-  private handleDisconnect(): void {
-    const wasConnected = this.connected;
-    this.connected = false;
-
-    if (this.client) {
-      this.client.clearPending();
-    }
-
-    this.socket = null;
-    this.client = null;
-    this.accountEventListeners.clear();
-
-    if (wasConnected) {
-      log.info('Disconnected from DeltaChat');
-      this.emit('disconnected');
-    }
-
-    // Auto-reconnect if enabled
-    if (this.config.autoReconnect && !this.reconnecting) {
-      this.reconnecting = true;
-      log.info(`Will attempt reconnect in ${this.config.reconnectInterval}ms`);
-      setTimeout(async () => {
-        this.reconnecting = false;
-        try {
-          await this.connect();
-        } catch (error) {
-          log.error('Reconnection failed:', error);
-        }
-      }, this.config.reconnectInterval);
-    }
-  }
-
-  /**
-   * Start listening for events on all accounts
-   */
-  private async startEventListening(): Promise<void> {
-    try {
-      const accounts = await this.getAllAccounts();
-
-      for (const account of accounts) {
-        await this.startAccountEventListening(account.id);
-      }
-
-      log.info(`Started event listening on ${accounts.length} accounts`);
-    } catch (error) {
-      log.error('Failed to start event listening:', error);
-    }
-  }
-
-  /**
-   * Start listening for events on a specific account
-   */
-  private async startAccountEventListening(accountId: number): Promise<void> {
-    if (this.accountEventListeners.has(accountId)) {
+    const { login } = this.config;
+    if (!login?.qr && !(login?.email && login?.password)) {
+      log.warn(
+        'No DeltaChat account is configured. Set DELTACHAT_EMAIL and DELTACHAT_PASSWORD, or DELTACHAT_QR, to log in.'
+      );
       return;
     }
 
-    this.accountEventListeners.set(accountId, true);
-    log.debug(`Starting event listener for account ${accountId}`);
+    const accountId = accounts[0]?.id ?? ((await this.call('add_account')) as number);
+    log.info(`Logging in DeltaChat account ${accountId}...`);
 
-    // Poll for events in a loop
-    this.pollEvents(accountId);
+    if (login.qr) {
+      await this.call('set_config_from_qr', [accountId, login.qr]);
+    } else {
+      await this.call('batch_set_config', [
+        accountId,
+        { addr: login.email, mail_pw: login.password, ...login.settings },
+      ]);
+    }
+    await this.call('batch_set_config', [
+      accountId,
+      // `bot` accepts contact requests and marks outgoing mail as automatic
+      { bot: '1', displayname: login.displayName ?? 'Deep Tree Echo' },
+    ]);
+    await this.call('configure', [accountId]);
+
+    const address = await this.call('get_config', [accountId, 'addr']);
+    log.info(`DeltaChat account ready: ${address}`);
   }
 
   /**
-   * Poll for events from a specific account
+   * Handle a connection that ended on its own
    */
-  private async pollEvents(accountId: number): Promise<void> {
-    while (this.connected && this.accountEventListeners.has(accountId)) {
-      try {
-        const event = (await this.call('get_next_event', [accountId])) as DeltaChatEvent | null;
+  private handleDisconnect(reason: string): void {
+    const wasConnected = this.connected;
+    this.connected = false;
+    this.client?.clearPending();
+    this.client = null;
+    this.transport = null;
 
-        if (event) {
-          this.handleEvent(accountId, event);
-        }
+    if (wasConnected) {
+      log.warn(`Disconnected from DeltaChat: ${reason}`);
+      this.emit('disconnected');
+    }
+    this.scheduleReconnect();
+  }
+
+  private scheduleReconnect(): void {
+    if (this.stopped || !this.config.autoReconnect || this.reconnectTimer) return;
+
+    log.info(`Will attempt reconnect in ${this.config.reconnectInterval}ms`);
+    this.reconnectTimer = setTimeout(() => {
+      this.reconnectTimer = null;
+      this.connect().catch((error) => log.warn('Reconnection failed:', error));
+    }, this.config.reconnectInterval);
+  }
+
+  private async closeTransport(): Promise<void> {
+    const { transport, client } = this;
+    this.connected = false;
+    this.transport = null;
+    this.client = null;
+    client?.clearPending();
+    await transport?.close();
+  }
+
+  /**
+   * Receive events for all accounts until this connection ends
+   */
+  private async pollEvents(): Promise<void> {
+    const { client } = this;
+    while (client && client === this.client) {
+      try {
+        const { contextId, event } = await client.call('get_next_event');
+        this.handleEvent(contextId, event);
       } catch (error) {
-        if (this.connected) {
-          log.error(`Error polling events for account ${accountId}:`, error);
-          await new Promise((resolve) => setTimeout(resolve, 1000));
-        }
+        if (client !== this.client) return;
+        log.error('Error receiving DeltaChat events:', error);
+        await new Promise((resolve) => setTimeout(resolve, 1000));
       }
     }
   }
@@ -445,14 +417,16 @@ export class DeltaChatInterface extends EventEmitter {
         });
         break;
 
-      case 'Error':
       case 'Warning':
-        log.warn(`DeltaChat ${event.kind}: ${event.msg}`);
-        this.emit('error', {
-          accountId,
-          kind: event.kind,
-          message: event.msg,
-        });
+        log.warn(`DeltaChat warning on account ${accountId}: ${event.msg}`);
+        break;
+
+      case 'Error':
+        log.error(`DeltaChat error on account ${accountId}: ${event.msg}`);
+        // EventEmitter throws when an 'error' has no listener
+        if (this.listenerCount('error') > 0) {
+          this.emit('error', { accountId, kind: event.kind, message: event.msg });
+        }
         break;
     }
   }
@@ -469,33 +443,18 @@ export class DeltaChatInterface extends EventEmitter {
   }
 
   /**
-   * Disconnect from DeltaChat
+   * Disconnect from DeltaChat and stay disconnected
    */
   public async disconnect(): Promise<void> {
-    if (!this.connected) return;
+    this.stopped = true;
+    if (this.reconnectTimer) {
+      clearTimeout(this.reconnectTimer);
+      this.reconnectTimer = null;
+    }
+    if (!this.transport) return;
 
     log.info('Disconnecting from DeltaChat...');
-
-    // Stop auto-reconnect
-    this.config.autoReconnect = false;
-
-    // Clear event listeners
-    this.accountEventListeners.clear();
-
-    // Close socket
-    if (this.socket) {
-      this.socket.destroy();
-    }
-
-    // Clear pending RPC requests
-    if (this.client) {
-      this.client.clearPending();
-    }
-
-    this.connected = false;
-    this.socket = null;
-    this.client = null;
-
+    await this.closeTransport();
     log.info('Disconnected from DeltaChat');
   }
 
@@ -516,26 +475,19 @@ export class DeltaChatInterface extends EventEmitter {
   public async getAllAccounts(): Promise<DeltaChatAccount[]> {
     const accountIds = (await this.call('get_all_account_ids')) as number[];
 
-    const accounts: DeltaChatAccount[] = [];
-    for (const id of accountIds) {
-      const info = await this.getAccountInfo(id);
-      accounts.push({ id, ...info });
-    }
-
-    return accounts;
+    return Promise.all(accountIds.map(async (id) => ({ id, ...(await this.getAccountInfo(id)) })));
   }
 
   /**
    * Get account info
    */
-  public async getAccountInfo(accountId: number): Promise<Partial<DeltaChatAccount>> {
-    const config = (await this.call('get_config', [accountId, 'displayname'])) as string | null;
-    const email = (await this.call('get_config', [accountId, 'addr'])) as string | null;
-
-    return {
-      displayName: config || undefined,
-      email: email || undefined,
-    };
+  public async getAccountInfo(accountId: number): Promise<Omit<DeltaChatAccount, 'id'>> {
+    const [displayName, email, configured] = await Promise.all([
+      this.call('get_config', [accountId, 'displayname']),
+      this.call('get_config', [accountId, 'addr']),
+      this.call('is_configured', [accountId]),
+    ]);
+    return { displayName: displayName || undefined, email: email || undefined, configured };
   }
 
   /**
@@ -575,26 +527,30 @@ export class DeltaChatInterface extends EventEmitter {
     filePath?: string,
     fileName?: string
   ): Promise<number> {
-    const params: any = {
-      text,
-    };
-
-    if (filePath) {
-      params.file = filePath;
-      if (fileName) {
-        params.fileName = fileName;
-      }
-    }
-
-    const msgId = await this.call('send_msg', [accountId, chatId, params]);
+    // The core requires every field to be present
+    const msgId = await this.call('send_msg', [
+      accountId,
+      chatId,
+      {
+        text,
+        html: null,
+        viewtype: null,
+        file: filePath ?? null,
+        filename: fileName ?? null,
+        location: null,
+        overrideSenderName: null,
+        quotedMessageId: null,
+        quotedText: null,
+      },
+    ]);
     return msgId as number;
   }
 
   /**
    * Get messages in a chat
    */
-  public async getMessages(accountId: number, chatId: number, flags?: number): Promise<number[]> {
-    return await this.call('get_chat_msgs', [accountId, chatId, flags || 0]);
+  public async getMessages(accountId: number, chatId: number): Promise<number[]> {
+    return await this.call('get_message_ids', [accountId, chatId, false, false]);
   }
 
   /**
@@ -612,23 +568,22 @@ export class DeltaChatInterface extends EventEmitter {
    * Get chat info
    */
   public async getChat(accountId: number, chatId: number): Promise<DeltaChatChat> {
-    return await this.call('get_chat', [accountId, chatId]);
+    const chat = await this.call('get_basic_chat_info', [accountId, chatId]);
+    return { ...chat, chatType: CHAT_TYPES[chat.chatType] ?? 'Unknown' };
   }
 
   /**
    * Get all chats
    */
   public async getAllChats(accountId: number): Promise<DeltaChatChat[]> {
-    const chatIds = await this.call('get_chatlist_entries', [accountId, null, null, null]);
-    const chats: DeltaChatChat[] = [];
-
-    for (const entry of chatIds) {
-      const chatId = typeof entry === 'number' ? entry : entry[0];
-      const chat = await this.getChat(accountId, chatId);
-      chats.push(chat);
-    }
-
-    return chats;
+    const chatIds: number[] = await this.call('get_chatlist_entries', [
+      accountId,
+      null,
+      null,
+      null,
+    ]);
+    // Special entries such as the link to archived chats have ids up to 9
+    return Promise.all(chatIds.filter((id) => id > 9).map((id) => this.getChat(accountId, id)));
   }
 
   /**

@@ -4,31 +4,21 @@
  * Enables communication from the main process to renderer
  */
 
-import type {
-  Subscription,
-  TransportAdapter,
-  WireMessage,
-} from "../../types.js";
+import type { Subscription, TransportAdapter, WireMessage } from '../../types.js';
 
 /**
  * Electron IPC types (minimal interface)
  */
 export interface ElectronIpcMain {
-  on(
-    channel: string,
-    listener: (event: { sender: unknown }, ...args: unknown[]) => void,
-  ): void;
-  removeListener(
-    channel: string,
-    listener: (event: unknown, ...args: unknown[]) => void,
-  ): void;
+  on(channel: string, listener: (event: { sender: unknown }, ...args: unknown[]) => void): void;
+  removeListener(channel: string, listener: (event: unknown, ...args: unknown[]) => void): void;
 }
 
 export interface ElectronWebContents {
   send(channel: string, ...args: unknown[]): void;
 }
 
-const EVENTA_CHANNEL = "eventa:message";
+const EVENTA_CHANNEL = 'eventa:message';
 
 /**
  * Create an eventa transport adapter for Electron main process
@@ -48,7 +38,7 @@ const EVENTA_CHANNEL = "eventa:message";
  */
 export function createMainAdapter(
   ipcMain: ElectronIpcMain,
-  webContents: ElectronWebContents,
+  webContents: ElectronWebContents
 ): { adapter: TransportAdapter } {
   let messageHandler: ((message: WireMessage) => void) | null = null;
 
@@ -73,7 +63,7 @@ export function createMainAdapter(
           messageHandler = null;
           ipcMain.removeListener(
             EVENTA_CHANNEL,
-            ipcListener as (event: unknown, ...args: unknown[]) => void,
+            ipcListener as (event: unknown, ...args: unknown[]) => void
           );
         },
       };
@@ -82,7 +72,7 @@ export function createMainAdapter(
     close(): void {
       ipcMain.removeListener(
         EVENTA_CHANNEL,
-        ipcListener as (event: unknown, ...args: unknown[]) => void,
+        ipcListener as (event: unknown, ...args: unknown[]) => void
       );
     },
   };
@@ -94,10 +84,7 @@ export function createMainAdapter(
  * Create adapters for multiple browser windows
  */
 export function createMultiWindowMainAdapter(ipcMain: ElectronIpcMain): {
-  registerWindow(
-    id: string,
-    webContents: ElectronWebContents,
-  ): TransportAdapter;
+  registerWindow(id: string, webContents: ElectronWebContents): TransportAdapter;
   unregisterWindow(id: string): void;
   broadcast(message: WireMessage): void;
 } {
@@ -113,10 +100,7 @@ export function createMultiWindowMainAdapter(ipcMain: ElectronIpcMain): {
   });
 
   return {
-    registerWindow(
-      id: string,
-      webContents: ElectronWebContents,
-    ): TransportAdapter {
+    registerWindow(id: string, webContents: ElectronWebContents): TransportAdapter {
       windows.set(id, webContents);
 
       return {

@@ -10,7 +10,8 @@ jest.unstable_mockModule('deep-tree-echo-core', () => ({
     debug: jest.fn(),
   }),
   LLMService: jest.fn().mockImplementation(() => ({
-    generateResponse: jest.fn<(input: string, context: string[]) => Promise<string>>()
+    generateResponse: jest
+      .fn<(input: string, context: string[]) => Promise<string>>()
       .mockResolvedValue('Consolidated memory summary'),
     setConfig: jest.fn(),
   })),
@@ -19,7 +20,8 @@ jest.unstable_mockModule('deep-tree-echo-core', () => ({
     ready: jest.fn<() => Promise<void>>().mockResolvedValue(undefined),
     storeMemory: jest.fn<() => Promise<void>>().mockResolvedValue(undefined),
     storeReflection: jest.fn<() => Promise<void>>().mockResolvedValue(undefined),
-    searchMemoriesWithScores: jest.fn<() => Promise<Array<{ memory: { text: string }; score: number }>>>()
+    searchMemoriesWithScores: jest
+      .fn<() => Promise<Array<{ memory: { text: string }; score: number }>>>()
       .mockResolvedValue([]),
     retrieveRecentMemories: jest.fn<() => string[]>().mockReturnValue([]),
     flush: jest.fn<() => Promise<void>>().mockResolvedValue(undefined),

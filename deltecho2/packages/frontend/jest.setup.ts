@@ -1,3 +1,6 @@
+// Keep the logs of packages compiled from source out of the test output
+process.env.LOG_LEVEL = 'error'
+
 import '@testing-library/jest-dom'
 
 // Set up global type definitions for testing
@@ -62,6 +65,7 @@ jest.mock('@deltachat-desktop/runtime-interface', () => ({
         // Add any other RPC methods as needed
       },
     })),
+    setDesktopSetting: jest.fn().mockResolvedValue(undefined),
     getDesktopSettings: jest.fn().mockResolvedValue({
       deepTreeEchoBotEnabled: true,
       deepTreeEchoBotApiKey: 'test-api-key',

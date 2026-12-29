@@ -216,11 +216,7 @@ export function enumerateRootedTrees(n: number): RootedTree[] {
     const results: RootedTree[] = [];
 
     // Generate all partitions of k-1 (subtree sizes)
-    function partitions(
-      remaining: number,
-      maxPart: number,
-      current: number[],
-    ): void {
+    function partitions(remaining: number, maxPart: number, current: number[]): void {
       if (remaining === 0) {
         // Generate trees from this partition
         generateFromPartition(current, results);
@@ -233,20 +229,14 @@ export function enumerateRootedTrees(n: number): RootedTree[] {
       }
     }
 
-    function generateFromPartition(
-      parts: number[],
-      out: RootedTree[],
-    ): void {
+    function generateFromPartition(parts: number[], out: RootedTree[]): void {
       if (parts.length === 0) return;
 
       // Get all possible subtrees for each part size
       const subtreeOptions = parts.map((p) => enumerate(p));
 
       // Generate all combinations
-      function combine(
-        idx: number,
-        current: RootedTree[],
-      ): void {
+      function combine(idx: number, current: RootedTree[]): void {
         if (idx === parts.length) {
           // Sort for canonical form
           const sorted = [...current].sort(compareTree);
@@ -460,7 +450,7 @@ export function buildSGramRhythm(system: number): SGramRhythm {
   // Denominator follows the pattern: sys(n) uses denominator from s-gram theory
   // For the 1/7 particular sequence: [1, 4, 2, 8, 5, 7]
   const denominators = [1, 1, 3, 7, 15, 31, 63];
-  const denominator = denominators[system] ?? (Math.pow(2, system) - 1);
+  const denominator = denominators[system] ?? Math.pow(2, system) - 1;
 
   // Compute repeating sequence
   const sequence = computeRepeatingSequence(denominator, system);
@@ -608,7 +598,7 @@ function buildModuleNode(
   name: string,
   type: CognitiveModuleNode['type'],
   children: CognitiveModuleNode[],
-  depth: number = 0,
+  depth: number = 0
 ): CognitiveModuleNode {
   // Convert to rooted tree for Matula computation
   const tree: RootedTree = children.map((c) => moduleToTree(c));
@@ -660,7 +650,7 @@ function computeComplexity(node: CognitiveModuleNode): number {
   // Complexity = log2(matula) × branching_factor × depth_ratio
   const branchingFactor = totalNodes > 1 ? (totalNodes - 1) / Math.max(1, totalNodes - leaves) : 1;
   const depthRatio = depth / Math.max(1, Math.log2(totalNodes));
-  const primeBonus = 1 + (primeModules / Math.max(1, totalNodes));
+  const primeBonus = 1 + primeModules / Math.max(1, totalNodes);
   return branchingFactor * depthRatio * primeBonus * Math.log2(Math.max(2, totalNodes));
 }
 
@@ -777,8 +767,7 @@ export class TreePolytopeKernel extends EventEmitter {
 
     // Factor 1: All Butcher conditions satisfied
     const butcherScore =
-      butcherConditions.filter((c) => c.satisfied).length /
-      Math.max(1, butcherConditions.length);
+      butcherConditions.filter((c) => c.satisfied).length / Math.max(1, butcherConditions.length);
 
     // Factor 2: Self-model completeness (leaf count vs expected)
     const expectedLeaves = A000081[selfModel.systemLevel + 1] ?? selfModel.leafCount;

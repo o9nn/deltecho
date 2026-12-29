@@ -39,6 +39,7 @@ import {
   MessageProcess,
   KernelEvent,
   KernelMetrics,
+  KernelState,
 } from './types/index.js';
 import { MailProtocolBridge } from './integration/mail-protocol-bridge.js';
 import type { MailMessage as MailMessageType } from './types/mail.js';
@@ -154,7 +155,7 @@ export class Dove9System extends EventEmitter {
 
     // Convert mail to process using the bridge
     const process = this.mailBridge.mailToProcess(mail);
-    
+
     // Register the process with the kernel
     // Note: We need to use the kernel's internal process registration
     // For now, we'll still use createProcess but with bridge-calculated priority
@@ -210,6 +211,11 @@ export class Dove9System extends EventEmitter {
         this.handleProcessCompleted(event.processId, event.result);
         break;
 
+      case 'process_failed':
+        this.forget(event.processId);
+        this.emit('process_failed', { processId: event.processId, error: event.error });
+        break;
+
       case 'triad_convergence':
         this.emit('triad_sync', event.triad);
         break;
@@ -243,8 +249,13 @@ export class Dove9System extends EventEmitter {
       cognitiveResult: result,
     });
 
-    // Cleanup
-    this.pendingMail.delete(mailId);
+    this.forget(processId);
+  }
+
+  /** Let go of the mail of a process that is over */
+  private forget(processId: string): void {
+    const mailId = this.processToMail.get(processId);
+    if (mailId) this.pendingMail.delete(mailId);
     this.processToMail.delete(processId);
   }
 
@@ -259,10 +270,10 @@ export class Dove9System extends EventEmitter {
 
     // Convert the original mail to a process
     const process = this.mailBridge.mailToProcess(mail);
-    
+
     // Mark process as completed
     process.state = 'completed' as any;
-    
+
     // Convert process back to mail with the response
     return this.mailBridge.processToMail(process, responseBody);
   }
@@ -277,7 +288,7 @@ export class Dove9System extends EventEmitter {
   /**
    * Get kernel state
    */
-  public getState(): any {
+  public getState(): KernelState {
     return this.kernel.getState();
   }
 

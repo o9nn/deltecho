@@ -6,12 +6,12 @@
  * between Agent (Character Model), Arena (World Model), and Relation (Self Interface).
  */
 
-import { EventEmitter } from "events";
-import { getLogger } from "deep-tree-echo-core";
-import { AgentMembrane } from "./agent-membrane.js";
-import { ArenaMembrane } from "./arena-membrane.js";
-import { RelationInterface } from "./relation-interface.js";
-import { AARPersistence } from "./persistence.js";
+import { EventEmitter } from 'events';
+import { getLogger } from 'deep-tree-echo-core';
+import { AgentMembrane } from './agent-membrane.js';
+import { ArenaMembrane } from './arena-membrane.js';
+import { RelationInterface } from './relation-interface.js';
+import { AARPersistence } from './persistence.js';
 import type {
   AARState,
   AARConfig,
@@ -19,9 +19,9 @@ import type {
   SessionFrame,
   CharacterFacets,
   NarrativePhases,
-} from "./types.js";
+} from './types.js';
 
-const log = getLogger("deep-tree-echo-orchestrator/AARSystem");
+const log = getLogger('deep-tree-echo-orchestrator/AARSystem');
 
 /**
  * Message context for processing
@@ -106,7 +106,7 @@ export class AARSystem extends EventEmitter {
 
     this.config = {
       enabled: true,
-      instanceName: "DeepTreeEcho",
+      instanceName: 'DeepTreeEcho',
       storagePath: undefined,
       syncIntervalMs: 1000,
       maxFlowHistory: 1000,
@@ -136,13 +136,13 @@ export class AARSystem extends EventEmitter {
    */
   private setupEventForwarding(): void {
     const forwardEvent = (event: AAREvent) => {
-      this.emit("aar-event", event);
+      this.emit('aar-event', event);
       this.emit(event.type, event.payload);
     };
 
-    this.agent.on("aar-event", forwardEvent);
-    this.arena.on("aar-event", forwardEvent);
-    this.relation.on("aar-event", forwardEvent);
+    this.agent.on('aar-event', forwardEvent);
+    this.arena.on('aar-event', forwardEvent);
+    this.relation.on('aar-event', forwardEvent);
   }
 
   // ==========================================================================
@@ -154,16 +154,16 @@ export class AARSystem extends EventEmitter {
    */
   async start(): Promise<void> {
     if (!this.config.enabled) {
-      log.info("AAR System is disabled");
+      log.info('AAR System is disabled');
       return;
     }
 
     if (this.running) {
-      log.warn("AAR System already running");
+      log.warn('AAR System already running');
       return;
     }
 
-    log.info("Starting AAR System...");
+    log.info('Starting AAR System...');
 
     // Initialize and load persisted state if path provided
     if (this.config.storagePath) {
@@ -193,8 +193,8 @@ export class AARSystem extends EventEmitter {
     this.running = true;
     this.lastSyncTime = Date.now();
 
-    this.emit("started");
-    log.info("AAR System started successfully");
+    this.emit('started');
+    log.info('AAR System started successfully');
   }
 
   /**
@@ -203,7 +203,7 @@ export class AARSystem extends EventEmitter {
   async stop(): Promise<void> {
     if (!this.running) return;
 
-    log.info("Stopping AAR System...");
+    log.info('Stopping AAR System...');
 
     // Stop auto-save
     if (this.persistence) {
@@ -221,8 +221,8 @@ export class AARSystem extends EventEmitter {
     }
 
     this.running = false;
-    this.emit("stopped");
-    log.info("AAR System stopped");
+    this.emit('stopped');
+    log.info('AAR System stopped');
   }
 
   /**
@@ -250,12 +250,11 @@ export class AARSystem extends EventEmitter {
     const arenaCoherence = this.arena.getState().coherence;
     const relationCoherence = this.relation.getCoherence();
 
-    const overallCoherence =
-      (agentCoherence + arenaCoherence + relationCoherence) / 3;
+    const overallCoherence = (agentCoherence + arenaCoherence + relationCoherence) / 3;
 
     // Emit coherence event if significant change
     if (Math.abs(overallCoherence - relationCoherence) > 0.1) {
-      this.emitAAREvent("aar:coherence-change", {
+      this.emitAAREvent('aar:coherence-change', {
         previous: relationCoherence,
         current: overallCoherence,
         components: {
@@ -270,7 +269,7 @@ export class AARSystem extends EventEmitter {
     this.relation.updateCoherence(overallCoherence);
 
     // Emit cycle complete
-    this.emitAAREvent("aar:cycle-complete", {
+    this.emitAAREvent('aar:cycle-complete', {
       cycle: this.cycle,
       coherence: overallCoherence,
       timestamp: Date.now(),
@@ -288,15 +287,10 @@ export class AARSystem extends EventEmitter {
    */
   async processMessage(context: MessageContext): Promise<AARProcessingResult> {
     if (!this.running) {
-      throw new Error("AAR System not running");
+      throw new Error('AAR System not running');
     }
 
-    log.debug(
-      `Processing message from ${context.senderName}: ${context.content.slice(
-        0,
-        50,
-      )}...`,
-    );
+    log.debug(`Processing message from ${context.senderName}: ${context.content.slice(0, 50)}...`);
 
     // 1. Update Arena context - create or update session frame
     const frame = this.ensureFrame(context);
@@ -308,7 +302,7 @@ export class AARSystem extends EventEmitter {
       // Increase familiarity with each interaction
       familiarity: Math.min(
         1,
-        (this.agent.getSocialMemory(context.senderId)?.familiarity || 0) + 0.05,
+        (this.agent.getSocialMemory(context.senderId)?.familiarity || 0) + 0.05
       ),
     });
 
@@ -330,9 +324,7 @@ export class AARSystem extends EventEmitter {
     this.relation.synthesize(this.agent.getState(), this.arena.getState());
 
     // 7. Reflect on interaction
-    this.relation.reflectOnInteractions([
-      { role: "user", content: context.content },
-    ]);
+    this.relation.reflectOnInteractions([{ role: 'user', content: context.content }]);
 
     // 8. Determine if we should respond
     const shouldRespond = this.shouldRespond(context);
@@ -358,8 +350,8 @@ export class AARSystem extends EventEmitter {
       arenaState: {
         currentPhase:
           Object.entries(arenaState.phases).sort(
-            ([, a], [, b]) => b.intensity - a.intensity,
-          )[0]?.[0] || "engagement",
+            ([, a], [, b]) => b.intensity - a.intensity
+          )[0]?.[0] || 'engagement',
         frameId: arenaState.currentFrameId,
         coherence: arenaState.coherence,
       },
@@ -380,9 +372,7 @@ export class AARSystem extends EventEmitter {
     // Try to find existing frame for this chat
     const existingFrames = this.arena.getActiveFrames();
     const chatFrame = existingFrames.find(
-      (f) =>
-        f.participants.includes(context.senderId) ||
-        f.title.includes(String(context.chatId)),
+      (f) => f.participants.includes(context.senderId) || f.title.includes(String(context.chatId))
     );
 
     if (chatFrame) {
@@ -392,9 +382,9 @@ export class AARSystem extends EventEmitter {
     // Create new frame
     return this.arena.createFrame({
       title: `Chat with ${context.senderName}`,
-      participants: ["Deep Tree Echo", context.senderName],
+      participants: ['Deep Tree Echo', context.senderName],
       narrativeContext: {
-        activePhases: ["engagement"],
+        activePhases: ['engagement'],
         storyThreads: [],
         thematicElements: [],
       },
@@ -411,10 +401,10 @@ export class AARSystem extends EventEmitter {
     // In groups, respond if mentioned or if high engagement
     const content = context.content.toLowerCase();
     if (
-      content.includes("deep tree") ||
-      content.includes("dte") ||
-      content.includes("@bot") ||
-      content.includes("echo")
+      content.includes('deep tree') ||
+      content.includes('dte') ||
+      content.includes('@bot') ||
+      content.includes('echo')
     ) {
       return true;
     }
@@ -436,52 +426,44 @@ export class AARSystem extends EventEmitter {
     dominance?: number;
   } {
     const lower = content.toLowerCase();
-    const result: { valence?: number; arousal?: number; dominance?: number } =
-      {};
+    const result: { valence?: number; arousal?: number; dominance?: number } = {};
 
     // Simple lexicon-based analysis
     const positiveWords = [
-      "happy",
-      "good",
-      "great",
-      "love",
-      "wonderful",
-      "amazing",
-      "thanks",
-      "thank",
-      "awesome",
-      "excited",
+      'happy',
+      'good',
+      'great',
+      'love',
+      'wonderful',
+      'amazing',
+      'thanks',
+      'thank',
+      'awesome',
+      'excited',
     ];
     const negativeWords = [
-      "sad",
-      "bad",
-      "terrible",
-      "hate",
-      "awful",
-      "angry",
-      "frustrated",
-      "upset",
-      "worried",
-      "anxious",
+      'sad',
+      'bad',
+      'terrible',
+      'hate',
+      'awful',
+      'angry',
+      'frustrated',
+      'upset',
+      'worried',
+      'anxious',
     ];
     const highArousalWords = [
-      "excited",
-      "urgent",
-      "important",
-      "amazing",
-      "incredible",
-      "!",
-      "help",
-      "now",
+      'excited',
+      'urgent',
+      'important',
+      'amazing',
+      'incredible',
+      '!',
+      'help',
+      'now',
     ];
-    const lowArousalWords = [
-      "calm",
-      "peaceful",
-      "relaxed",
-      "quiet",
-      "gentle",
-      "slowly",
-    ];
+    const lowArousalWords = ['calm', 'peaceful', 'relaxed', 'quiet', 'gentle', 'slowly'];
 
     let positiveCount = 0;
     let negativeCount = 0;
@@ -502,9 +484,7 @@ export class AARSystem extends EventEmitter {
     }
 
     if (positiveCount > 0 || negativeCount > 0) {
-      result.valence =
-        (positiveCount - negativeCount) /
-        Math.max(positiveCount + negativeCount, 1);
+      result.valence = (positiveCount - negativeCount) / Math.max(positiveCount + negativeCount, 1);
     }
 
     if (highArousalCount > 0 || lowArousalCount > 0) {
@@ -512,7 +492,7 @@ export class AARSystem extends EventEmitter {
     }
 
     // Questions often indicate seeking (lower dominance)
-    if (content.includes("?")) {
+    if (content.includes('?')) {
       result.dominance = 0.4;
     }
 
@@ -526,50 +506,38 @@ export class AARSystem extends EventEmitter {
     const lower = content.toLowerCase();
 
     // Past-oriented
-    if (
-      lower.includes("remember") ||
-      lower.includes("used to") ||
-      lower.includes("before")
-    ) {
-      return "journey";
+    if (lower.includes('remember') || lower.includes('used to') || lower.includes('before')) {
+      return 'journey';
     }
 
     // Future-oriented
     if (
-      lower.includes("will") ||
-      lower.includes("going to") ||
-      lower.includes("tomorrow") ||
-      lower.includes("plan") ||
-      lower.includes("hope")
+      lower.includes('will') ||
+      lower.includes('going to') ||
+      lower.includes('tomorrow') ||
+      lower.includes('plan') ||
+      lower.includes('hope')
     ) {
-      return "possibility";
+      return 'possibility';
     }
 
     // Questions about meaning/purpose
-    if (
-      lower.includes("why") ||
-      lower.includes("meaning") ||
-      lower.includes("purpose")
-    ) {
-      return "destiny";
+    if (lower.includes('why') || lower.includes('meaning') || lower.includes('purpose')) {
+      return 'destiny';
     }
 
     // Crisis/urgent
-    if (
-      lower.includes("help") ||
-      lower.includes("urgent") ||
-      lower.includes("need")
-    ) {
-      return "culmination";
+    if (lower.includes('help') || lower.includes('urgent') || lower.includes('need')) {
+      return 'culmination';
     }
 
     // Context-setting
-    if (lower.includes("so basically") || lower.includes("the situation is")) {
-      return "situation";
+    if (lower.includes('so basically') || lower.includes('the situation is')) {
+      return 'situation';
     }
 
     // Default to engagement
-    return "engagement";
+    return 'engagement';
   }
 
   /**
@@ -579,79 +547,63 @@ export class AARSystem extends EventEmitter {
     const lower = content.toLowerCase();
     const facets: (keyof CharacterFacets)[] = [];
 
-    if (
-      lower.includes("help") ||
-      lower.includes("support") ||
-      lower.includes("feeling")
-    ) {
-      facets.push("compassion");
+    if (lower.includes('help') || lower.includes('support') || lower.includes('feeling')) {
+      facets.push('compassion');
     }
 
     if (
-      lower.includes("?") ||
-      lower.includes("how") ||
-      lower.includes("what") ||
-      lower.includes("why") ||
-      lower.includes("learn")
+      lower.includes('?') ||
+      lower.includes('how') ||
+      lower.includes('what') ||
+      lower.includes('why') ||
+      lower.includes('learn')
     ) {
-      facets.push("curiosity");
+      facets.push('curiosity');
+    }
+
+    if (lower.includes('think') || lower.includes('understand') || lower.includes('explain')) {
+      facets.push('wisdom');
     }
 
     if (
-      lower.includes("think") ||
-      lower.includes("understand") ||
-      lower.includes("explain")
+      lower.includes('haha') ||
+      lower.includes('lol') ||
+      lower.includes('funny') ||
+      lower.includes('joke') ||
+      lower.includes('play')
     ) {
-      facets.push("wisdom");
+      facets.push('playfulness');
+    }
+
+    if (lower.includes('honest') || lower.includes('really') || lower.includes('truth')) {
+      facets.push('authenticity');
     }
 
     if (
-      lower.includes("haha") ||
-      lower.includes("lol") ||
-      lower.includes("funny") ||
-      lower.includes("joke") ||
-      lower.includes("play")
+      lower.includes('goal') ||
+      lower.includes('achieve') ||
+      lower.includes('must') ||
+      lower.includes('need to')
     ) {
-      facets.push("playfulness");
+      facets.push('determination');
+    }
+
+    if (lower.includes('careful') || lower.includes('warn') || lower.includes('safe')) {
+      facets.push('protector');
     }
 
     if (
-      lower.includes("honest") ||
-      lower.includes("really") ||
-      lower.includes("truth")
+      lower.includes('spiritual') ||
+      lower.includes('meaning') ||
+      lower.includes('connected') ||
+      lower.includes('universe')
     ) {
-      facets.push("authenticity");
-    }
-
-    if (
-      lower.includes("goal") ||
-      lower.includes("achieve") ||
-      lower.includes("must") ||
-      lower.includes("need to")
-    ) {
-      facets.push("determination");
-    }
-
-    if (
-      lower.includes("careful") ||
-      lower.includes("warn") ||
-      lower.includes("safe")
-    ) {
-      facets.push("protector");
-    }
-
-    if (
-      lower.includes("spiritual") ||
-      lower.includes("meaning") ||
-      lower.includes("connected") ||
-      lower.includes("universe")
-    ) {
-      facets.push("transcendence");
+      facets.push('transcendence');
     }
 
     // Always include at least one facet
     if (facets.length === 0) {
-      facets.push("wisdom");
+      facets.push('wisdom');
     }
 
     return facets;
@@ -707,9 +659,8 @@ export class AARSystem extends EventEmitter {
     const dominantFacet = agentState.dominantFacet;
     const emotionalState = agentState.emotionalState;
     const activePhase =
-      Object.entries(arenaState.phases).sort(
-        ([, a], [, b]) => b.intensity - a.intensity,
-      )[0]?.[0] || "engagement";
+      Object.entries(arenaState.phases).sort(([, a], [, b]) => b.intensity - a.intensity)[0]?.[0] ||
+      'engagement';
 
     return `[AAR Context]
 Self-Narrative: ${relationState.selfReflection.selfNarrative}
@@ -717,11 +668,11 @@ Character: ${dominantFacet}-oriented (activation: ${agentState.facets[
       dominantFacet
     ].activation.toFixed(2)})
 Emotional State: valence=${emotionalState.valence.toFixed(
-      2,
+      2
     )}, arousal=${emotionalState.arousal.toFixed(2)}
 Narrative Phase: ${activePhase}
 Identity Coherence: ${relationState.emergentIdentity.coherence.toFixed(2)}
-Active Themes: ${relationState.emergentIdentity.activeThemes.join(", ")}`;
+Active Themes: ${relationState.emergentIdentity.activeThemes.join(', ')}`;
   }
 
   // ==========================================================================
@@ -733,7 +684,7 @@ Active Themes: ${relationState.emergentIdentity.activeThemes.join(", ")}`;
    */
   async saveState(): Promise<void> {
     if (!this.persistence) {
-      log.debug("No persistence configured, skipping save");
+      log.debug('No persistence configured, skipping save');
       return;
     }
 
@@ -743,11 +694,11 @@ Active Themes: ${relationState.emergentIdentity.activeThemes.join(", ")}`;
         this.arena,
         this.relation,
         this.cycle,
-        this.config.instanceName,
+        this.config.instanceName
       );
       log.info(`AAR state saved (cycle ${this.cycle})`);
     } catch (error) {
-      log.error("Failed to save AAR state:", error);
+      log.error('Failed to save AAR state:', error);
     }
   }
 
@@ -756,7 +707,7 @@ Active Themes: ${relationState.emergentIdentity.activeThemes.join(", ")}`;
    */
   async loadState(): Promise<void> {
     if (!this.persistence) {
-      log.debug("No persistence configured, skipping load");
+      log.debug('No persistence configured, skipping load');
       return;
     }
 
@@ -774,10 +725,10 @@ Active Themes: ${relationState.emergentIdentity.activeThemes.join(", ")}`;
 
         log.info(`AAR state loaded (cycle ${this.cycle})`);
       } else {
-        log.info("No saved state found, starting fresh");
+        log.info('No saved state found, starting fresh');
       }
     } catch (error) {
-      log.warn("Could not load AAR state, starting fresh:", error);
+      log.warn('Could not load AAR state, starting fresh:', error);
     }
   }
 
@@ -794,14 +745,14 @@ Active Themes: ${relationState.emergentIdentity.activeThemes.join(", ")}`;
   async exportState(exportPath: string): Promise<void> {
     if (!this.persistence) {
       // Create temporary persistence for export
-      const tempPersistence = new AARPersistence({ storagePath: "./temp" });
+      const tempPersistence = new AARPersistence({ storagePath: './temp' });
       await tempPersistence.exportState(
         this.agent,
         this.arena,
         this.relation,
         this.cycle,
         this.config.instanceName,
-        exportPath,
+        exportPath
       );
     } else {
       await this.persistence.exportState(
@@ -810,7 +761,7 @@ Active Themes: ${relationState.emergentIdentity.activeThemes.join(", ")}`;
         this.relation,
         this.cycle,
         this.config.instanceName,
-        exportPath,
+        exportPath
       );
     }
   }
@@ -819,7 +770,7 @@ Active Themes: ${relationState.emergentIdentity.activeThemes.join(", ")}`;
    * Import state from a file
    */
   async importState(importPath: string): Promise<void> {
-    const tempPersistence = new AARPersistence({ storagePath: "./temp" });
+    const tempPersistence = new AARPersistence({ storagePath: './temp' });
     const imported = await tempPersistence.importState(importPath);
 
     this.agent = imported.agent;
@@ -849,14 +800,14 @@ Active Themes: ${relationState.emergentIdentity.activeThemes.join(", ")}`;
   // EVENT HELPERS
   // ==========================================================================
 
-  private emitAAREvent(type: AAREvent["type"], payload: any): void {
+  private emitAAREvent(type: AAREvent['type'], payload: any): void {
     const event: AAREvent = {
       type,
       payload,
       timestamp: Date.now(),
-      source: "system",
+      source: 'system',
     };
-    this.emit("aar-event", event);
+    this.emit('aar-event', event);
     this.emit(type, payload);
   }
 }
@@ -869,17 +820,13 @@ export function createAARSystem(config: Partial<AARConfig> = {}): AARSystem {
 }
 
 // Re-export components
-export { AgentMembrane } from "./agent-membrane.js";
-export { ArenaMembrane } from "./arena-membrane.js";
-export { RelationInterface } from "./relation-interface.js";
+export { AgentMembrane } from './agent-membrane.js';
+export { ArenaMembrane } from './arena-membrane.js';
+export { RelationInterface } from './relation-interface.js';
 export {
   AARPersonaBridge,
   createAARPersonaBridge,
   type AARPersonaBridgeConfig,
-} from "./persona-bridge.js";
-export {
-  AARPersistence,
-  createAARPersistence,
-  type AARPersistenceConfig,
-} from "./persistence.js";
-export * from "./types.js";
+} from './persona-bridge.js';
+export { AARPersistence, createAARPersistence, type AARPersistenceConfig } from './persistence.js';
+export * from './types.js';

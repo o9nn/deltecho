@@ -9,6 +9,7 @@
     "esbuild": "^0.25.0"
   },
   "scripts": {
+    "check:types": "tsc --noEmit",
     "e2e": "pnpm exec playwright test",
     "e2e:headed": "pnpm exec playwright test --headed",
     "e2e:debug": "pnpm exec playwright test --debug",

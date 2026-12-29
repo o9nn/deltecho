@@ -25,12 +25,10 @@
  * @author Deep Tree Echo Scientific Genius Engine
  */
 
-import { EventEmitter } from "events";
-import { getLogger } from "../utils/logger.js";
+import { EventEmitter } from 'events';
+import { getLogger } from '../utils/logger.js';
 
-const log = getLogger(
-  "deep-tree-echo-core/consciousness/GaugeCognitiveManifold",
-);
+const log = getLogger('deep-tree-echo-core/consciousness/GaugeCognitiveManifold');
 
 // ============================================================
 // MATHEMATICAL PRIMITIVES
@@ -54,12 +52,12 @@ export interface ManifoldPoint {
  * Orbifold singularity types (quotient singularities)
  */
 export enum OrbifoldSingularity {
-  None = "none",
-  Cyclic = "cyclic", // Z_n quotient
-  Dihedral = "dihedral", // D_n quotient
-  Tetrahedral = "tetrahedral", // A_4 quotient
-  Octahedral = "octahedral", // S_4 quotient
-  Icosahedral = "icosahedral", // A_5 quotient
+  None = 'none',
+  Cyclic = 'cyclic', // Z_n quotient
+  Dihedral = 'dihedral', // D_n quotient
+  Tetrahedral = 'tetrahedral', // A_4 quotient
+  Octahedral = 'octahedral', // S_4 quotient
+  Icosahedral = 'icosahedral', // A_5 quotient
 }
 
 /**
@@ -104,24 +102,24 @@ export interface LieAlgebraElement {
  * Supported Lie groups for gauge transformations
  */
 export enum LieGroup {
-  U1 = "U(1)", // Phase rotations
-  SU2 = "SU(2)", // Spin/isospin
-  SU3 = "SU(3)", // Color charge
-  SO3 = "SO(3)", // 3D rotations
-  SE3 = "SE(3)", // 3D rigid motions
-  GL_n = "GL(n)", // General linear
+  U1 = 'U(1)', // Phase rotations
+  SU2 = 'SU(2)', // Spin/isospin
+  SU3 = 'SU(3)', // Color charge
+  SO3 = 'SO(3)', // 3D rotations
+  SE3 = 'SE(3)', // 3D rigid motions
+  GL_n = 'GL(n)', // General linear
 }
 
 /**
  * Supported Lie algebras
  */
 export enum LieAlgebra {
-  u1 = "u(1)",
-  su2 = "su(2)",
-  su3 = "su(3)",
-  so3 = "so(3)",
-  se3 = "se(3)",
-  gl_n = "gl(n)",
+  u1 = 'u(1)',
+  su2 = 'su(2)',
+  su3 = 'su(3)',
+  so3 = 'so(3)',
+  se3 = 'se(3)',
+  gl_n = 'gl(n)',
 }
 
 /**
@@ -182,13 +180,13 @@ export interface NoetherCharge {
  * Cognitive symmetries (continuous transformations)
  */
 export enum CognitiveSymmetry {
-  TimeTranslation = "time_translation", // → Energy conservation
-  SpaceTranslation = "space_translation", // → Momentum conservation
-  Rotation = "rotation", // → Angular momentum conservation
-  PhaseRotation = "phase_rotation", // → Charge conservation
-  ScaleInvariance = "scale_invariance", // → Conformal charge
-  LorentzBoost = "lorentz_boost", // → Center of mass motion
-  GaugeInvariance = "gauge_invariance", // → Gauge charge
+  TimeTranslation = 'time_translation', // → Energy conservation
+  SpaceTranslation = 'space_translation', // → Momentum conservation
+  Rotation = 'rotation', // → Angular momentum conservation
+  PhaseRotation = 'phase_rotation', // → Charge conservation
+  ScaleInvariance = 'scale_invariance', // → Conformal charge
+  LorentzBoost = 'lorentz_boost', // → Center of mass motion
+  GaugeInvariance = 'gauge_invariance', // → Gauge charge
 }
 
 // ============================================================
@@ -265,7 +263,7 @@ export class GaugeCognitiveManifold extends EventEmitter {
     this.initializeConnection();
     this.initializeNoetherCharges();
 
-    log.info("Gauge Cognitive Manifold initialized", {
+    log.info('Gauge Cognitive Manifold initialized', {
       baseDimension: this.config.baseDimension,
       fiberDimension: this.config.fiberDimension,
       gaugeGroup: this.config.gaugeGroup,
@@ -405,42 +403,42 @@ export class GaugeCognitiveManifold extends EventEmitter {
   private initializeNoetherCharges(): void {
     // Time translation → Energy (cognitive resource)
     this.conservedCharges.set(CognitiveSymmetry.TimeTranslation, {
-      name: "Cognitive Energy",
+      name: 'Cognitive Energy',
       symmetry: CognitiveSymmetry.TimeTranslation,
       value: 1.0,
-      conservationLaw: "dE/dt = 0 (cognitive resources conserved)",
+      conservationLaw: 'dE/dt = 0 (cognitive resources conserved)',
     });
 
     // Space translation → Momentum (attention flow)
     this.conservedCharges.set(CognitiveSymmetry.SpaceTranslation, {
-      name: "Attention Momentum",
+      name: 'Attention Momentum',
       symmetry: CognitiveSymmetry.SpaceTranslation,
       value: 0.0,
-      conservationLaw: "dp/dt = 0 (attention flow conserved)",
+      conservationLaw: 'dp/dt = 0 (attention flow conserved)',
     });
 
     // Rotation → Angular momentum (perspective invariance)
     this.conservedCharges.set(CognitiveSymmetry.Rotation, {
-      name: "Perspective Angular Momentum",
+      name: 'Perspective Angular Momentum',
       symmetry: CognitiveSymmetry.Rotation,
       value: 0.0,
-      conservationLaw: "dL/dt = 0 (perspective invariance)",
+      conservationLaw: 'dL/dt = 0 (perspective invariance)',
     });
 
     // Phase rotation → Charge (relevance charge)
     this.conservedCharges.set(CognitiveSymmetry.PhaseRotation, {
-      name: "Relevance Charge",
+      name: 'Relevance Charge',
       symmetry: CognitiveSymmetry.PhaseRotation,
       value: 0.0,
-      conservationLaw: "dQ/dt = 0 (relevance conserved)",
+      conservationLaw: 'dQ/dt = 0 (relevance conserved)',
     });
 
     // Gauge invariance → Gauge charge (categorical coherence)
     this.conservedCharges.set(CognitiveSymmetry.GaugeInvariance, {
-      name: "Categorical Coherence",
+      name: 'Categorical Coherence',
       symmetry: CognitiveSymmetry.GaugeInvariance,
       value: 1.0,
-      conservationLaw: "dG/dt = 0 (categorical structure preserved)",
+      conservationLaw: 'dG/dt = 0 (categorical structure preserved)',
     });
   }
 
@@ -473,11 +471,7 @@ export class GaugeCognitiveManifold extends EventEmitter {
    * - Parallel transport preserves the gauge structure
    * - The connection determines how the fiber "twists" along the path
    */
-  public parallelTransport(
-    fiber: Fiber,
-    curve: BezierCurve,
-    steps: number = 100,
-  ): Fiber[] {
+  public parallelTransport(fiber: Fiber, curve: BezierCurve, steps: number = 100): Fiber[] {
     this.parallelTransportCount++;
 
     const transportedFibers: Fiber[] = [fiber];
@@ -488,17 +482,10 @@ export class GaugeCognitiveManifold extends EventEmitter {
       const point = this.evaluateBezier(curve, t);
 
       // Compute the gauge transformation for this step
-      const gaugeTransform = this.computeParallelTransportGauge(
-        currentFiber.basePoint,
-        point,
-      );
+      const gaugeTransform = this.computeParallelTransportGauge(currentFiber.basePoint, point);
 
       // Apply gauge transformation to the fiber
-      const newFiber = this.applyGaugeTransform(
-        currentFiber,
-        gaugeTransform,
-        point,
-      );
+      const newFiber = this.applyGaugeTransform(currentFiber, gaugeTransform, point);
       transportedFibers.push(newFiber);
       currentFiber = newFiber;
     }
@@ -509,10 +496,7 @@ export class GaugeCognitiveManifold extends EventEmitter {
   /**
    * Compute the gauge transformation for parallel transport
    */
-  private computeParallelTransportGauge(
-    from: ManifoldPoint,
-    to: ManifoldPoint,
-  ): LieGroupElement {
+  private computeParallelTransportGauge(from: ManifoldPoint, to: ManifoldPoint): LieGroupElement {
     // Compute the displacement vector
     const displacement = this.computeDisplacement(from, to);
 
@@ -520,8 +504,7 @@ export class GaugeCognitiveManifold extends EventEmitter {
     let connectionContribution = 0;
     for (let i = 0; i < displacement.length; i++) {
       for (let j = 0; j < displacement.length; j++) {
-        connectionContribution +=
-          this.connection.components[i][j] * displacement[j];
+        connectionContribution += this.connection.components[i][j] * displacement[j];
       }
     }
 
@@ -540,21 +523,15 @@ export class GaugeCognitiveManifold extends EventEmitter {
   private applyGaugeTransform(
     fiber: Fiber,
     transform: LieGroupElement,
-    newPoint: ManifoldPoint,
+    newPoint: ManifoldPoint
   ): Fiber {
     this.gaugeTransformCount++;
 
     // Transform the embedding using the gauge matrix
-    const newEmbedding = this.matrixVectorMultiply(
-      transform.matrix,
-      fiber.embedding,
-    );
+    const newEmbedding = this.matrixVectorMultiply(transform.matrix, fiber.embedding);
 
     // Compose the gauge frames
-    const newGaugeFrame = this.composeGaugeElements(
-      fiber.gaugeFrame,
-      transform,
-    );
+    const newGaugeFrame = this.composeGaugeElements(fiber.gaugeFrame, transform);
 
     return {
       basePoint: newPoint,
@@ -573,7 +550,7 @@ export class GaugeCognitiveManifold extends EventEmitter {
    */
   public createTrajectory(
     controlPoints: ManifoldPoint[],
-    initialFiber: Fiber,
+    initialFiber: Fiber
   ): CognitiveTrajectory {
     const curve: BezierCurve = {
       controlPoints,
@@ -599,7 +576,7 @@ export class GaugeCognitiveManifold extends EventEmitter {
     };
 
     this.activeTrajectories.push(trajectory);
-    this.emit("trajectory_created", trajectory);
+    this.emit('trajectory_created', trajectory);
 
     return trajectory;
   }
@@ -685,7 +662,7 @@ export class GaugeCognitiveManifold extends EventEmitter {
     const derivativePoints: ManifoldPoint[] = [];
     for (let i = 0; i < n; i++) {
       const coords = curve.controlPoints[i].coordinates.map(
-        (c, j) => n * (curve.controlPoints[i + 1].coordinates[j] - c),
+        (c, j) => n * (curve.controlPoints[i + 1].coordinates[j] - c)
       );
       derivativePoints.push({
         coordinates: coords,
@@ -720,11 +697,7 @@ export class GaugeCognitiveManifold extends EventEmitter {
 
     for (let i = 1; i < fibers.length; i++) {
       // Kinetic term: |dξ/dt|²
-      const velocity = this.computeEmbeddingVelocity(
-        fibers[i - 1],
-        fibers[i],
-        dt,
-      );
+      const velocity = this.computeEmbeddingVelocity(fibers[i - 1], fibers[i], dt);
       const kinetic = 0.5 * velocity.reduce((sum, v) => sum + v * v, 0);
 
       // Potential term: curvature regularization + active inference
@@ -745,11 +718,7 @@ export class GaugeCognitiveManifold extends EventEmitter {
   /**
    * Compute embedding velocity between two fibers
    */
-  private computeEmbeddingVelocity(
-    fiber1: Fiber,
-    fiber2: Fiber,
-    dt: number,
-  ): number[] {
+  private computeEmbeddingVelocity(fiber1: Fiber, fiber2: Fiber, dt: number): number[] {
     return fiber1.embedding.map((e, i) => (fiber2.embedding[i] - e) / dt);
   }
 
@@ -759,10 +728,7 @@ export class GaugeCognitiveManifold extends EventEmitter {
   private computeFreeEnergy(fiber: Fiber): number {
     // Free energy F = -log p(o|s) + KL[q(s)||p(s)]
     // Simplified: F = prediction error + complexity
-    const predictionError = fiber.embedding.reduce(
-      (sum, e) => sum + Math.abs(e - Math.tanh(e)),
-      0,
-    );
+    const predictionError = fiber.embedding.reduce((sum, e) => sum + Math.abs(e - Math.tanh(e)), 0);
     const complexity = fiber.embedding.reduce((sum, e) => sum + e * e, 0);
 
     return predictionError + 0.1 * complexity;
@@ -771,46 +737,43 @@ export class GaugeCognitiveManifold extends EventEmitter {
   /**
    * Compute Noether charges from symmetries
    */
-  private computeNoetherCharges(
-    _curve: BezierCurve,
-    fibers: Fiber[],
-  ): NoetherCharge[] {
+  private computeNoetherCharges(_curve: BezierCurve, fibers: Fiber[]): NoetherCharge[] {
     const charges: NoetherCharge[] = [];
 
     // Energy (time translation symmetry)
     const energy = this.computeEnergy(fibers);
     charges.push({
-      name: "Cognitive Energy",
+      name: 'Cognitive Energy',
       symmetry: CognitiveSymmetry.TimeTranslation,
       value: energy,
-      conservationLaw: "dE/dt = 0",
+      conservationLaw: 'dE/dt = 0',
     });
 
     // Momentum (space translation symmetry)
     const momentum = this.computeMomentum(fibers);
     charges.push({
-      name: "Attention Momentum",
+      name: 'Attention Momentum',
       symmetry: CognitiveSymmetry.SpaceTranslation,
       value: momentum,
-      conservationLaw: "dp/dt = 0",
+      conservationLaw: 'dp/dt = 0',
     });
 
     // Angular momentum (rotation symmetry)
     const angularMomentum = this.computeAngularMomentum(fibers);
     charges.push({
-      name: "Perspective Angular Momentum",
+      name: 'Perspective Angular Momentum',
       symmetry: CognitiveSymmetry.Rotation,
       value: angularMomentum,
-      conservationLaw: "dL/dt = 0",
+      conservationLaw: 'dL/dt = 0',
     });
 
     // Gauge charge (gauge invariance)
     const gaugeCharge = this.computeGaugeCharge(fibers);
     charges.push({
-      name: "Categorical Coherence",
+      name: 'Categorical Coherence',
       symmetry: CognitiveSymmetry.GaugeInvariance,
       value: gaugeCharge,
-      conservationLaw: "dG/dt = 0",
+      conservationLaw: 'dG/dt = 0',
     });
 
     return charges;
@@ -828,8 +791,7 @@ export class GaugeCognitiveManifold extends EventEmitter {
     // H = K + V (Hamiltonian = kinetic + potential)
     const velocity = this.computeEmbeddingVelocity(prevFiber, lastFiber, 0.01);
     const kinetic = 0.5 * velocity.reduce((sum, v) => sum + v * v, 0);
-    const potential =
-      this.config.curvatureRegularization * lastFiber.basePoint.curvature ** 2;
+    const potential = this.config.curvatureRegularization * lastFiber.basePoint.curvature ** 2;
 
     return kinetic + potential;
   }
@@ -949,10 +911,7 @@ export class GaugeCognitiveManifold extends EventEmitter {
   /**
    * Compute displacement vector between two points
    */
-  private computeDisplacement(
-    from: ManifoldPoint,
-    to: ManifoldPoint,
-  ): number[] {
+  private computeDisplacement(from: ManifoldPoint, to: ManifoldPoint): number[] {
     return from.coordinates.map((c, i) => to.coordinates[i] - c);
   }
 
@@ -965,10 +924,7 @@ export class GaugeCognitiveManifold extends EventEmitter {
 
     for (const [index, chart] of this.atlas) {
       const distance = Math.sqrt(
-        coordinates.reduce(
-          (sum, c, i) => sum + (c - chart.center.coordinates[i]) ** 2,
-          0,
-        ),
+        coordinates.reduce((sum, c, i) => sum + (c - chart.center.coordinates[i]) ** 2, 0)
       );
       if (distance < minDistance) {
         minDistance = distance;
@@ -982,10 +938,7 @@ export class GaugeCognitiveManifold extends EventEmitter {
   /**
    * Create transition map between two charts
    */
-  private createTransitionMap(
-    chartI: ManifoldChart,
-    chartJ: ManifoldChart,
-  ): TransitionMap {
+  private createTransitionMap(chartI: ManifoldChart, chartJ: ManifoldChart): TransitionMap {
     // Compute the transformation matrix between charts
     const matrix: number[][] = [];
     const dim = this.config.baseDimension;
@@ -1007,9 +960,7 @@ export class GaugeCognitiveManifold extends EventEmitter {
    */
   private invertTransitionMap(map: TransitionMap): TransitionMap {
     // For orthogonal matrices, inverse = transpose
-    const invMatrix = map.matrix[0].map((_, i) =>
-      map.matrix.map((row) => row[i]),
-    );
+    const invMatrix = map.matrix[0].map((_, i) => map.matrix.map((row) => row[i]));
 
     return {
       fromChart: map.toChart,
@@ -1039,10 +990,7 @@ export class GaugeCognitiveManifold extends EventEmitter {
   /**
    * Compose two gauge elements
    */
-  private composeGaugeElements(
-    g1: LieGroupElement,
-    g2: LieGroupElement,
-  ): LieGroupElement {
+  private composeGaugeElements(g1: LieGroupElement, g2: LieGroupElement): LieGroupElement {
     const result = this.matrixMultiply(g1.matrix, g2.matrix);
     return {
       group: g1.group,
@@ -1053,9 +1001,7 @@ export class GaugeCognitiveManifold extends EventEmitter {
   /**
    * Exponentiate a Lie algebra element to get a group element
    */
-  private exponentiateAlgebraElement(
-    algebra: LieAlgebraElement,
-  ): LieGroupElement {
+  private exponentiateAlgebraElement(algebra: LieAlgebraElement): LieGroupElement {
     // Compute the matrix representation of the algebra element
     const dim = this.config.fiberDimension;
     const algebraMatrix: number[][] = [];
@@ -1068,11 +1014,7 @@ export class GaugeCognitiveManifold extends EventEmitter {
     for (let g = 0; g < algebra.generators.length; g++) {
       const coeff = algebra.coefficients[g] || 0;
       for (let i = 0; i < Math.min(dim, algebra.generators[g].length); i++) {
-        for (
-          let j = 0;
-          j < Math.min(dim, algebra.generators[g][i].length);
-          j++
-        ) {
+        for (let j = 0; j < Math.min(dim, algebra.generators[g][i].length); j++) {
           algebraMatrix[i][j] += coeff * algebra.generators[g][i][j];
         }
       }
@@ -1088,8 +1030,7 @@ export class GaugeCognitiveManifold extends EventEmitter {
     for (let i = 0; i < dim; i++) {
       result.push(new Array(dim).fill(0));
       for (let j = 0; j < dim; j++) {
-        result[i][j] =
-          identity[i][j] + algebraMatrix[i][j] + X2[i][j] / 2 + X3[i][j] / 6;
+        result[i][j] = identity[i][j] + algebraMatrix[i][j] + X2[i][j] / 2 + X3[i][j] / 6;
       }
     }
 
@@ -1148,11 +1089,7 @@ export class GaugeCognitiveManifold extends EventEmitter {
   /**
    * Create an antisymmetric generator matrix
    */
-  private createAntisymmetricGenerator(
-    dim: number,
-    i: number,
-    j: number,
-  ): number[][] {
+  private createAntisymmetricGenerator(dim: number, i: number, j: number): number[][] {
     const matrix: number[][] = [];
     for (let k = 0; k < dim; k++) {
       matrix.push(new Array(dim).fill(0));
@@ -1256,9 +1193,7 @@ export class GaugeCognitiveManifold extends EventEmitter {
    * Generate a unique fiber ID
    */
   private generateFiberId(point: ManifoldPoint): string {
-    return `fiber_${point.chartIndex}_${Date.now()}_${Math.random()
-      .toString(36)
-      .substr(2, 9)}`;
+    return `fiber_${point.chartIndex}_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
   }
 
   // ============================================================
@@ -1313,28 +1248,22 @@ export class GaugeCognitiveManifold extends EventEmitter {
 ║  CURRENT STATE:                                                  ║
 ║  ─────────────────────────────────────────────────────────────── ║
 ║  Base Dimension:     ${String(this.config.baseDimension).padEnd(
-      6,
+      6
     )} (9 terms from 4 nestings)      ║
 ║  Fiber Dimension:    ${String(this.config.fiberDimension).padEnd(
-      6,
+      6
     )} (12 steps of cognitive loop)  ║
-║  Gauge Group:        ${String(this.config.gaugeGroup).padEnd(
-      6,
-    )} (3 concurrent streams)       ║
-║  Charts:             ${String(this.atlas.size).padEnd(
-      6,
-    )}                                     ║
-║  Fibers:             ${String(this.fibers.size).padEnd(
-      6,
-    )}                                     ║
+║  Gauge Group:        ${String(this.config.gaugeGroup).padEnd(6)} (3 concurrent streams)       ║
+║  Charts:             ${String(this.atlas.size).padEnd(6)}                                     ║
+║  Fibers:             ${String(this.fibers.size).padEnd(6)}                                     ║
 ║  Trajectories:       ${String(this.activeTrajectories.length).padEnd(
-      6,
+      6
     )}                                     ║
 ║  Parallel Transports: ${String(this.parallelTransportCount).padEnd(
-      5,
+      5
     )}                                     ║
 ║  Gauge Transforms:   ${String(this.gaugeTransformCount).padEnd(
-      6,
+      6
     )}                                     ║
 ╚══════════════════════════════════════════════════════════════════╝
 `;

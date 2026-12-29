@@ -12,6 +12,12 @@
  * - Provides fallback to placeholder responses when APIs unavailable
  */
 
+import {
+  DEFAULT_ANTHROPIC_MODEL,
+  anthropicHeaders,
+  anthropicMaxTokens,
+  anthropicText,
+} from 'deep-tree-echo-core/dist/cognitive/providers/anthropic-wire.js';
 import { getLogger } from '@deltecho/shared/logger';
 import { CognitiveFunctionType, LLMServiceConfig } from './LLMService.js';
 
@@ -288,17 +294,12 @@ export class LLMIntegration {
 
     const response = await fetch(endpoint, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-api-key': config.apiKey,
-        'anthropic-version': '2023-06-01',
-      },
+      headers: anthropicHeaders(config.apiKey),
       body: JSON.stringify({
-        model: config.model || 'claude-3-sonnet-20240229',
+        model: config.model || DEFAULT_ANTHROPIC_MODEL,
         system: systemPrompt,
         messages: [{ role: 'user', content: prompt }],
-        max_tokens: config.maxTokens || 2000,
-        temperature: config.temperature || 0.7,
+        max_tokens: anthropicMaxTokens(config.maxTokens || 2000),
       }),
     });
 
@@ -308,12 +309,12 @@ export class LLMIntegration {
     }
 
     const data = await response.json();
-    const content = data.content?.[0]?.text || '';
+    const content = anthropicText(data);
 
     return {
       content,
       provider: 'anthropic',
-      model: config.model || 'claude-3-sonnet-20240229',
+      model: config.model || DEFAULT_ANTHROPIC_MODEL,
       usage: data.usage
         ? {
             promptTokens: data.usage.input_tokens,

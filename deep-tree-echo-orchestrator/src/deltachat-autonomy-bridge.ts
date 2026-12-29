@@ -13,6 +13,7 @@
  *                                        ↕
  *                              Echobeats (energy, coherence, telemetry)
  */
+import type { Turn } from './cognitive-services.js';
 import { EventEmitter } from 'events';
 import { getLogger } from 'deep-tree-echo-core';
 import type { AutonomyPipeline } from './autonomy-pipeline.js';
@@ -55,6 +56,8 @@ export interface IncomingMessage {
   text: string;
   timestamp: number;
   isGroup: boolean;
+  /** What was said before in this conversation */
+  earlier?: Turn[];
 }
 
 export interface BridgeResponse {
@@ -154,15 +157,19 @@ export class DeltaChatAutonomyBridge extends EventEmitter {
 
       if (this.config.enableAutonomousResponse) {
         // Build context from recent memory
-        const memoryResults = await this.pipeline.searchMemory(message.text, 5);
-        const contextParts = memoryResults.map(m => m.text);
-        const context = contextParts.length > 0
-          ? `Recent context:\n${contextParts.join('\n')}`
-          : undefined;
+        const memoryResults = await this.pipeline.searchMemory(message.text, 5, message.chatId);
+        const contextParts = memoryResults.map((m) => m.text);
+        const context =
+          contextParts.length > 0 ? `Recent context:\n${contextParts.join('\n')}` : undefined;
 
         if (this.config.preferCoreSelf) {
           // Try CoreSelf first
-          const coreSelfResult = await this.pipeline.processWithCoreSelf(message.text, context);
+          const coreSelfResult = await this.pipeline.processWithCoreSelf(
+            message.text,
+            context,
+            String(message.chatId),
+            message.earlier
+          );
           if (coreSelfResult.source !== 'none') {
             responseText = coreSelfResult.content;
             source = coreSelfResult.source === 'core-self' ? 'core-self' : 'llm-service';
@@ -176,7 +183,12 @@ export class DeltaChatAutonomyBridge extends EventEmitter {
           }
         } else {
           // Use pipeline's LLM directly
-          const coreSelfResult = await this.pipeline.processWithCoreSelf(message.text);
+          const coreSelfResult = await this.pipeline.processWithCoreSelf(
+            message.text,
+            undefined,
+            String(message.chatId),
+            message.earlier
+          );
           responseText = coreSelfResult.content;
           source = 'pipeline';
           coherence = coreSelfResult.coherence;
@@ -203,7 +215,8 @@ export class DeltaChatAutonomyBridge extends EventEmitter {
       this.stats.responsesGenerated++;
       this.responseTimes.push(processingTimeMs);
       if (this.responseTimes.length > 100) this.responseTimes.shift();
-      this.stats.averageResponseTimeMs = this.responseTimes.reduce((a, b) => a + b, 0) / this.responseTimes.length;
+      this.stats.averageResponseTimeMs =
+        this.responseTimes.reduce((a, b) => a + b, 0) / this.responseTimes.length;
 
       const response: BridgeResponse = {
         text: responseText,
@@ -215,7 +228,6 @@ export class DeltaChatAutonomyBridge extends EventEmitter {
 
       this.emit('response', { message, response });
       return response;
-
     } catch (error) {
       this.stats.errors++;
       log.error('Bridge processing error:', error);
@@ -257,12 +269,13 @@ export class DeltaChatAutonomyBridge extends EventEmitter {
     // Check if there are goals that suggest proactive communication
     const processor = this.pipeline.getCognitiveProcessor();
     const goals = processor.getGoals();
-    const communicationGoals = goals.filter(g =>
-      g.status === 'active' &&
-      (g.description.includes('communicate') ||
-       g.description.includes('report') ||
-       g.description.includes('notify') ||
-       g.description.includes('share'))
+    const communicationGoals = goals.filter(
+      (g) =>
+        g.status === 'active' &&
+        (g.description.includes('communicate') ||
+          g.description.includes('report') ||
+          g.description.includes('notify') ||
+          g.description.includes('share'))
     );
 
     if (communicationGoals.length === 0) return null;
@@ -304,7 +317,7 @@ export class DeltaChatAutonomyBridge extends EventEmitter {
 
     // Mentions of self are highly salient
     const selfNames = ['echo', 'dte', 'deep tree', 'deeptree'];
-    if (selfNames.some(n => message.text.toLowerCase().includes(n))) {
+    if (selfNames.some((n) => message.text.toLowerCase().includes(n))) {
       salience += 0.3;
     }
 

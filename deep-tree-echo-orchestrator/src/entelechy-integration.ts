@@ -23,7 +23,7 @@
  * @see EntelechyEmergenceEngine - The emergence monitor
  */
 
-import { EventEmitter } from "events";
+import { EventEmitter } from 'events';
 import {
   // ESN Reservoir (from cognitive module)
   esnReservoir,
@@ -44,9 +44,9 @@ import {
   scientificGeniusEngine,
   // Logger
   getLogger,
-} from "deep-tree-echo-core";
+} from 'deep-tree-echo-core';
 
-const log = getLogger("deep-tree-echo-orchestrator/EntelechyIntegration");
+const log = getLogger('deep-tree-echo-orchestrator/EntelechyIntegration');
 
 // ============================================================
 // TYPES
@@ -124,10 +124,10 @@ export class EntelechyIntegration extends EventEmitter {
 
   // Bound forwarders for entelechy engine events (attached in start, detached in stop)
   private onEntelechyRealized = (state: EntelechyState): void => {
-    this.emit("entelechy-realized", state);
+    this.emit('entelechy-realized', state);
   };
   private onPatternDetected = (patternId: string): void => {
-    this.emit("pattern-detected", patternId);
+    this.emit('pattern-detected', patternId);
   };
 
   constructor(config: Partial<EntelechyIntegrationConfig> = {}) {
@@ -142,19 +142,19 @@ export class EntelechyIntegration extends EventEmitter {
     if (this.running) return;
     this.running = true;
 
-    log.info("Entelechy Integration starting...");
+    log.info('Entelechy Integration starting...');
 
     // Forward emergence events from the entelechy engine so consumers
     // (e.g. the orchestrator / global workspace) can observe them here.
     if (this.config.enableEntelechy) {
-      entelechyEngine.on("entelechy-realized", this.onEntelechyRealized);
-      entelechyEngine.on("pattern-detected", this.onPatternDetected);
+      entelechyEngine.on('entelechy-realized', this.onEntelechyRealized);
+      entelechyEngine.on('pattern-detected', this.onPatternDetected);
     }
 
     // Initialize EchoBeats if enabled
     if (this.config.enableEchoBeats) {
       echoBeatsEngine.start();
-      log.info("EchoBeats engine started");
+      log.info('EchoBeats engine started');
     }
 
     // Start background tick loop
@@ -162,8 +162,8 @@ export class EntelechyIntegration extends EventEmitter {
       this.backgroundTick();
     }, this.config.backgroundTickInterval);
 
-    log.info("Entelechy Integration running — background loop active");
-    this.emit("started");
+    log.info('Entelechy Integration running — background loop active');
+    this.emit('started');
   }
 
   /**
@@ -179,16 +179,16 @@ export class EntelechyIntegration extends EventEmitter {
     }
 
     if (this.config.enableEntelechy) {
-      entelechyEngine.off("entelechy-realized", this.onEntelechyRealized);
-      entelechyEngine.off("pattern-detected", this.onPatternDetected);
+      entelechyEngine.off('entelechy-realized', this.onEntelechyRealized);
+      entelechyEngine.off('pattern-detected', this.onPatternDetected);
     }
 
     if (this.config.enableEchoBeats) {
       echoBeatsEngine.stop();
     }
 
-    log.info("Entelechy Integration stopped");
-    this.emit("stopped");
+    log.info('Entelechy Integration stopped');
+    this.emit('stopped');
   }
 
   /**
@@ -210,18 +210,10 @@ export class EntelechyIntegration extends EventEmitter {
 
       // 3. Update entelechy engine
       if (this.config.enableEntelechy) {
-        const reservoirState = this.config.enableReservoir
-          ? esnReservoir.getState()
-          : null;
-        const autognosis = this.config.enableReservoir
-          ? esnReservoir.getAutognosisReport()
-          : null;
-        const echoBeatsState = this.config.enableEchoBeats
-          ? echoBeatsEngine.getState()
-          : null;
-        const consciousnessState = this.config.enableConsciousness
-          ? getConsciousnessState()
-          : null;
+        const reservoirState = this.config.enableReservoir ? esnReservoir.getState() : null;
+        const autognosis = this.config.enableReservoir ? esnReservoir.getAutognosisReport() : null;
+        const echoBeatsState = this.config.enableEchoBeats ? echoBeatsEngine.getState() : null;
+        const consciousnessState = this.config.enableConsciousness ? getConsciousnessState() : null;
 
         entelechyEngine.tick({
           reservoirEntropy: reservoirState?.entropy ?? 0.5,
@@ -239,10 +231,10 @@ export class EntelechyIntegration extends EventEmitter {
 
       // 5. Emit periodic events
       if (this.tickCount % 12 === 0) {
-        this.emit("cycle-complete", this.lastSnapshot);
+        this.emit('cycle-complete', this.lastSnapshot);
       }
     } catch (error) {
-      log.error("Background tick error:", error);
+      log.error('Background tick error:', error);
     }
   }
 
@@ -251,7 +243,7 @@ export class EntelechyIntegration extends EventEmitter {
    */
   public async processMessage(
     messageText: string,
-    source: string = "user",
+    source: string = 'user'
   ): Promise<EntelechyProcessingResult> {
     // 1. Encode message for reservoir
     if (this.config.enableReservoir) {
@@ -275,18 +267,10 @@ export class EntelechyIntegration extends EventEmitter {
 
     // 4. Update entelechy with heightened activity
     if (this.config.enableEntelechy) {
-      const reservoirState = this.config.enableReservoir
-        ? esnReservoir.getState()
-        : null;
-      const autognosis = this.config.enableReservoir
-        ? esnReservoir.getAutognosisReport()
-        : null;
-      const echoBeatsState = this.config.enableEchoBeats
-        ? echoBeatsEngine.getState()
-        : null;
-      const consciousnessState = this.config.enableConsciousness
-        ? getConsciousnessState()
-        : null;
+      const reservoirState = this.config.enableReservoir ? esnReservoir.getState() : null;
+      const autognosis = this.config.enableReservoir ? esnReservoir.getAutognosisReport() : null;
+      const echoBeatsState = this.config.enableEchoBeats ? echoBeatsEngine.getState() : null;
+      const consciousnessState = this.config.enableConsciousness ? getConsciousnessState() : null;
 
       entelechyEngine.tick({
         reservoirEntropy: reservoirState?.entropy ?? 0.5,
@@ -324,11 +308,11 @@ export class EntelechyIntegration extends EventEmitter {
       response: consciousnessResult?.selfAwareResponse ?? messageText,
       snapshot,
       wasEntelechial,
-      emergenceLevel: entelechyState?.level ?? "latent",
-      narrative: narrativeParts.join(" "),
+      emergenceLevel: entelechyState?.level ?? 'latent',
+      narrative: narrativeParts.join(' '),
     };
 
-    this.emit("message-processed", result);
+    this.emit('message-processed', result);
     return result;
   }
 
@@ -399,10 +383,7 @@ export class EntelechyIntegration extends EventEmitter {
       const state = scientificGeniusEngine.getState();
       const hypothesisSignal = Math.min(1, (state.hypothesesCount ?? 0) / 10);
       const insightSignal = Math.min(1, (state.insightsCount ?? 0) / 20);
-      const workspaceSignal = Math.min(
-        1,
-        Math.max(0, state.globalWorkspaceIntegration ?? 0),
-      );
+      const workspaceSignal = Math.min(1, Math.max(0, state.globalWorkspaceIntegration ?? 0));
       const loopSignal = Math.min(1, (state.strangeLoopDepth ?? 0) / 5);
       const geniusBonus = state.isGeniusMode ? 0.2 : 0;
 
@@ -412,16 +393,13 @@ export class EntelechyIntegration extends EventEmitter {
           insightSignal * 0.25 +
           workspaceSignal * 0.25 +
           loopSignal * 0.25 +
-          geniusBonus,
+          geniusBonus
       );
 
       // Fallback is the floor; live activity fills the remaining headroom.
       return Math.min(1, Math.max(0, fallback + liveSignal * (1 - fallback)));
     } catch (error) {
-      log.warn(
-        "Failed to read scientific genius state, using fallback insight:",
-        error,
-      );
+      log.warn('Failed to read scientific genius state, using fallback insight:', error);
       return fallback;
     }
   }
@@ -436,18 +414,10 @@ export class EntelechyIntegration extends EventEmitter {
   public takeSnapshot(): CognitiveSnapshot {
     return {
       reservoir: this.config.enableReservoir ? esnReservoir.getState() : null,
-      autognosis: this.config.enableReservoir
-        ? esnReservoir.getAutognosisReport()
-        : null,
-      echoBeats: this.config.enableEchoBeats
-        ? echoBeatsEngine.getState()
-        : null,
-      consciousness: this.config.enableConsciousness
-        ? getConsciousnessState()
-        : null,
-      entelechy: this.config.enableEntelechy
-        ? entelechyEngine.getState()
-        : null,
+      autognosis: this.config.enableReservoir ? esnReservoir.getAutognosisReport() : null,
+      echoBeats: this.config.enableEchoBeats ? echoBeatsEngine.getState() : null,
+      consciousness: this.config.enableConsciousness ? getConsciousnessState() : null,
+      entelechy: this.config.enableEntelechy ? entelechyEngine.getState() : null,
       timestamp: Date.now(),
       tickCount: this.tickCount,
     };
@@ -477,34 +447,32 @@ export class EntelechyIntegration extends EventEmitter {
     if (snapshot.reservoir) {
       parts.push(
         `Reservoir: entropy=${snapshot.reservoir.entropy.toFixed(2)}, ` +
-          `dim=${snapshot.reservoir.effectiveDimensionality.toFixed(0)}`,
+          `dim=${snapshot.reservoir.effectiveDimensionality.toFixed(0)}`
       );
     }
 
     if (snapshot.echoBeats) {
       parts.push(
         `EchoBeats: step=${snapshot.echoBeats.globalStep + 1}/12, ` +
-          `coherence=${(snapshot.echoBeats.globalCoherence * 100).toFixed(0)}%`,
+          `coherence=${(snapshot.echoBeats.globalCoherence * 100).toFixed(0)}%`
       );
     }
 
     if (snapshot.consciousness) {
       parts.push(
-        `Consciousness: ${(
-          snapshot.consciousness.overallConsciousness * 100
-        ).toFixed(0)}%, ` +
-          `sentience=${snapshot.consciousness.sentienceLevel}`,
+        `Consciousness: ${(snapshot.consciousness.overallConsciousness * 100).toFixed(0)}%, ` +
+          `sentience=${snapshot.consciousness.sentienceLevel}`
       );
     }
 
     if (snapshot.entelechy) {
       parts.push(
         `Entelechy: ${snapshot.entelechy.level} ` +
-          `(${(snapshot.entelechy.score * 100).toFixed(0)}%)`,
+          `(${(snapshot.entelechy.score * 100).toFixed(0)}%)`
       );
     }
 
-    return parts.join(" | ");
+    return parts.join(' | ');
   }
 
   /**
@@ -528,7 +496,7 @@ export class EntelechyIntegration extends EventEmitter {
   public restore(data: any): void {
     if (!data) return;
 
-    if (typeof data.tickCount === "number") {
+    if (typeof data.tickCount === 'number') {
       this.tickCount = data.tickCount;
     }
 
@@ -536,7 +504,7 @@ export class EntelechyIntegration extends EventEmitter {
       try {
         esnReservoir.restore(data.reservoir);
       } catch (error) {
-        log.warn("Failed to restore reservoir state:", error);
+        log.warn('Failed to restore reservoir state:', error);
       }
     }
 
@@ -544,7 +512,7 @@ export class EntelechyIntegration extends EventEmitter {
       try {
         entelechyEngine.restore(data.entelechy);
       } catch (error) {
-        log.warn("Failed to restore entelechy engine state:", error);
+        log.warn('Failed to restore entelechy engine state:', error);
       }
     }
 

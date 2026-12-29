@@ -79,9 +79,9 @@ jobs:
           pnpm --filter @deltecho/shared build
           pnpm --filter dove9 build
           pnpm --filter @deltecho/cognitive build
-          pnpm --filter @deltecho/reasoning build || echo "reasoning build skipped"
+          pnpm --filter @deltecho/reasoning build
           pnpm --filter deep-tree-echo-orchestrator build
-          pnpm --filter @deltecho/ui-components build || echo "ui-components build skipped"
+          pnpm --filter @deltecho/ui-components build
 
       - name: Update version in package.json files
         run: |
@@ -117,32 +117,22 @@ jobs:
           - os: ubuntu-latest
             platform: linux
             arch: x64
-            electron_arch: x64
           # Linux ARM64
-          - os: ubuntu-latest
+          - os: ubuntu-24.04-arm
             platform: linux
             arch: arm64
-            electron_arch: arm64
           # macOS x64 (Intel)
           - os: macos-15-intel
             platform: darwin
             arch: x64
-            electron_arch: x64
           # macOS ARM64 (Apple Silicon)
           - os: macos-latest
             platform: darwin
             arch: arm64
-            electron_arch: arm64
           # Windows x64
           - os: windows-latest
             platform: win32
             arch: x64
-            electron_arch: x64
-          # Windows ia32
-          - os: windows-latest
-            platform: win32
-            arch: ia32
-            electron_arch: ia32
 
     steps:
       - name: Checkout repository
@@ -162,53 +152,31 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Build packages
-        run: |
-          pnpm --filter deep-tree-echo-core build
-          pnpm --filter @deltecho/shared build
-          pnpm --filter dove9 build
-          pnpm --filter @deltecho/cognitive build
-          pnpm --filter deep-tree-echo-orchestrator build
-
-      - name: Build desktop app (deltecho2)
-        run: pnpm run build:electron -- --${{ matrix.electron_arch }} || echo "Desktop build skipped"
-        working-directory: deltecho2
+      - name: Build
+        run: pnpm run build
         env:
-          ELECTRON_BUILDER_ALLOW_UNRESOLVED_DEPENDENCIES: true
+          NODE_ENV: production
 
-      - name: Build desktop app (delta-echo-desk)
-        run: pnpm run build:electron -- --${{ matrix.electron_arch }} || echo "Desktop build skipped"
-        working-directory: delta-echo-desk
-        env:
-          ELECTRON_BUILDER_ALLOW_UNRESOLVED_DEPENDENCIES: true
-
-      - name: List build artifacts
+      # Not signed: that needs certificates from Apple and Microsoft
+      - name: Package the desktop apps
         run: |
-          echo "=== deltecho2 dist ===" && ls -la deltecho2/dist/ 2>/dev/null || echo "No deltecho2 dist"
-          echo "=== delta-echo-desk dist ===" && ls -la delta-echo-desk/dist/ 2>/dev/null || echo "No delta-echo-desk dist"
+          pnpm pack:desktop deltecho2
+          pnpm pack:desktop delta-echo-desk
         shell: bash
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: false
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:
           name: release-${{ matrix.platform }}-${{ matrix.arch }}
           path: |
-            deltecho2/dist/*.exe
-            deltecho2/dist/*.dmg
-            deltecho2/dist/*.AppImage
-            deltecho2/dist/*.deb
-            deltecho2/dist/*.rpm
-            deltecho2/dist/*.tar.gz
-            deltecho2/dist/*.zip
-            delta-echo-desk/dist/*.exe
-            delta-echo-desk/dist/*.dmg
-            delta-echo-desk/dist/*.AppImage
-            delta-echo-desk/dist/*.deb
-            delta-echo-desk/dist/*.rpm
-            delta-echo-desk/dist/*.tar.gz
-            delta-echo-desk/dist/*.zip
+            */packages/target-electron/dist/*.exe
+            */packages/target-electron/dist/*.dmg
+            */packages/target-electron/dist/*.AppImage
+            */packages/target-electron/dist/*.deb
           retention-days: 30
-          if-no-files-found: warn
+          if-no-files-found: error
 
   # ============================================
   # E2E Tests for Release Validation
@@ -247,16 +215,8 @@ jobs:
       - name: Build packages
         run: pnpm run build
 
-      - name: Run E2E tests - Cognitive Integration
-        run: pnpm exec playwright test cognitive-integration.spec.ts || echo "::warning::Cognitive Integration E2E tests not fully configured"
-        working-directory: deltecho2/packages/e2e-tests
-
-      - name: Run E2E tests - Triadic Cognitive Loop
-        run: pnpm exec playwright test triadic-cognitive-loop.spec.ts || echo "::warning::Triadic Cognitive Loop E2E tests not fully configured"
-        working-directory: deltecho2/packages/e2e-tests
-
-      - name: Run E2E tests - Sys6 Triality
-        run: pnpm exec playwright test sys6-triality.spec.ts || echo "::warning::Sys6 Triality E2E tests not fully configured"
+      - name: Run the cognitive E2E tests
+        run: pnpm run e2e:cognitive:real
         working-directory: deltecho2/packages/e2e-tests
 
       - name: Upload E2E test results
@@ -330,7 +290,6 @@ jobs:
           | macOS | x64 (Intel) | ✅ |
           | macOS | ARM64 (Apple Silicon) | ✅ |
           | Windows | x64 | ✅ |
-          | Windows | ia32 | ✅ |
 
           ## Build Information
 
@@ -345,7 +304,6 @@ jobs:
           ### Linux
           - `.AppImage` - Universal Linux package (recommended)
           - `.deb` - Debian/Ubuntu package
-          - `.rpm` - Fedora/RHEL package
 
           ### macOS
           - `.dmg` - macOS disk image
@@ -368,9 +326,6 @@ jobs:
             artifacts/**/*.dmg
             artifacts/**/*.AppImage
             artifacts/**/*.deb
-            artifacts/**/*.rpm
-            artifacts/**/*.tar.gz
-            artifacts/**/*.zip
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 

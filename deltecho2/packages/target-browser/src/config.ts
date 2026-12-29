@@ -1,7 +1,7 @@
 import { LocalStorage } from 'node-localstorage'
 import { existsSync, mkdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { dirname, join } from 'path'
+import { dirname, join, resolve } from 'path'
 import { config } from 'dotenv'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
@@ -10,7 +10,7 @@ config({ path: join(__dirname, '../') + '.env' })
 
 // Directories & Files
 export const DIST_DIR = join(__dirname)
-export const DATA_DIR = join(__dirname, '../data')
+export const DATA_DIR = resolve(__dirname, process.env['DATA_DIR'] ?? '../data')
 export const LOGS_DIR = join(DATA_DIR, 'logs')
 export const PRIVATE_CERTIFICATE_KEY = join(
   DATA_DIR,

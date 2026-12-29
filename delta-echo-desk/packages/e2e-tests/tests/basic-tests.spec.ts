@@ -302,6 +302,8 @@ test('focuses first visible item on arrow down key on input in create chat dialo
   await switchToProfile(page, userA.id)
   await page.locator('#new-chat-button').click()
   await page.locator('dialog *:focus').waitFor({ state: 'visible' })
+  // The input has the focus before there is a list to move into
+  await expect(page.locator('dialog').getByText('New Contact')).toBeVisible()
   await page.locator('*:focus').press('ArrowDown')
 
   // check if moved the focus down

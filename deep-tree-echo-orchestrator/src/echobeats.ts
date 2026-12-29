@@ -141,26 +141,59 @@ export class Echobeats extends EventEmitter {
   private currentTriad: 'MP1' | 'MP2' = 'MP1';
   private triadStep = 0;
   private dyadicEdge = 0;
-  private threadBundles: Array<{ threads: number[]; edges: Array<[number, number]>; symmetry: string }> = [];
-  private telemetryBuffer: Array<{ timestamp: number; step: number; phase: string; energy: number; coherence: number }> = [];
+  private threadBundles: Array<{
+    threads: number[];
+    edges: Array<[number, number]>;
+    symmetry: string;
+  }> = [];
+  private telemetryBuffer: Array<{
+    timestamp: number;
+    step: number;
+    phase: string;
+    energy: number;
+    coherence: number;
+  }> = [];
   private maxTelemetryBuffer = 1000;
 
   // The 12-step phase map (3 streams × 4 phases)
   private readonly PHASE_MAP: StreamPhase[] = [
-    'perceive', 'perceive', 'perceive',
-    'reflect',  'reflect',  'reflect',
-    'plan',     'plan',     'plan',
-    'act',      'act',      'act',
+    'perceive',
+    'perceive',
+    'perceive',
+    'reflect',
+    'reflect',
+    'reflect',
+    'plan',
+    'plan',
+    'plan',
+    'act',
+    'act',
+    'act',
   ];
 
   // The 6 dyadic permutations of 4 particular sets
   private readonly PERMUTATIONS: Array<[number, number]> = [
-    [1, 2], [1, 3], [1, 4], [2, 3], [2, 4], [3, 4],
+    [1, 2],
+    [1, 3],
+    [1, 4],
+    [2, 3],
+    [2, 4],
+    [3, 4],
   ];
 
   // Two complementary triads
-  private readonly MP1_TRIADS: number[][] = [[1, 2, 3], [1, 2, 4], [1, 3, 4], [2, 3, 4]];
-  private readonly MP2_TRIADS: number[][] = [[1, 3, 4], [2, 3, 4], [1, 2, 3], [1, 2, 4]];
+  private readonly MP1_TRIADS: number[][] = [
+    [1, 2, 3],
+    [1, 2, 4],
+    [1, 3, 4],
+    [2, 3, 4],
+  ];
+  private readonly MP2_TRIADS: number[][] = [
+    [1, 3, 4],
+    [2, 3, 4],
+    [1, 2, 3],
+    [1, 2, 4],
+  ];
 
   // The 1/7 = 0.142857 particular sequence (enneagram inner flow)
   private readonly ENERGY_FLOW = [1, 4, 2, 8, 5, 7];
@@ -194,13 +227,15 @@ export class Echobeats extends EventEmitter {
   private initializeShells(): void {
     if (!this.config.enableNestedShells) {
       // Single global shell
-      this.shells = [{
-        level: 0,
-        name: 'global',
-        termCount: 1,
-        parent: null,
-        activeStreams: this.streams.map(s => s.id),
-      }];
+      this.shells = [
+        {
+          level: 0,
+          name: 'global',
+          termCount: 1,
+          parent: null,
+          activeStreams: this.streams.map((s) => s.id),
+        },
+      ];
       return;
     }
 
@@ -255,7 +290,9 @@ export class Echobeats extends EventEmitter {
     log.info(`  Nested shells: ${this.config.enableNestedShells ? 'ON' : 'OFF'}`);
     log.info('═══════════════════════════════════════════════');
 
-    this.timer = setInterval(() => this.tick(), this.config.cycleInterval);
+    this.timer = setInterval(() => {
+      this.tick().catch((error: unknown) => log.error('An EchoBeats tick failed:', error));
+    }, this.config.cycleInterval);
     this.emit('started');
   }
 
@@ -311,7 +348,7 @@ export class Echobeats extends EventEmitter {
       permutation = {
         pair: this.PERMUTATIONS[permIdx],
         step: permIdx,
-        triad: (Math.floor((this.globalStep - 1) / 6) % 2 === 0) ? 'MP1' : 'MP2',
+        triad: Math.floor((this.globalStep - 1) / 6) % 2 === 0 ? 'MP1' : 'MP2',
       };
 
       // Update stream's particular set based on current triad
@@ -379,7 +416,7 @@ export class Echobeats extends EventEmitter {
       this.emit('cycle_end', {
         cycleNumber: this.cycleNumber,
         globalStep: this.globalStep,
-        streamStats: this.streams.map(s => ({
+        streamStats: this.streams.map((s) => ({
           name: s.name,
           tickCount: s.tickCount,
           energy: s.energy,
@@ -444,23 +481,39 @@ export class Echobeats extends EventEmitter {
     // Each bundle = 3 threads with 3 dyadic edges
     this.threadBundles = [
       {
-        threads: [0, 1, 2],  // perception-action-simulation
-        edges: [[0, 1], [0, 2], [1, 2]],
+        threads: [0, 1, 2], // perception-action-simulation
+        edges: [
+          [0, 1],
+          [0, 2],
+          [1, 2],
+        ],
         symmetry: 'operational',
       },
       {
-        threads: [0, 1, 3],  // perception-action-integration
-        edges: [[0, 1], [0, 3], [1, 3]],
+        threads: [0, 1, 3], // perception-action-integration
+        edges: [
+          [0, 1],
+          [0, 3],
+          [1, 3],
+        ],
         symmetry: 'executive',
       },
       {
-        threads: [0, 2, 3],  // perception-simulation-integration
-        edges: [[0, 2], [0, 3], [2, 3]],
+        threads: [0, 2, 3], // perception-simulation-integration
+        edges: [
+          [0, 2],
+          [0, 3],
+          [2, 3],
+        ],
         symmetry: 'reflective',
       },
       {
-        threads: [1, 2, 3],  // action-simulation-integration
-        edges: [[1, 2], [1, 3], [2, 3]],
+        threads: [1, 2, 3], // action-simulation-integration
+        edges: [
+          [1, 2],
+          [1, 3],
+          [2, 3],
+        ],
         symmetry: 'generative',
       },
     ];
@@ -479,12 +532,12 @@ export class Echobeats extends EventEmitter {
 
     log.info('System 5 tetradic structure active:');
     log.info(`  4 threads: perception, action, simulation, integration`);
-    log.info(`  6 dyadic edges: ${this.PERMUTATIONS.map(p => `(${p[0]},${p[1]})`).join(' ')}`);
-    log.info(`  4 tensor bundles: ${this.threadBundles.map(b => b.symmetry).join(', ')}`);
+    log.info(`  6 dyadic edges: ${this.PERMUTATIONS.map((p) => `(${p[0]},${p[1]})`).join(' ')}`);
+    log.info(`  4 tensor bundles: ${this.threadBundles.map((b) => b.symmetry).join(', ')}`);
 
     this.emit('system5_evolved', {
-      threads: this.streams.map(s => s.name),
-      bundles: this.threadBundles.map(b => b.symmetry),
+      threads: this.streams.map((s) => s.name),
+      bundles: this.threadBundles.map((b) => b.symmetry),
     });
   }
 
@@ -492,7 +545,11 @@ export class Echobeats extends EventEmitter {
    * Get the current active tensor bundle based on the triad rotation.
    * MP1 and MP2 alternate, each cycling through 4 triadic faces.
    */
-  getCurrentBundle(): { threads: number[]; edges: Array<[number, number]>; symmetry: string } | null {
+  getCurrentBundle(): {
+    threads: number[];
+    edges: Array<[number, number]>;
+    symmetry: string;
+  } | null {
     if (!this.system5Active || this.threadBundles.length === 0) return null;
     return this.threadBundles[this.triadStep % this.threadBundles.length];
   }
@@ -502,7 +559,7 @@ export class Echobeats extends EventEmitter {
   }
 
   getThreadBundles() {
-    return this.threadBundles.map(b => ({ ...b }));
+    return this.threadBundles.map((b) => ({ ...b }));
   }
 
   // ─── Telemetry ─────────────────────────────────────────────────
@@ -530,7 +587,13 @@ export class Echobeats extends EventEmitter {
    * Returns recent metrics for dashboard display.
    */
   getTelemetry(): {
-    recentTicks: Array<{ timestamp: number; step: number; phase: string; energy: number; coherence: number }>;
+    recentTicks: Array<{
+      timestamp: number;
+      step: number;
+      phase: string;
+      energy: number;
+      coherence: number;
+    }>;
     averageEnergy: number;
     averageCoherence: number;
     ticksPerSecond: number;
@@ -539,12 +602,10 @@ export class Echobeats extends EventEmitter {
     currentBundle: string | null;
   } {
     const recent = this.telemetryBuffer.slice(-100);
-    const avgEnergy = recent.length > 0
-      ? recent.reduce((sum, t) => sum + t.energy, 0) / recent.length
-      : 0;
-    const avgCoherence = recent.length > 0
-      ? recent.reduce((sum, t) => sum + t.coherence, 0) / recent.length
-      : 0;
+    const avgEnergy =
+      recent.length > 0 ? recent.reduce((sum, t) => sum + t.energy, 0) / recent.length : 0;
+    const avgCoherence =
+      recent.length > 0 ? recent.reduce((sum, t) => sum + t.coherence, 0) / recent.length : 0;
 
     // Calculate ticks per second
     let ticksPerSecond = 0;
@@ -575,11 +636,11 @@ export class Echobeats extends EventEmitter {
   }
 
   getStreams(): CognitiveStream[] {
-    return this.streams.map(s => ({ ...s }));
+    return this.streams.map((s) => ({ ...s }));
   }
 
   getShells(): NestedShell[] {
-    return this.shells.map(s => ({ ...s }));
+    return this.shells.map((s) => ({ ...s }));
   }
 
   getStats(): {
@@ -601,14 +662,14 @@ export class Echobeats extends EventEmitter {
       globalStep: this.globalStep,
       cycleNumber: this.cycleNumber,
       cycleStep: ((this.globalStep - 1) % this.config.stepsPerCycle) + 1,
-      streams: this.streams.map(s => ({
+      streams: this.streams.map((s) => ({
         name: s.name,
         phase: s.currentPhase,
         tickCount: s.tickCount,
         energy: s.energy,
         particularSet: s.particularSet,
       })),
-      shells: this.shells.map(s => ({
+      shells: this.shells.map((s) => ({
         name: s.name,
         level: s.level,
         termCount: s.termCount,

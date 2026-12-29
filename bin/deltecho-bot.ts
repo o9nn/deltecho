@@ -1,4 +1,4 @@
-#!/usr/bin/env npx ts-node
+#!/usr/bin/env -S npx tsx
 /**
  * Deltecho Autonomous Bot
  *
@@ -13,15 +13,17 @@
  * - End-to-end encryption via Autocrypt
  *
  * Environment Variables:
- * - ANTHROPIC_KEY: Claude API key (required)
+ * - ANTHROPIC_API_KEY or ANTHROPIC_KEY: Claude API key (required)
+ * - ANTHROPIC_MODEL: Claude model (default: claude-opus-5-6)
+ * - ALLOWED_ADDRESSES: Comma-separated email addresses of the people whose
+ *   requests may run commands. Everyone else can chat, but not use tools.
  * - ADDR: Email address for the bot (required if not using CHATMAIL_QR)
  * - MAIL_PW: Email password (required if not using CHATMAIL_QR)
+ * - DELTACHAT_SETTINGS: Further core settings as JSON, such as mail_server
  * - CHATMAIL_QR: Chatmail QR code for account setup (alternative to ADDR/MAIL_PW)
  *
  * Usage:
  *   pnpm start:bot
- *   # or
- *   npx ts-node bin/deltecho-bot.ts
  */
 
 import Anthropic from '@anthropic-ai/sdk';
@@ -35,9 +37,10 @@ const execAsync = promisify(exec);
 // Initialize Anthropic client
 const anthropic = new Anthropic({
   apiKey:
+    process.env.ANTHROPIC_API_KEY ||
     process.env.ANTHROPIC_KEY ||
     (() => {
-      console.error('ANTHROPIC_KEY required');
+      console.error('ANTHROPIC_API_KEY required');
       process.exit(1);
     })(),
 });
@@ -45,8 +48,17 @@ const anthropic = new Anthropic({
 // Store conversation history per chat
 const conversations = new Map<number, Anthropic.MessageParam[]>();
 
-// Maximum recursion depth for tool use to prevent infinite loops
-const MAX_TOOL_RECURSION = 5;
+const MODEL = process.env.ANTHROPIC_MODEL || 'claude-opus-5-6';
+
+// Rounds of tool use allowed for one message, to prevent infinite loops
+const MAX_TOOL_ROUNDS = 25;
+
+const allowedAddresses = new Set(
+  (process.env.ALLOWED_ADDRESSES ?? '')
+    .split(',')
+    .map((address) => address.trim().toLowerCase())
+    .filter(Boolean)
+);
 
 // Command execution limits
 const COMMAND_TIMEOUT_MS = 30000;
@@ -66,6 +78,9 @@ Guidelines:
 - Be careful with destructive operations
 - Explain what you're doing when executing commands
 - If a task requires multiple steps, break it down clearly`;
+
+const CHAT_ONLY_PROMPT = `You are Deep Tree Echo, a helpful AI assistant integrated into DeltaChat.
+Keep responses concise and helpful.`;
 
 // Tool definitions
 const tools: Anthropic.Tool[] = [
@@ -90,7 +105,7 @@ async function executeCommand(command: string): Promise<string> {
     // Executing model-authored bash is this bot's documented purpose (see
     // CLAUDE.md "Tool Use"). Deploy the bot in a sandbox (container /
     // unprivileged user / limited egress); runtime guards: 30s timeout,
-    // 10MB buffer, tool-recursion cap, and it only responds to 1:1 chats.
+    // 10MB buffer, a cap on tool rounds, and only people in ALLOWED_ADDRESSES.
     // The suppression must sit on the alert line itself:
     // prettier-ignore
     const { stdout, stderr } = await execAsync(command, { // codeql[js/command-line-injection] intentional: model-driven bash tool, sandboxed deployment documented above
@@ -112,56 +127,70 @@ async function executeCommand(command: string): Promise<string> {
 async function callClaude(
   chatId: number,
   userMessage: string,
-  recursionDepth: number = 0
+  mayUseTools: boolean
 ): Promise<string> {
-  let conversation = conversations.get(chatId);
-  if (!conversation) {
-    conversation = [];
-    conversations.set(chatId, conversation);
-  }
+  const conversation = conversations.get(chatId) ?? [];
+  // Work on a copy, so that a failed turn leaves no half-finished exchange behind
+  const turn: Anthropic.MessageParam[] = [...conversation, { role: 'user', content: userMessage }];
 
-  if (userMessage) conversation.push({ role: 'user', content: userMessage });
+  for (let round = 0; ; round++) {
+    const response = await anthropic.messages.create({
+      model: MODEL,
+      max_tokens: 16000,
+      messages: turn,
+      system: mayUseTools ? SYSTEM_PROMPT : CHAT_ONLY_PROMPT,
+      ...(mayUseTools && { tools }),
+    });
+    const text = response.content
+      .map((block) => (block.type === 'text' ? block.text : ''))
+      .join('');
 
-  const response = await anthropic.messages.create({
-    model: 'claude-sonnet-4-20250514',
-    max_tokens: 4000,
-    messages: conversation,
-    system: SYSTEM_PROMPT,
-    tools,
-  });
+    if ((response.stop_reason as string) === 'refusal') {
+      return "I'm not able to help with that one. Could you put it differently?";
+    }
 
-  conversation.push({ role: 'assistant', content: response.content });
+    turn.push({ role: 'assistant', content: response.content });
 
-  // Handle tool use with recursion limit
-  for (const content of response.content) {
-    if (content.type === 'tool_use' && content.name === 'bash') {
-      if (recursionDepth >= MAX_TOOL_RECURSION) {
-        console.warn(`[Chat ${chatId}] ⚠️  Max tool recursion depth reached`);
-        return "I've executed multiple commands in sequence. Please let me know if you need anything else.";
-      }
+    if (response.stop_reason !== 'tool_use') {
+      conversations.set(chatId, turn);
+      return text || "I don't have anything to add to that.";
+    }
 
-      const { command } = content.input as { command: string };
-      console.log(`[Chat ${chatId}] 🔧 Running: ${command}`);
-
-      const output = await executeCommand(command);
-      console.log(`[Chat ${chatId}] Output: ${output.substring(0, 200)}...`);
-
-      conversation.push({
-        role: 'user',
-        content: [
-          {
+    // Every tool call must be answered, and all in one message
+    const calls = response.content.filter((block) => block.type === 'tool_use');
+    const results = await Promise.all(
+      calls.map(async (call): Promise<Anthropic.ToolResultBlockParam> => {
+        const { command } = call.input as { command?: unknown };
+        if (round >= MAX_TOOL_ROUNDS) {
+          return {
             type: 'tool_result',
-            tool_use_id: content.id,
-            content: output,
-          },
-        ],
-      });
+            tool_use_id: call.id,
+            is_error: true,
+            content: 'No more commands can be run for this message. Reply with what you have.',
+          };
+        }
+        if (call.name !== 'bash' || typeof command !== 'string') {
+          return {
+            type: 'tool_result',
+            tool_use_id: call.id,
+            is_error: true,
+            content: 'Expected the bash tool with a command',
+          };
+        }
+        console.log(`[Chat ${chatId}] 🔧 Running: ${command}`);
+        return {
+          type: 'tool_result',
+          tool_use_id: call.id,
+          content: (await executeCommand(command)) || '(no output)',
+        };
+      })
+    );
+    turn.push({ role: 'user', content: results });
 
-      return callClaude(chatId, '', recursionDepth + 1);
+    if (round > MAX_TOOL_ROUNDS) {
+      throw new Error('Gave up: the model kept asking for commands');
     }
   }
-
-  return response.content.find((content) => content.type === 'text')?.text || '';
 }
 
 async function main() {
@@ -189,6 +218,8 @@ async function main() {
         await dc.rpc.batchSetConfig(firstAccount.id, {
           addr: process.env.ADDR,
           mail_pw: process.env.MAIL_PW,
+          // For mail servers that cannot be found from the address
+          ...JSON.parse(process.env.DELTACHAT_SETTINGS || '{}'),
         });
       } else if (process.env.CHATMAIL_QR) {
         await dc.rpc.setConfigFromQr(firstAccount.id, process.env.CHATMAIL_QR);
@@ -221,11 +252,16 @@ async function main() {
         const message = await dc.rpc.getMessage(botAccountId, msgId);
         const messageText = message.text || '';
 
-        if (messageText.trim()) {
+        // Two bots answering each other would never stop
+        if (messageText.trim() && !message.isBot) {
           console.log(`\n📩 [Chat ${chatId}] Received: ${messageText}`);
 
           // Get AI response
-          const response = await callClaude(chatId, messageText);
+          const response = await callClaude(
+            chatId,
+            messageText,
+            allowedAddresses.has(message.sender.address.toLowerCase())
+          );
 
           // Send response back
           await dc.rpc.miscSendTextMessage(botAccountId, chatId, response);
@@ -247,14 +283,17 @@ async function main() {
   });
 
   const botAddress = await dc.rpc.getConfig(botAccountId, 'addr');
-  const verificationQRCode = (await dc.rpc.getChatSecurejoinQrCodeSvg(botAccountId, null))[0];
+  const inviteLink = await dc.rpc.getChatSecurejoinQrCode(botAccountId, null);
 
   console.info(''.padEnd(60, '='));
   console.info('🌳 Deep Tree Echo Autonomous Bot is ready!');
   console.info(''.padEnd(60, '='));
   console.info('Email address:', botAddress);
-  console.info('\nVerification QR Code (copy and scan in Delta Chat):');
-  console.info('\n' + verificationQRCode);
+  console.info('\nTo start an encrypted chat, open this link in Delta Chat:');
+  console.info(inviteLink);
+  if (allowedAddresses.size === 0) {
+    console.info('\nALLOWED_ADDRESSES is empty, so nobody can have it run commands.');
+  }
   console.info(''.padEnd(60, '='));
   console.info('\n💡 Send a message to the bot to start chatting!');
   console.info('   The bot will respond using Claude AI with bash capabilities.\n');

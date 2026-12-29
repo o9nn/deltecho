@@ -142,14 +142,12 @@ export class CosmicOrderComposer extends EventEmitter {
 
     const details = [
       'A000081 Constraint (System N has a(N+1) terms):',
-      ...a000081.results.map(r =>
-        `  Sys${r.level}: ${r.actual} terms (expected ${r.expected}) ${r.valid ? '✓' : '✗'}`
+      ...a000081.results.map(
+        (r) => `  Sys${r.level}: ${r.actual} terms (expected ${r.expected}) ${r.valid ? '✓' : '✗'}`
       ),
       '',
       'Triadic Recurrence:',
-      ...triadic.pairs.map(p =>
-        `  Sys${p.lower} ↔ Sys${p.upper}: ${p.principle}`
-      ),
+      ...triadic.pairs.map((p) => `  Sys${p.lower} ↔ Sys${p.upper}: ${p.principle}`),
     ].join('\n');
 
     return {
@@ -385,13 +383,20 @@ export class CosmicOrderComposer extends EventEmitter {
    */
   private isAtSyncBoundary(level: SystemLevel, step: number): boolean {
     switch (level) {
-      case 1: return true; // Sys1 is always at boundary (monad)
-      case 2: return step % 2 === 0; // Dyadic boundary
-      case 3: return step % 3 === 0; // Triadic boundary
-      case 4: return step % 4 === 0; // Tetradic boundary (12-step / 3 sets)
-      case 5: return step % 5 === 0; // Pentadic boundary
-      case 6: return step % 6 === 0; // Hexadic boundary (stage boundary)
-      default: return false;
+      case 1:
+        return true; // Sys1 is always at boundary (monad)
+      case 2:
+        return step % 2 === 0; // Dyadic boundary
+      case 3:
+        return step % 3 === 0; // Triadic boundary
+      case 4:
+        return step % 4 === 0; // Tetradic boundary (12-step / 3 sets)
+      case 5:
+        return step % 5 === 0; // Pentadic boundary
+      case 6:
+        return step % 6 === 0; // Hexadic boundary (stage boundary)
+      default:
+        return false;
     }
   }
 
@@ -408,7 +413,11 @@ export class CosmicOrderComposer extends EventEmitter {
    *   Sys3 ↔ Sys6: when both are at triadic closure points
    */
   private checkTriadicResonance(): void {
-    const pairs: Array<[SystemLevel, SystemLevel]> = [[1, 4], [2, 5], [3, 6]];
+    const pairs: Array<[SystemLevel, SystemLevel]> = [
+      [1, 4],
+      [2, 5],
+      [3, 6],
+    ];
 
     for (const [lower, upper] of pairs) {
       const lowerShell = this.findShell(lower);
@@ -434,8 +443,14 @@ export class CosmicOrderComposer extends EventEmitter {
 
       if (resonating) {
         // Boost energy in both shells
-        lowerShell.state.energy = Math.min(1, lowerShell.state.energy + this.config.resonanceEnergyBoost);
-        upperShell.state.energy = Math.min(1, upperShell.state.energy + this.config.resonanceEnergyBoost);
+        lowerShell.state.energy = Math.min(
+          1,
+          lowerShell.state.energy + this.config.resonanceEnergyBoost
+        );
+        upperShell.state.energy = Math.min(
+          1,
+          upperShell.state.energy + this.config.resonanceEnergyBoost
+        );
 
         this.emitEvent({
           type: 'triadic_resonance',

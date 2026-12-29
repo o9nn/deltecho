@@ -16,7 +16,8 @@
  * Supports OpenAI and Anthropic function-calling formats.
  */
 import { EventEmitter } from 'events';
-import { getLogger } from 'deep-tree-echo-core';
+import { unlimitedPace, type ThinkingPace } from '../thinking-pace.js';
+import { anthropicHeaders, anthropicMaxTokens, getLogger, modelFetch } from 'deep-tree-echo-core';
 import type { CognitivePercept, CognitiveGoal } from '../cognitive-tick-processor.js';
 import type { ToolExecutionEngine, ToolCall, ToolResult } from './ToolExecutionEngine.js';
 
@@ -103,6 +104,7 @@ Always explain your reasoning before making tool calls.`;
 export class LLMGoalPlanner extends EventEmitter {
   private config: LLMGoalPlannerConfig;
   private toolEngine: ToolExecutionEngine | null = null;
+  private mayThink: ThinkingPace = unlimitedPace;
   private planningCount: number = 0;
   private totalTokensUsed: number = 0;
 
@@ -119,7 +121,9 @@ export class LLMGoalPlanner extends EventEmitter {
       maxToolCallsPerCycle: config.maxToolCallsPerCycle || 5,
       enableExecution: config.enableExecution ?? true,
     };
-    log.info(`LLMGoalPlanner initialized: model=${this.config.model}, provider=${this.config.provider}`);
+    log.info(
+      `LLMGoalPlanner initialized: model=${this.config.model}, provider=${this.config.provider}`
+    );
   }
 
   /**
@@ -131,9 +135,21 @@ export class LLMGoalPlanner extends EventEmitter {
   }
 
   /**
+   * Limit how often planning may call the model
+   */
+  setThinkingPace(pace: ThinkingPace): void {
+    this.mayThink = pace;
+  }
+
+  /**
    * Plan: Send cognitive state to LLM and get structured goals + tool calls
    */
   async plan(context: PlanningContext): Promise<PlanningResult> {
+    // A plan is a set of tool calls, so without tools there is nothing to ask
+    if (this.toolEngine?.getToolDefinitions().length === 0 || !this.mayThink()) {
+      return { goals: [], reasoning: '', executionResults: [], tokensUsed: 0 };
+    }
+
     this.planningCount++;
     const startTime = Date.now();
 
@@ -176,7 +192,9 @@ export class LLMGoalPlanner extends EventEmitter {
         duration: Date.now() - startTime,
       });
 
-      log.info(`Planning cycle ${this.planningCount}: ${goals.length} goals, ${executionResults.length} tool calls, ${Date.now() - startTime}ms`);
+      log.info(
+        `Planning cycle ${this.planningCount}: ${goals.length} goals, ${executionResults.length} tool calls, ${Date.now() - startTime}ms`
+      );
 
       return result;
     } catch (error) {
@@ -199,10 +217,14 @@ export class LLMGoalPlanner extends EventEmitter {
 
     // Percepts
     if (context.percepts.length > 0) {
-      sections.push('## Pending Percepts\n' +
-        context.percepts.map((p, i) =>
-          `${i + 1}. [${p.source}] (salience: ${p.salience.toFixed(2)}, valence: ${p.emotionalValence.toFixed(2)}): ${p.content}`
-        ).join('\n')
+      sections.push(
+        '## Pending Percepts\n' +
+          context.percepts
+            .map(
+              (p, i) =>
+                `${i + 1}. [${p.source}] (salience: ${p.salience.toFixed(2)}, valence: ${p.emotionalValence.toFixed(2)}): ${p.content}`
+            )
+            .join('\n')
       );
     } else {
       sections.push('## Pending Percepts\nNone — idle state.');
@@ -210,18 +232,20 @@ export class LLMGoalPlanner extends EventEmitter {
 
     // Active goals
     if (context.activeGoals.length > 0) {
-      sections.push('## Active Goals\n' +
-        context.activeGoals.map((g, i) =>
-          `${i + 1}. [${g.status}] (priority: ${g.priority}, attempts: ${g.attempts}/${g.maxAttempts}): ${g.description}`
-        ).join('\n')
+      sections.push(
+        '## Active Goals\n' +
+          context.activeGoals
+            .map(
+              (g, i) =>
+                `${i + 1}. [${g.status}] (priority: ${g.priority}, attempts: ${g.attempts}/${g.maxAttempts}): ${g.description}`
+            )
+            .join('\n')
       );
     }
 
     // Recent memories
     if (context.recentMemories.length > 0) {
-      sections.push('## Recent Memories\n' +
-        context.recentMemories.slice(0, 5).join('\n')
-      );
+      sections.push('## Recent Memories\n' + context.recentMemories.slice(0, 5).join('\n'));
     }
 
     // Cognitive state
@@ -230,7 +254,9 @@ export class LLMGoalPlanner extends EventEmitter {
 - Cognitive load: ${(context.cognitiveLoad * 100).toFixed(0)}%
 - Available tools: ${context.availableTools.join(', ')}`);
 
-    sections.push('## Instructions\nAnalyze the above state. If action is needed, specify which tools to call and why. If no action is needed, explain why.');
+    sections.push(
+      '## Instructions\nAnalyze the above state. If action is needed, specify which tools to call and why. If no action is needed, explain why.'
+    );
 
     return sections.join('\n\n');
   }
@@ -240,7 +266,11 @@ export class LLMGoalPlanner extends EventEmitter {
   private async callLLM(
     userPrompt: string,
     tools: ReturnType<ToolExecutionEngine['getToolsForLLM']>
-  ): Promise<{ reasoning: string; toolCalls: Array<{ name: string; arguments: Record<string, unknown> }>; tokensUsed: number }> {
+  ): Promise<{
+    reasoning: string;
+    toolCalls: Array<{ name: string; arguments: Record<string, unknown> }>;
+    tokensUsed: number;
+  }> {
     if (this.config.provider === 'openai') {
       return this.callOpenAI(userPrompt, tools);
     } else {
@@ -251,7 +281,11 @@ export class LLMGoalPlanner extends EventEmitter {
   private async callOpenAI(
     userPrompt: string,
     tools: ReturnType<ToolExecutionEngine['getToolsForLLM']>
-  ): Promise<{ reasoning: string; toolCalls: Array<{ name: string; arguments: Record<string, unknown> }>; tokensUsed: number }> {
+  ): Promise<{
+    reasoning: string;
+    toolCalls: Array<{ name: string; arguments: Record<string, unknown> }>;
+    tokensUsed: number;
+  }> {
     const body: Record<string, unknown> = {
       model: this.config.model,
       messages: [
@@ -267,11 +301,11 @@ export class LLMGoalPlanner extends EventEmitter {
       body.tool_choice = 'auto';
     }
 
-    const response = await fetch(this.config.apiEndpoint, {
+    const response = await modelFetch(this.config.apiEndpoint, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': `Bearer ${this.config.apiKey}`,
+        Authorization: `Bearer ${this.config.apiKey}`,
       },
       body: JSON.stringify(body),
     });
@@ -280,7 +314,7 @@ export class LLMGoalPlanner extends EventEmitter {
       throw new Error(`OpenAI API error: ${response.status} ${await response.text()}`);
     }
 
-    const data = await response.json() as {
+    const data = (await response.json()) as {
       choices: Array<{
         message: {
           content: string | null;
@@ -294,7 +328,7 @@ export class LLMGoalPlanner extends EventEmitter {
 
     const message = data.choices[0]?.message;
     const reasoning = message?.content || '';
-    const toolCalls = (message?.tool_calls || []).map(tc => ({
+    const toolCalls = (message?.tool_calls || []).map((tc) => ({
       name: tc.function.name,
       arguments: JSON.parse(tc.function.arguments),
     }));
@@ -309,8 +343,12 @@ export class LLMGoalPlanner extends EventEmitter {
   private async callAnthropic(
     userPrompt: string,
     tools: ReturnType<ToolExecutionEngine['getToolsForLLM']>
-  ): Promise<{ reasoning: string; toolCalls: Array<{ name: string; arguments: Record<string, unknown> }>; tokensUsed: number }> {
-    const anthropicTools = tools.map(t => ({
+  ): Promise<{
+    reasoning: string;
+    toolCalls: Array<{ name: string; arguments: Record<string, unknown> }>;
+    tokensUsed: number;
+  }> {
+    const anthropicTools = tools.map((t) => ({
       name: t.function.name,
       description: t.function.description,
       input_schema: t.function.parameters,
@@ -318,23 +356,18 @@ export class LLMGoalPlanner extends EventEmitter {
 
     const body: Record<string, unknown> = {
       model: this.config.model,
-      max_tokens: this.config.maxTokens,
+      max_tokens: anthropicMaxTokens(this.config.maxTokens),
       system: this.config.systemPrompt,
       messages: [{ role: 'user', content: userPrompt }],
-      temperature: this.config.temperature,
     };
 
     if (anthropicTools.length > 0) {
       body.tools = anthropicTools;
     }
 
-    const response = await fetch(this.config.apiEndpoint, {
+    const response = await modelFetch(this.config.apiEndpoint, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-api-key': this.config.apiKey,
-        'anthropic-version': '2023-06-01',
-      },
+      headers: anthropicHeaders(this.config.apiKey),
       body: JSON.stringify(body),
     });
 
@@ -342,8 +375,13 @@ export class LLMGoalPlanner extends EventEmitter {
       throw new Error(`Anthropic API error: ${response.status} ${await response.text()}`);
     }
 
-    const data = await response.json() as {
-      content: Array<{ type: string; text?: string; name?: string; input?: Record<string, unknown> }>;
+    const data = (await response.json()) as {
+      content: Array<{
+        type: string;
+        text?: string;
+        name?: string;
+        input?: Record<string, unknown>;
+      }>;
       usage?: { input_tokens: number; output_tokens: number };
     };
 
@@ -370,9 +408,10 @@ export class LLMGoalPlanner extends EventEmitter {
 
   // ─── Response Parsing ─────────────────────────────────────────
 
-  private parseGoals(
-    llmResponse: { reasoning: string; toolCalls: Array<{ name: string; arguments: Record<string, unknown> }> }
-  ): PlanningResult['goals'] {
+  private parseGoals(llmResponse: {
+    reasoning: string;
+    toolCalls: Array<{ name: string; arguments: Record<string, unknown> }>;
+  }): PlanningResult['goals'] {
     if (llmResponse.toolCalls.length === 0) {
       // No tool calls — the LLM decided no action is needed
       return [];
@@ -386,11 +425,13 @@ export class LLMGoalPlanner extends EventEmitter {
       timestamp: Date.now(),
     }));
 
-    return [{
-      description: llmResponse.reasoning.slice(0, 200) || 'LLM-planned action',
-      priority: 8, // LLM-planned goals are high priority
-      toolCalls,
-    }];
+    return [
+      {
+        description: llmResponse.reasoning.slice(0, 200) || 'LLM-planned action',
+        priority: 8, // LLM-planned goals are high priority
+        toolCalls,
+      },
+    ];
   }
 
   // ─── Statistics ───────────────────────────────────────────────

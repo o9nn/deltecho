@@ -1,3 +1,5 @@
+const tsconfig = require('./tsconfig.json');
+
 /** @type {import('jest').Config} */
 module.exports = {
   preset: 'ts-jest/presets/default-esm',
@@ -5,7 +7,9 @@ module.exports = {
   rootDir: '.',
   moduleNameMapper: {
     '^(\\.{1,2}/.*)\\.js$': '$1',
+    '^deep-tree-echo-core/dist/(.*)\\.js$': '<rootDir>/../../deep-tree-echo-core/src/$1.ts',
     '^deep-tree-echo-core$': '<rootDir>/../../deep-tree-echo-core/src/index.ts',
+    '^@deltecho/sys6-triality$': '<rootDir>/../sys6-triality/src/index.ts',
     '^dove9$': '<rootDir>/../../dove9/src/index.ts',
   },
   transform: {
@@ -13,7 +17,9 @@ module.exports = {
       'ts-jest',
       {
         useESM: true,
-        tsconfig: './tsconfig.json',
+        // The mapper above runs sibling packages from source, which lives
+        // outside this package's own rootDir.
+        tsconfig: { ...tsconfig.compilerOptions, rootDir: '../..' },
       },
     ],
   },

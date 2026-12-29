@@ -542,34 +542,23 @@ export function getTriadicPermutationsForStep(step: number): {
 // =============================================================================
 
 /**
- * Stream step groups (triads occurring every 4 steps)
- * {1,5,9}, {2,6,10}, {3,7,11}, {4,8,12} in 12-step cycle
- * Extended to 30-step: each group spans 10 steps
+ * The steps that each stream leads
+ *
+ * The streams take turns, so each leads 10 of the 30 steps. They are 120° apart:
+ * a third of the cycle is 10 steps, and since 10 = 1 (mod 3), moving on by that
+ * much passes the lead to the next stream.
  */
 export const STREAM_STEP_GROUPS = Object.freeze({
-  stream1: [1, 5, 9, 13, 17, 21, 25, 29] as const, // Steps where stream 1 is primary
-  stream2: [2, 6, 10, 14, 18, 22, 26, 30] as const, // Steps where stream 2 is primary
-  stream3: [3, 7, 11, 15, 19, 23, 27] as const, // Steps where stream 3 is primary
-  // Remaining steps (4, 8, 12, 16, 20, 24, 28) are integration points
+  stream1: [1, 4, 7, 10, 13, 16, 19, 22, 25, 28] as const,
+  stream2: [2, 5, 8, 11, 14, 17, 20, 23, 26, 29] as const,
+  stream3: [3, 6, 9, 12, 15, 18, 21, 24, 27, 30] as const,
 });
 
 /**
  * Get the primary stream for a given absolute step
  */
-export function getPrimaryStreamForStep(absoluteStep: number): 1 | 2 | 3 | 'integration' {
-  const mod4 = absoluteStep % 4;
-  switch (mod4) {
-    case 1:
-      return 1;
-    case 2:
-      return 2;
-    case 3:
-      return 3;
-    case 0:
-      return 'integration';
-    default:
-      return 'integration';
-  }
+export function getPrimaryStreamForStep(absoluteStep: number): 1 | 2 | 3 {
+  return (((absoluteStep - 1) % 3) + 1) as 1 | 2 | 3;
 }
 
 /**

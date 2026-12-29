@@ -102,9 +102,15 @@ export interface Dove9ConversationalBridgeConfig {
  * Bridge event types
  */
 export interface Dove9BridgeEvent {
-  type: 'message_sent' | 'message_received' | 'process_spawned' |
-        'process_completed' | 'process_timeout' | 'consolidation' |
-        'reflection_cycle' | 'covenant_violation';
+  type:
+    | 'message_sent'
+    | 'message_received'
+    | 'process_spawned'
+    | 'process_completed'
+    | 'process_timeout'
+    | 'consolidation'
+    | 'reflection_cycle'
+    | 'covenant_violation';
   processId?: string;
   messageId?: string;
   data: Record<string, unknown>;
@@ -124,15 +130,50 @@ const DEFAULT_CONFIG: Dove9ConversationalBridgeConfig = {
  * Default cognitive mailboxes — the "IMAP folders" of the mind
  */
 export const COGNITIVE_MAILBOXES: CognitiveMailbox[] = [
-  { name: 'INBOX.perception', channel: 'perception:incoming', description: 'Incoming percepts from environment', priority: 9 },
-  { name: 'INBOX.cognition', channel: 'cognition:process', description: 'Active cognitive processing', priority: 8 },
-  { name: 'INBOX.memory', channel: 'memory:store', description: 'Memory consolidation queue', priority: 7 },
-  { name: 'INBOX.action', channel: 'action:execute', description: 'Action execution queue', priority: 8 },
-  { name: 'INBOX.reflection', channel: 'reflection:self', description: 'Self-reflection and meta-cognition', priority: 6 },
-  { name: 'INBOX.identity', channel: 'identity:update', description: 'Identity and self-model updates', priority: 5 },
+  {
+    name: 'INBOX.perception',
+    channel: 'perception:incoming',
+    description: 'Incoming percepts from environment',
+    priority: 9,
+  },
+  {
+    name: 'INBOX.cognition',
+    channel: 'cognition:process',
+    description: 'Active cognitive processing',
+    priority: 8,
+  },
+  {
+    name: 'INBOX.memory',
+    channel: 'memory:store',
+    description: 'Memory consolidation queue',
+    priority: 7,
+  },
+  {
+    name: 'INBOX.action',
+    channel: 'action:execute',
+    description: 'Action execution queue',
+    priority: 8,
+  },
+  {
+    name: 'INBOX.reflection',
+    channel: 'reflection:self',
+    description: 'Self-reflection and meta-cognition',
+    priority: 6,
+  },
+  {
+    name: 'INBOX.identity',
+    channel: 'identity:update',
+    description: 'Identity and self-model updates',
+    priority: 5,
+  },
   { name: 'SENT', channel: 'output:response', description: 'Outgoing responses', priority: 4 },
   { name: 'DRAFTS', channel: 'planning:draft', description: 'Plans in progress', priority: 3 },
-  { name: 'ARCHIVE', channel: 'memory:archive', description: 'Long-term memory archive', priority: 2 },
+  {
+    name: 'ARCHIVE',
+    channel: 'memory:archive',
+    description: 'Long-term memory archive',
+    priority: 2,
+  },
 ];
 
 // ============================================================
@@ -440,7 +481,10 @@ export class Dove9ConversationalBridge extends EventEmitter {
   /**
    * Complete a conversational process
    */
-  public completeProcess(processId: string, result: ConversationalProcess['cognitiveResult']): boolean {
+  public completeProcess(
+    processId: string,
+    result: ConversationalProcess['cognitiveResult']
+  ): boolean {
     const process = this.processes.get(processId);
     if (!process) return false;
 
@@ -502,7 +546,7 @@ export class Dove9ConversationalBridge extends EventEmitter {
         'X-Thread-Permutation': params.threadPermutation,
         'X-Salience': String(params.salienceScore),
         'X-Emotional-Valence': String(params.emotionalValence),
-        'Date': new Date().toISOString(),
+        Date: new Date().toISOString(),
         'Message-ID': `<${id}@dove9.cognitive>`,
       },
       timestamp: Date.now(),
@@ -569,7 +613,7 @@ export class Dove9ConversationalBridge extends EventEmitter {
     type: Dove9BridgeEvent['type'],
     processId?: string,
     messageId?: string,
-    data: Record<string, unknown> = {},
+    data: Record<string, unknown> = {}
   ): void {
     const event: Dove9BridgeEvent = {
       type,
@@ -594,7 +638,7 @@ export class Dove9ConversationalBridge extends EventEmitter {
   }
 
   public getActiveProcesses(): ConversationalProcess[] {
-    return Array.from(this.processes.values()).filter(p => p.state !== 'completed');
+    return Array.from(this.processes.values()).filter((p) => p.state !== 'completed');
   }
 
   public getMailboxQueue(mailboxName: string): ConversationalMessage[] {

@@ -23,7 +23,13 @@ import {
 // ============================================================
 
 const A000081: Record<number, number> = {
-  1: 1, 2: 1, 3: 2, 4: 4, 5: 9, 6: 20, 7: 48,
+  1: 1,
+  2: 1,
+  3: 2,
+  4: 4,
+  5: 9,
+  6: 20,
+  7: 48,
 };
 
 // ============================================================
@@ -36,50 +42,49 @@ const REFERENCE: Array<{
   polynomial: number[];
   isPrime: boolean;
 }> = [
-  { matula: 1,  parenthesis: '()',         polynomial: [1],             isPrime: false },
-  { matula: 2,  parenthesis: '(())',       polynomial: [1,1],           isPrime: true },
-  { matula: 3,  parenthesis: '((()))',     polynomial: [1,1,1],         isPrime: true },
-  { matula: 4,  parenthesis: '(()())',     polynomial: [1,2,1],         isPrime: false },
-  { matula: 5,  parenthesis: '(((())))',   polynomial: [1,1,1,1],       isPrime: true },
-  { matula: 6,  parenthesis: '((())())',   polynomial: [1,2,2,1],       isPrime: false },
-  { matula: 7,  parenthesis: '((()()))',   polynomial: [1,1,2,1],       isPrime: true },
-  { matula: 8,  parenthesis: '(()()())',   polynomial: [1,3,3,1],       isPrime: false },
-  { matula: 9,  parenthesis: '((())(()))', polynomial: [1,2,3,2,1],     isPrime: false },
-  { matula: 10, parenthesis: '(((())))())',polynomial: [1,2,2,2,1],     isPrime: false },
-  { matula: 11, parenthesis: '((((()))))' ,polynomial: [1,1,1,1,1],     isPrime: true },
+  { matula: 1, parenthesis: '()', polynomial: [1], isPrime: false },
+  { matula: 2, parenthesis: '(())', polynomial: [1, 1], isPrime: true },
+  { matula: 3, parenthesis: '((()))', polynomial: [1, 1, 1], isPrime: true },
+  { matula: 4, parenthesis: '(()())', polynomial: [1, 2, 1], isPrime: false },
+  { matula: 5, parenthesis: '(((())))', polynomial: [1, 1, 1, 1], isPrime: true },
+  { matula: 6, parenthesis: '((())())', polynomial: [1, 2, 2, 1], isPrime: false },
+  { matula: 7, parenthesis: '((()()))', polynomial: [1, 1, 2, 1], isPrime: true },
+  { matula: 8, parenthesis: '(()()())', polynomial: [1, 3, 3, 1], isPrime: false },
+  { matula: 9, parenthesis: '((())(()))', polynomial: [1, 2, 3, 2, 1], isPrime: false },
+  { matula: 10, parenthesis: '(((())))())', polynomial: [1, 2, 2, 2, 1], isPrime: false },
+  { matula: 11, parenthesis: '((((()))))', polynomial: [1, 1, 1, 1, 1], isPrime: true },
 ];
 
 describe('Generative Kernel — Tree-Polynomial-Matula Correspondence', () => {
-
   // ============================================================
   // Polynomial operations
   // ============================================================
 
   describe('polynomial operations', () => {
     it('convolve [1,1] * [1,1] = [1,2,1]', () => {
-      expect(convolve([1,1], [1,1])).toEqual([1,2,1]);
+      expect(convolve([1, 1], [1, 1])).toEqual([1, 2, 1]);
     });
 
     it('convolve [1,1] * [1,1] * [1,1] = [1,3,3,1]', () => {
-      expect(convolve(convolve([1,1], [1,1]), [1,1])).toEqual([1,3,3,1]);
+      expect(convolve(convolve([1, 1], [1, 1]), [1, 1])).toEqual([1, 3, 3, 1]);
     });
 
     it('convolve [1,1,1] * [1,1,1] = [1,2,3,2,1]', () => {
-      expect(convolve([1,1,1], [1,1,1])).toEqual([1,2,3,2,1]);
+      expect(convolve([1, 1, 1], [1, 1, 1])).toEqual([1, 2, 3, 2, 1]);
     });
 
     it('convolve [1,1,1] * [1,1] = [1,2,2,1]', () => {
-      expect(convolve([1,1,1], [1,1])).toEqual([1,2,2,1]);
+      expect(convolve([1, 1, 1], [1, 1])).toEqual([1, 2, 2, 1]);
     });
 
     it('shift1 prepends a 1', () => {
-      expect(shift1([1])).toEqual([1,1]);
-      expect(shift1([1,1])).toEqual([1,1,1]);
-      expect(shift1([1,2,1])).toEqual([1,1,2,1]);
+      expect(shift1([1])).toEqual([1, 1]);
+      expect(shift1([1, 1])).toEqual([1, 1, 1]);
+      expect(shift1([1, 2, 1])).toEqual([1, 1, 2, 1]);
     });
 
     it('shift1 always gives two leading 1s (polynomic signature)', () => {
-      const polys = [[1], [1,1], [1,1,1], [1,2,1], [1,1,2,1]];
+      const polys = [[1], [1, 1], [1, 1, 1], [1, 2, 1], [1, 1, 2, 1]];
       for (const p of polys) {
         const shifted = shift1(p);
         expect(shifted[0]).toBe(1);
@@ -98,27 +103,27 @@ describe('Generative Kernel — Tree-Polynomial-Matula Correspondence', () => {
     });
 
     it('pascalRow(1) = [1,1] — Sys1 first distinction', () => {
-      expect(pascalRow(1)).toEqual([1,1]);
+      expect(pascalRow(1)).toEqual([1, 1]);
     });
 
     it('pascalRow(2) = [1,2,1] — Sys2', () => {
-      expect(pascalRow(2)).toEqual([1,2,1]);
+      expect(pascalRow(2)).toEqual([1, 2, 1]);
     });
 
     it('pascalRow(3) = [1,3,3,1] — Sys3', () => {
-      expect(pascalRow(3)).toEqual([1,3,3,1]);
+      expect(pascalRow(3)).toEqual([1, 3, 3, 1]);
     });
 
     it('pascalRow(4) = [1,4,6,4,1] — Sys4 tetrahedron', () => {
-      expect(pascalRow(4)).toEqual([1,4,6,4,1]);
+      expect(pascalRow(4)).toEqual([1, 4, 6, 4, 1]);
     });
 
     it('pascalRow(5) = [1,5,10,10,5,1] — Sys5', () => {
-      expect(pascalRow(5)).toEqual([1,5,10,10,5,1]);
+      expect(pascalRow(5)).toEqual([1, 5, 10, 10, 5, 1]);
     });
 
     it('pascalRow(6) = [1,6,15,20,15,6,1] — Sys6', () => {
-      expect(pascalRow(6)).toEqual([1,6,15,20,15,6,1]);
+      expect(pascalRow(6)).toEqual([1, 6, 15, 20, 15, 6, 1]);
     });
 
     it('coefficient sum = 2^N (Cayley-Dixon doubling)', () => {
@@ -143,7 +148,7 @@ describe('Generative Kernel — Tree-Polynomial-Matula Correspondence', () => {
       for (let n = 0; n <= 6; n++) {
         const cp = chainPoly(n);
         expect(cp).toHaveLength(n + 1);
-        expect(cp.every(c => c === 1)).toBe(true);
+        expect(cp.every((c) => c === 1)).toBe(true);
       }
     });
   });
@@ -166,7 +171,7 @@ describe('Generative Kernel — Tree-Polynomial-Matula Correspondence', () => {
   // Reference data verification
   // ============================================================
 
-  describe('reference data — Dan\'s examples', () => {
+  describe("reference data — Dan's examples", () => {
     for (const ref of REFERENCE) {
       it(`M=${ref.matula} ${ref.parenthesis} → ${polyStr(ref.polynomial)}`, () => {
         // Find the tree with this Matula number
@@ -235,33 +240,33 @@ describe('Generative Kernel — Tree-Polynomial-Matula Correspondence', () => {
       const polyTable = new Map<number, readonly number[]>();
       polyTable.set(1, [1]);
       const result = matulaToPolyViaFactors(4, polyTable);
-      expect(result).toEqual([1,2,1]);
+      expect(result).toEqual([1, 2, 1]);
     });
 
     it('M=9: (1-2-3-2-1) = (1-1-1) ⊗ (1-1-1)', () => {
       const polyTable = new Map<number, readonly number[]>();
       polyTable.set(1, [1]);
-      polyTable.set(2, [1,1]);
+      polyTable.set(2, [1, 1]);
       const result = matulaToPolyViaFactors(9, polyTable);
-      expect(result).toEqual([1,2,3,2,1]);
+      expect(result).toEqual([1, 2, 3, 2, 1]);
     });
 
     it('M=6: (1-2-2-1) = (1-1) ⊗ (1-1-1)', () => {
       const polyTable = new Map<number, readonly number[]>();
       polyTable.set(1, [1]);
-      polyTable.set(2, [1,1]);
+      polyTable.set(2, [1, 1]);
       const result = matulaToPolyViaFactors(6, polyTable);
-      expect(result).toEqual([1,2,2,1]);
+      expect(result).toEqual([1, 2, 2, 1]);
     });
 
     it('M=35 = 5×7: (1-1-1-1) ⊗ (1-1-2-1)', () => {
       const polyTable = new Map<number, readonly number[]>();
       polyTable.set(1, [1]);
-      polyTable.set(2, [1,1]);
-      polyTable.set(3, [1,1,1]);
-      polyTable.set(4, [1,2,1]);
+      polyTable.set(2, [1, 1]);
+      polyTable.set(3, [1, 1, 1]);
+      polyTable.set(4, [1, 2, 1]);
       const result = matulaToPolyViaFactors(35, polyTable);
-      expect(result).toEqual([1,2,4,5,4,3,1]);
+      expect(result).toEqual([1, 2, 4, 5, 4, 3, 1]);
     });
   });
 
@@ -284,7 +289,7 @@ describe('Generative Kernel — Tree-Polynomial-Matula Correspondence', () => {
       expect(k.centres).toBe(1);
       expect(k.terms).toHaveLength(1);
       expect(k.terms[0].matula).toBe(2);
-      expect(k.terms[0].polynomial).toEqual([1,1]);
+      expect(k.terms[0].polynomial).toEqual([1, 1]);
     });
 
     it('Sys4: 4 centres, 5 nodes, 9 terms', () => {
@@ -310,7 +315,7 @@ describe('Generative Kernel — Tree-Polynomial-Matula Correspondence', () => {
       for (let n = 0; n <= 6; n++) {
         const k = buildSystemKernel(n);
         expect(k.chainPolynomial).toEqual(chainPoly(n));
-        expect(k.chainPolynomial.every(c => c === 1)).toBe(true);
+        expect(k.chainPolynomial.every((c) => c === 1)).toBe(true);
       }
     });
   });
@@ -338,9 +343,9 @@ describe('Generative Kernel — Tree-Polynomial-Matula Correspondence', () => {
       // tower[4] = p(5) = 11
       // tower[5] = p(11) = 31
       expect(tower[0]).toBe(1);
-      expect(tower[1]).toBe(2);  // p(1)
-      expect(tower[2]).toBe(3);  // p(2)
-      expect(tower[3]).toBe(5);  // p(3)
+      expect(tower[1]).toBe(2); // p(1)
+      expect(tower[2]).toBe(3); // p(2)
+      expect(tower[3]).toBe(5); // p(3)
       expect(tower[4]).toBe(11); // p(5)
       expect(tower[5]).toBe(31); // p(11)
     });
@@ -395,7 +400,7 @@ describe('Generative Kernel — Tree-Polynomial-Matula Correspondence', () => {
     it('composite Matula trees do NOT always have two leading 1s', () => {
       // M=4 = (1-2-1) — second coefficient is 2, not 1
       const k = buildSystemKernel(2);
-      const m4 = k.terms.find(t => t.matula === 4);
+      const m4 = k.terms.find((t) => t.matula === 4);
       expect(m4).toBeDefined();
       expect(m4!.isPolynomic).toBe(false);
     });
@@ -409,11 +414,11 @@ describe('Generative Kernel — Tree-Polynomial-Matula Correspondence', () => {
     it('M=2^N are star kind for N >= 2 (N=1 is degenerate: both star and chain)', () => {
       // M=2 = (()) is a path of 2, degenerate case where star = chain
       const k1 = buildSystemKernel(1);
-      expect(k1.terms.find(t => t.matula === 2)!.kind).toBe('chain');
+      expect(k1.terms.find((t) => t.matula === 2)!.kind).toBe('chain');
       // M=4,8,16,32 are pure stars (branching at root)
       for (let n = 2; n <= 5; n++) {
         const k = buildSystemKernel(n);
-        const star = k.terms.find(t => t.matula === 2 ** n);
+        const star = k.terms.find((t) => t.matula === 2 ** n);
         expect(star).toBeDefined();
         expect(star!.kind).toBe('star');
       }
@@ -423,7 +428,7 @@ describe('Generative Kernel — Tree-Polynomial-Matula Correspondence', () => {
       const tower = chainPrimeTower(5);
       for (let n = 1; n <= 5; n++) {
         const k = buildSystemKernel(n);
-        const chain = k.terms.find(t => t.matula === tower[n]);
+        const chain = k.terms.find((t) => t.matula === tower[n]);
         expect(chain).toBeDefined();
         expect(chain!.kind).toBe('chain');
       }
@@ -431,7 +436,7 @@ describe('Generative Kernel — Tree-Polynomial-Matula Correspondence', () => {
 
     it('M=7 (first non-trivial prime) is mixed kind', () => {
       const k = buildSystemKernel(3);
-      const m7 = k.terms.find(t => t.matula === 7);
+      const m7 = k.terms.find((t) => t.matula === 7);
       expect(m7).toBeDefined();
       expect(m7!.kind).toBe('mixed');
     });

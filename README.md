@@ -91,50 +91,83 @@ See [`packages/sys6-triality/src/operadic/`](packages/sys6-triality/src/operadic
 
 ### Core Cognitive Packages
 
-| Package                       | Description                                                                        | Status      |
-| ----------------------------- | ---------------------------------------------------------------------------------- | ----------- |
-| `deep-tree-echo-core`         | Core cognitive modules: LLM services, memory (RAG + hyperdimensional), personality | ✅ Building |
-| `dove9`                       | Dove9 OS - Triadic cognitive loop with 3 concurrent streams and 12-step cycle      | ✅ Building |
-| `deep-tree-echo-orchestrator` | System daemon coordinating all services                                            | ✅ Building |
+| Package                       | Description                                                                        | Status     |
+| ----------------------------- | ---------------------------------------------------------------------------------- | ---------- |
+| `deep-tree-echo-core`         | Core cognitive modules: LLM services, memory (RAG + hyperdimensional), personality | ✅ Working |
+| `dove9`                       | Dove9 OS - Triadic cognitive loop with 3 concurrent streams and 12-step cycle      | ✅ Working |
+| `deep-tree-echo-orchestrator` | System daemon coordinating all services                                            | ✅ Working |
 
 ### Unified Packages (`packages/`)
 
-| Package                   | Description                                                                                      | Status         |
-| ------------------------- | ------------------------------------------------------------------------------------------------ | -------------- |
-| `@deltecho/sys6-triality` | Sys6 Operadic Architecture: 30-step cycle with prime-power delegation and nested neural networks | ✅ Complete    |
-| `@deltecho/cognitive`     | Unified cognitive interface integrating core + dove9 + reasoning                                 | 🔲 Planned     |
-| `@deltecho/reasoning`     | AGI kernel with AtomSpace, PLN, MOSES, OpenPsi (extracted from inferno-kernel)                   | 🔲 Planned     |
-| `@deltecho/shared`        | Shared types, utilities, constants for all packages                                              | 🔲 Planned     |
-| `@deltecho/ui-components` | React components for Deep Tree Echo bot and AI Companion Hub                                     | ⚠️ In Progress |
+| Package                   | Description                                                                                      | Status      |
+| ------------------------- | ------------------------------------------------------------------------------------------------ | ----------- |
+| `@deltecho/sys6-triality` | Sys6 Operadic Architecture: 30-step cycle with prime-power delegation and nested neural networks | ✅ Complete |
+| `@deltecho/cognitive`     | Unified cognitive interface integrating core + dove9 + Sys6                                      | ✅ Working  |
+| `@deltecho/reasoning`     | AGI kernel with AtomSpace, PLN, MOSES, OpenPsi (extracted from inferno-kernel)                   | ✅ Working  |
+| `@deltecho/shared`        | Shared types, utilities, constants for all packages                                              | ✅ Working  |
+| `@deltecho/ui-components` | React components for Deep Tree Echo bot and AI Companion Hub                                     | ✅ Working  |
 
 ### Applications
 
 | Application       | Description                                        | Status       |
 | ----------------- | -------------------------------------------------- | ------------ |
-| `delta-echo-desk` | Delta Chat Desktop with AI Companion Hub           | ✅ Building  |
-| `deltecho2`       | Delta Chat Desktop with Inferno Kernel integration | ✅ Building  |
+| `delta-echo-desk` | Delta Chat Desktop with AI Companion Hub           | ✅ Working   |
+| `deltecho2`       | Delta Chat Desktop with Inferno Kernel integration | ✅ Working   |
 | `dovecot-core`    | Dovecot mail server for email transport            | ✅ Available |
 
 ## Quick Start
 
 ```bash
-# Install dependencies
 pnpm install
+pnpm build
+```
 
-# Build all packages in correct order
-pnpm run build:all
+### Deep Tree Echo as a daemon
 
-# Or build core packages individually
-pnpm build:shared && pnpm build:core && pnpm build:dove9 && pnpm build:cognitive
+Answers messages sent to its own Delta Chat account.
 
-# Run tests
-pnpm test:core
-
-# Start the orchestrator daemon
+```bash
+cp .env.example .env    # then set a language model and an account in it
 pnpm start:orchestrator
+```
 
-# Run desktop app in dev mode
+Or with Docker, which reads the same `.env`:
+
+```bash
+docker compose up --build
+```
+
+### Deep Tree Echo in the desktop app
+
+```bash
 pnpm dev:desktop
+```
+
+Then open _Settings → Deep Tree Echo Bot_, turn it on, and enter an API key and endpoint. It answers messages in the chats of the selected account for as long as the app is open.
+
+The apps can only reach `api.openai.com`, `api.anthropic.com` and servers on your own computer. This limit protects your messages, see `connect-src` in `packages/frontend/static/main.html` of each app for how to add a provider.
+
+To make installers, run `pnpm build` and then `pnpm pack:desktop deltecho2` or `pnpm pack:desktop delta-echo-desk`. They end up in `packages/target-electron/dist` of the app.
+
+With _Enable Web Automation_, people can use `/search` (needs a model from OpenAI or Anthropic) and `/screenshot` (in the Electron app; only pages on the public internet).
+
+### On the command line
+
+```bash
+pnpm start:cli help     # ask the cognitive cores directly
+pnpm start:bot          # a Claude bot for Delta Chat with tools, see bin/deltecho-bot.ts
+```
+
+### Tests
+
+```bash
+pnpm test               # every package
+pnpm check              # types
+pnpm lint               # fails on errors, and on more warnings than there were
+pnpm test:e2e           # across packages
+pnpm test:e2e:playwright  # engines, memory and orchestrator from a browser; not the apps, see cognitive-harness/harness.ts
+sudo pnpm test:live-mail                      # a conversation over a real mail server
+sudo pnpm test:live-mail desktop deltecho2    # the same inside a desktop app
 ```
 
 For detailed build instructions, see [BUILD_ORDER.md](BUILD_ORDER.md).
@@ -182,49 +215,7 @@ See individual package README files for specific development instructions:
 - [DESKTOP_INTEGRATION_GUIDE.md](docs/guides/DESKTOP_INTEGRATION_GUIDE.md) - Desktop integration guide
 - [IPC_STORAGE_GUIDE.md](docs/guides/IPC_STORAGE_GUIDE.md) - IPC and storage guide
 
-## Recent Updates (December 24, 2025)
-
-### ✅ Phase 1-3 Complete: All Packages Building Successfully
-
-**Repairs Completed:**
-
-- ✅ Fixed TypeScript errors in LLMService (Anthropic API response typing)
-- ✅ Fixed TypeScript errors in @deltecho/cognitive (sentiment metadata)
-- ✅ All 7 core packages now build successfully
-- ✅ Added BUILD_ORDER.md documentation
-- ✅ Added build:all script for correct build order
-- ✅ Tests: 189/198 passing (95.5% pass rate)
-
-**Build Status:**
-
-- ✅ @deltecho/shared - Built
-- ✅ deep-tree-echo-core - Built
-- ✅ dove9 - Built
-- ✅ @deltecho/cognitive - Built
-- ✅ @deltecho/reasoning - Built
-- ✅ deep-tree-echo-orchestrator - Built
-- ✅ @deltecho/ui-components - Built
-
-**Previous Repairs (December 23, 2025):**
-
-- ✅ Fixed git tag requirement for version information
-- ✅ Resolved TypeScript module resolution issues
-- ✅ Fixed import paths for NodeNext compatibility
-- ✅ Organized documentation structure
-
-### Optimizations Applied
-
-- ✅ Incremental TypeScript compilation enabled
-- ✅ Build system optimized
-- ✅ Dependency management verified
-- ✅ Code quality improvements
-
-### Current Status
-
-- Core packages (deep-tree-echo-core, dove9, deep-tree-echo-orchestrator) building successfully
-- Desktop applications building with git tags
-- UI components require architecture refactoring for proper package boundaries
-- Ready for Phase 2 integration work
+See [CHANGELOG.md](CHANGELOG.md) for what has changed.
 
 ## Contributing
 

@@ -13,7 +13,7 @@
  * import { Sys6CycleEngine, createTensor } from '@deltecho/sys6-triality';
  *
  * // Create engine
- * const engine = new Sys6CycleEngine({ dim: 256 });
+ * const engine = new Sys6CycleEngine({ dim: 32 });
  *
  * // Create input state
  * const input = createTensor(new Array(256).fill(0).map(() => Math.random()), [1, 256]);

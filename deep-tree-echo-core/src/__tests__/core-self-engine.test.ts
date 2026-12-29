@@ -124,9 +124,7 @@ describe('LucyInferenceDriver', () => {
   it('should throw when server is unavailable', async () => {
     await driver.start();
     // chatCompletion throws when no server is reachable
-    await expect(
-      driver.chatCompletion([{ role: 'user', content: 'Hello' }])
-    ).rejects.toThrow();
+    await expect(driver.chatCompletion([{ role: 'user', content: 'Hello' }])).rejects.toThrow();
   });
 });
 
