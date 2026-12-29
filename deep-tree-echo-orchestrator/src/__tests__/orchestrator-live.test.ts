@@ -17,16 +17,19 @@ import { thinkingPace } from '../thinking-pace.js';
 let dir: string;
 let model: http.Server;
 let prompts: string[];
+let busy: number;
 let running: Orchestrator[];
 
 beforeEach(async () => {
   dir = mkdtempSync(join(tmpdir(), 'dte-'));
   prompts = [];
+  busy = 0;
   running = [];
   model = http.createServer((request, response) => {
     let body = '';
     request.on('data', (data) => (body += data));
     request.on('end', () => {
+      if (busy-- > 0) return void response.writeHead(529, { 'Retry-After': '0' }).end();
       prompts.push(body);
       response.end(
         JSON.stringify({ choices: [{ message: { content: `reply ${prompts.length}` } }] })
@@ -104,9 +107,12 @@ describe('Orchestrator', () => {
         DEEP_TREE_ECHO_TIER_MODE: mode,
         DEEP_TREE_ECHO_LLM_API_KEY: 'k',
       });
-      expect(await orchestrator.respond({ text: 'What is a teapot?', conversationId: 1 })).toMatch(
-        /^reply/
-      );
+      const ask = () => orchestrator.respond({ text: 'What is a teapot?', conversationId: 1 });
+      expect(await ask()).toMatch(/^reply/);
+      // It does not give up when the model is busy for a moment
+      busy = 1;
+      expect(await ask()).toMatch(/^reply/);
+      expect(busy).toBeLessThan(1);
     }
   );
 

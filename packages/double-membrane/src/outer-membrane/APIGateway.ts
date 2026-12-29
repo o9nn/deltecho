@@ -156,6 +156,10 @@ const DEFAULT_PROVIDERS: ProviderConfig[] = [
  * APIGateway - Manages external API interactions with REAL implementations
  */
 export class APIGateway extends EventEmitter {
+  /** Sends requests to the providers. Replace it to add retries, for example. */
+  public request: (url: string, init: RequestInit) => Promise<Response> = (url, init) =>
+    fetch(url, init);
+
   private providers: Map<LLMProvider, ProviderConfig>;
   private providerHealth: Map<LLMProvider, ProviderHealth>;
   private stats: GatewayStats;
@@ -545,7 +549,7 @@ export class APIGateway extends EventEmitter {
     }
     messages.push({ role: 'user', content: request.prompt });
 
-    const response = await fetch(
+    const response = await this.request(
       `${config.baseUrl || 'https://api.openai.com/v1'}/chat/completions`,
       {
         method: 'POST',
@@ -598,21 +602,24 @@ export class APIGateway extends EventEmitter {
       throw new Error('Anthropic API key not configured');
     }
 
-    const response = await fetch(`${config.baseUrl || 'https://api.anthropic.com/v1'}/messages`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-api-key': config.apiKey,
-        'anthropic-version': '2023-06-01',
-      },
-      body: JSON.stringify({
-        model: config.model,
-        // Thinking counts towards max_tokens, so leave room for it
-        max_tokens: (request.maxTokens || config.maxTokens) + 8192,
-        system: request.systemPrompt || 'You are a helpful AI assistant.',
-        messages: [{ role: 'user', content: request.prompt }],
-      }),
-    });
+    const response = await this.request(
+      `${config.baseUrl || 'https://api.anthropic.com/v1'}/messages`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-api-key': config.apiKey,
+          'anthropic-version': '2023-06-01',
+        },
+        body: JSON.stringify({
+          model: config.model,
+          // Thinking counts towards max_tokens, so leave room for it
+          max_tokens: (request.maxTokens || config.maxTokens) + 8192,
+          system: request.systemPrompt || 'You are a helpful AI assistant.',
+          messages: [{ role: 'user', content: request.prompt }],
+        }),
+      }
+    );
 
     if (!response.ok) {
       const errorText = await response.text();
@@ -664,7 +671,7 @@ export class APIGateway extends EventEmitter {
     }
     messages.push({ role: 'user', content: request.prompt });
 
-    const response = await fetch(
+    const response = await this.request(
       `${config.baseUrl || 'https://openrouter.ai/api/v1'}/chat/completions`,
       {
         method: 'POST',

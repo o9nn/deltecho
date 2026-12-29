@@ -12,7 +12,7 @@
  */
 
 import { EventEmitter } from 'events';
-import { getLogger } from 'deep-tree-echo-core';
+import { getLogger, modelFetch } from 'deep-tree-echo-core';
 
 const log = getLogger('deep-tree-echo-orchestrator/DoubleMembraneIntegration');
 
@@ -180,6 +180,7 @@ export class DoubleMembraneIntegration extends EventEmitter {
 
       // Configure LLM providers if API keys provided
       const gateway = this.doubleMembrane.getCoordinator().getOuterMembrane();
+      gateway.request = modelFetch;
       for (const [provider, config] of Object.entries(this.config.llmProviders ?? {})) {
         if (!config?.apiKey) continue;
         gateway.updateProviderConfig(provider, { enabled: true, ...config });
