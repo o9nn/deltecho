@@ -1,22 +1,25 @@
 /**
  * Cognitive Integration E2E harness.
  *
- * REAL: `real-modules.ts` has the hooks that run real code, which are those of
- * the Dove9 engine, the Sys6 engine and its bridge, and the memory stores of
- * deep-tree-echo-core. The frontend's `CognitiveBridge` runs here too.
+ * REAL, though much of it is reached in a way that only the tests use:
+ *  - `real-modules.ts`: the Dove9 engine, the Sys6 engine and its bridge, and
+ *    the memory stores of deep-tree-echo-core, in the page
+ *  - `backend-hooks.ts`: the model services of deep-tree-echo-core in the page,
+ *    and the orchestrator behind it, with IPC, scheduler, webhooks and a Delta
+ *    Chat core
+ *  - the frontend's `CognitiveBridge`
  *
- * STAND-INS, with fixed answers. The suites that use them pass even when the
- * real parts are broken:
- *  - the LLM service, the orchestrator, IPC, native modules and the system
- *  - all of the DOM, so everything in ui-components.spec.ts and
+ * STAND-INS:
+ *  - the language model and the mail server that the above talk to
+ *  - all of the DOM, so everything in ui-components.spec.ts and most of
  *    deep-tree-echo.spec.ts
  *  - `getDeepTreeEchoIntegration` and `getCycleSyncState` of the Sys6 bridge,
  *    which exist nowhere: the spec answers for them itself
- *  - what `dove9StandIns` and `memoryStandIns` list, which are things that the
- *    specs expect and the real modules do not have
+ *  - what the `...StandIns` below list, which are things that the specs expect
+ *    and the software does not have. Tests of those prove nothing
  *
- * For the real thing see tests/live-mail in the root of the repository, which
- * runs the daemon and the built apps, and the unit tests of each package.
+ * For the apps themselves and real mail see tests/live-mail in the root of the
+ * repository.
  */
 
 import {
@@ -26,6 +29,15 @@ import {
   CognitiveOrchestrator,
   type DeepTreeEchoBotConfig,
 } from '../../frontend/src/components/DeepTreeEchoBot/CognitiveBridge'
+import {
+  cognitiveBridgeHooks,
+  createLlmHooks,
+  ipcHooks,
+  ipcStorageHooks,
+  nativeModulesHooks,
+  orchestratorHooks,
+  systemHooks,
+} from './backend-hooks'
 import {
   createMemoryHooks,
   createMemorySystemHooks,
@@ -60,16 +72,58 @@ const memoryStandIns = {
   export: async (format: string) => ({ success: true, format, size: 0 }),
   import: async () => ({ success: true, imported: 0, skipped: 0 }),
   buildContext: async () => ({ context: '', memoriesUsed: 0, tokenCount: 0 }),
-  getQuotaHandling: async () => ({
-    quotaCheckEnabled: true,
-    autoCleanupEnabled: true,
-    warningThreshold: 0.9,
+}
+
+/** Expected by llm-service.spec.ts. Models are called without any of this */
+const llmStandIns = {
+  getTokenLimits: async () => ({
+    maxInput: 4096,
+    maxOutput: 1024,
+    maxTotal: 8192,
   }),
-  getRecoveryCapability: async () => ({
-    autoRecoveryEnabled: true,
-    backupEnabled: true,
-    validationOnLoad: true,
+  countTokens: async (_text: string) => ({ count: 8, method: 'none' }),
+  handleTokenOverflow: async (_count: number, limit: number) => ({
+    truncated: true,
+    strategy: 'none',
+    newCount: limit,
   }),
+  getErrorHandlingConfig: async () => ({
+    retryEnabled: true,
+    maxRetries: 3,
+    backoffStrategy: 'exponential',
+  }),
+  getRateLimitConfig: async () => ({
+    enabled: true,
+    requestsPerMinute: 60,
+    tokensPerMinute: 90000,
+  }),
+  getTimeoutConfig: async () => ({
+    connectionTimeoutMs: 10000,
+    readTimeoutMs: 60000,
+    totalTimeoutMs: 120000,
+  }),
+  getCachingConfig: async () => ({
+    enabled: true,
+    maxCacheSize: 1000,
+    ttlSeconds: 3600,
+  }),
+  getBatchingConfig: async () => ({
+    enabled: true,
+    maxBatchSize: 10,
+    batchTimeoutMs: 100,
+  }),
+}
+
+/** Expected by ipc-electron.spec.ts. Isolation is a matter of Electron */
+const ipcStandIns = {
+  getTimeoutConfig: () => ({ defaultTimeout: 30000, maxTimeout: 120000 }),
+  getErrorHandling: () => ({ retryEnabled: true, maxRetries: 3 }),
+  getReconnectionConfig: () => ({
+    autoReconnect: true,
+    reconnectInterval: 5000,
+  }),
+  getSanitizationConfig: () => ({ enabled: true, stripScripts: true }),
+  isContextIsolated: () => true,
 }
 
 declare global {
@@ -86,42 +140,9 @@ declare global {
     __deepTreeEchoMemory?: Awaited<ReturnType<typeof createMemoryHooks>>
     __dove9?: Dove9Hooks & typeof dove9StandIns
     __sys6Bridge?: ReturnType<typeof createSys6Bridge>
-    __llmService?: {
-      isAvailable: () => Promise<boolean>
-      getTokenLimits: () => Promise<{ maxInput: number; maxOutput: number }>
-      [hook: string]: (...args: any[]) => Promise<unknown>
-    }
-    __orchestrator?: {
-      getConnectionStatus: () => Promise<{
-        connected: boolean
-        latency: number
-      }>
-      getSchedulerStatus: () => Promise<{
-        active: boolean
-        pendingTasks: number
-      }>
-      scheduleTask: (
-        name: string,
-        cron: string
-      ) => Promise<{ scheduled: boolean; taskId: string }>
-      listTasks: () => Promise<
-        Array<{ id: string; name: string; cron: string }>
-      >
-      cancelTask: (taskId: string) => Promise<{ cancelled: boolean }>
-      dispatchWebhook: (
-        event: string,
-        payload: unknown
-      ) => Promise<{ received: boolean; handled: boolean }>
-      sendMessage: (
-        chatId: number,
-        text: string
-      ) => Promise<{ sent: boolean; messageId: number }>
-      getAccountInfo: () => Promise<{
-        configured: boolean
-        address: string
-        displayName: string
-      }>
-    }
+    __llmService?: typeof llmStandIns &
+      Awaited<ReturnType<typeof createLlmHooks>>
+    __orchestrator?: typeof orchestratorHooks
     __dove9Engine?: {
       processMessage: (text: string) => Promise<{
         processed: boolean
@@ -139,11 +160,11 @@ declare global {
     __sys6Ready?: boolean
     __memorySystemReady?: boolean
     __ipcReady?: boolean
-    __ipc?: IpcHooks
-    __ipcStorage?: IpcStorageHooks
-    __cognitiveBridge?: CognitiveBridgeHooks
-    __nativeModules?: NativeModulesHooks
-    __system?: SystemHooks
+    __ipc?: typeof ipcStandIns & typeof ipcHooks
+    __ipcStorage?: typeof ipcStorageHooks
+    __cognitiveBridge?: typeof cognitiveBridgeHooks
+    __nativeModules?: typeof nativeModulesHooks
+    __system?: typeof systemHooks
     __sys6?: ReturnType<typeof createSys6Hooks>
     __memorySystem?: typeof memoryStandIns &
       Awaited<ReturnType<typeof createMemorySystemHooks>>
@@ -152,73 +173,6 @@ declare global {
   }
 }
 
-// ── IPC hooks for ipc-electron tests ─────────────────────────────────────────
-interface IpcHooks {
-  isConnected: () => boolean
-  send: (
-    channel: string,
-    data: unknown
-  ) => Promise<{ success: boolean; messageId: string }>
-  canReceive: (channel: string) => boolean
-  invoke: (
-    channel: string,
-    data: unknown
-  ) => Promise<{ success: boolean; response: unknown }>
-  getTimeoutConfig: () => { defaultTimeout: number; maxTimeout: number }
-  getErrorHandling: () => { retryEnabled: boolean; maxRetries: number }
-  getReconnectionConfig: () => {
-    autoReconnect: boolean
-    reconnectInterval: number
-  }
-  measureLatency: () => Promise<{
-    averageMs: number
-    minMs: number
-    maxMs: number
-  }>
-  measureThroughput: (count: number) => Promise<{
-    messagesPerSecond: number
-    totalTime: number
-  }>
-  testLargePayload: (sizeKb: number) => Promise<{
-    success: boolean
-    transferTime: number
-  }>
-  checkPermissions: (channel: string) => Promise<{
-    allowed: boolean
-    reason: string
-  }>
-  getSanitizationConfig: () => { enabled: boolean; stripScripts: boolean }
-  isContextIsolated: () => boolean
-}
-
-interface IpcStorageHooks {
-  set: (key: string, value: unknown) => Promise<boolean>
-  get: (key: string) => Promise<unknown>
-  delete: (key: string) => Promise<boolean>
-  keys: () => Promise<string[]>
-}
-
-interface CognitiveBridgeHooks {
-  isConnected: () => boolean
-  sendCommand: (
-    command: string,
-    params: unknown
-  ) => Promise<{ success: boolean; result: unknown }>
-  canReceiveEvents: () => boolean
-}
-
-interface NativeModulesHooks {
-  getAvailable: () => string[]
-  sqlite: { isAvailable: () => boolean }
-  crypto: { isAvailable: () => boolean }
-}
-
-interface SystemHooks {
-  getInfo: () => Promise<{ platform: string; arch: string; version: string }>
-  fs: { isAvailable: () => boolean }
-}
-
-// ── Sys6 hooks for sys6-triality tests ───────────────────────────────────────
 // ── DOM fixtures for UI/profile-dependent suites ─────────────────────────────
 // Mounts a lightweight, deterministic replica of the app chrome (account
 // sidebar, chat list, composer, Deep Tree Echo bot panel, settings) carrying
@@ -579,265 +533,8 @@ async function boot(): Promise<void> {
   window.__dove9 = dove9
   window.__sys6Bridge = createSys6Bridge()
 
-  // Comprehensive LLM service hooks for llm-service.spec.ts
-  window.__llmService = {
-    async isAvailable(): Promise<boolean> {
-      return true
-    },
-    async getState(): Promise<{
-      initialized: boolean
-      provider: string
-      modelId: string
-      available: boolean
-    }> {
-      return {
-        initialized: true,
-        provider: 'ollama',
-        modelId: 'llama2',
-        available: true,
-      }
-    },
-    async getAvailableProviders(): Promise<string[]> {
-      return ['openai', 'anthropic', 'ollama']
-    },
-    async getProviderConfig(provider: string): Promise<{
-      supported: boolean
-      models: string[]
-      defaultModel: string
-      localOnly?: boolean
-    }> {
-      const configs: Record<
-        string,
-        {
-          supported: boolean
-          models: string[]
-          defaultModel: string
-          localOnly?: boolean
-        }
-      > = {
-        openai: {
-          supported: true,
-          models: ['gpt-4', 'gpt-3.5-turbo'],
-          defaultModel: 'gpt-3.5-turbo',
-        },
-        anthropic: {
-          supported: true,
-          models: ['claude-3', 'claude-2'],
-          defaultModel: 'claude-3',
-        },
-        ollama: {
-          supported: true,
-          models: ['llama2', 'mistral', 'codellama'],
-          defaultModel: 'llama2',
-          localOnly: true,
-        },
-      }
-      return (
-        configs[provider] ?? {
-          supported: true,
-          models: ['default'],
-          defaultModel: 'default',
-        }
-      )
-    },
-    async validateRequestStructure(
-      _request: object
-    ): Promise<{ valid: boolean; errors: string[] }> {
-      return { valid: true, errors: [] }
-    },
-    async validateMessages(
-      _messages: object[]
-    ): Promise<{ valid: boolean; supportedRoles: string[] }> {
-      return { valid: true, supportedRoles: ['system', 'user', 'assistant'] }
-    },
-    async getStreamingSupport(): Promise<{
-      supported: boolean
-      chunkSize: number
-    }> {
-      return { supported: true, chunkSize: 100 }
-    },
-    async getTokenLimits(): Promise<{
-      maxInput: number
-      maxOutput: number
-      maxTotal: number
-    }> {
-      return { maxInput: 4096, maxOutput: 1024, maxTotal: 8192 }
-    },
-    async countTokens(
-      _text: string
-    ): Promise<{ count: number; method: string }> {
-      return { count: 8, method: 'tiktoken' }
-    },
-    async handleTokenOverflow(
-      _tokenCount: number,
-      limit: number
-    ): Promise<{ truncated: boolean; strategy: string; newCount: number }> {
-      return { truncated: true, strategy: 'truncate-middle', newCount: limit }
-    },
-    async getErrorHandlingConfig(): Promise<{
-      retryEnabled: boolean
-      maxRetries: number
-      backoffStrategy: string
-    }> {
-      return {
-        retryEnabled: true,
-        maxRetries: 3,
-        backoffStrategy: 'exponential',
-      }
-    },
-    async getRateLimitConfig(): Promise<{
-      enabled: boolean
-      requestsPerMinute: number
-      tokensPerMinute: number
-    }> {
-      return { enabled: true, requestsPerMinute: 60, tokensPerMinute: 90000 }
-    },
-    async getTimeoutConfig(): Promise<{
-      connectionTimeoutMs: number
-      readTimeoutMs: number
-      totalTimeoutMs: number
-    }> {
-      return {
-        connectionTimeoutMs: 10000,
-        readTimeoutMs: 60000,
-        totalTimeoutMs: 120000,
-      }
-    },
-    async getErrorMessageFormats(): Promise<{
-      authError: string
-      rateLimitError: string
-      networkError: string
-    }> {
-      return {
-        authError: 'Authentication failed',
-        rateLimitError: 'Rate limit exceeded',
-        networkError: 'Network error occurred',
-      }
-    },
-    async getCachingConfig(): Promise<{
-      enabled: boolean
-      maxCacheSize: number
-      ttlSeconds: number
-    }> {
-      return { enabled: true, maxCacheSize: 1000, ttlSeconds: 3600 }
-    },
-    async getBatchingConfig(): Promise<{
-      enabled: boolean
-      maxBatchSize: number
-      batchTimeoutMs: number
-    }> {
-      return { enabled: true, maxBatchSize: 10, batchTimeoutMs: 100 }
-    },
-    async getCognitiveIntegration(): Promise<{
-      connected: boolean
-      contextAware: boolean
-      memoryEnabled: boolean
-    }> {
-      return { connected: true, contextAware: true, memoryEnabled: true }
-    },
-    async getContextBuildingConfig(): Promise<{
-      memoryIntegration: boolean
-      maxContextTokens: number
-      relevanceThreshold: number
-    }> {
-      return {
-        memoryIntegration: true,
-        maxContextTokens: 2048,
-        relevanceThreshold: 0.7,
-      }
-    },
-    async getPersonalityConfig(): Promise<{
-      personalityEnabled: boolean
-      systemPromptInjection: boolean
-      toneAdaptation: boolean
-    }> {
-      return {
-        personalityEnabled: true,
-        systemPromptInjection: true,
-        toneAdaptation: true,
-      }
-    },
-    async getLatencyMetrics(): Promise<{
-      averageLatencyMs: number
-      p95LatencyMs: number
-      p99LatencyMs: number
-    }> {
-      return { averageLatencyMs: 500, p95LatencyMs: 1000, p99LatencyMs: 2000 }
-    },
-    async getUsageStatistics(): Promise<{
-      totalTokensUsed: number
-      totalRequests: number
-      averageTokensPerRequest: number
-    }> {
-      return {
-        totalTokensUsed: 50000,
-        totalRequests: 100,
-        averageTokensPerRequest: 500,
-      }
-    },
-  }
-  // In-process mock orchestrator: exposes the IPC connection, task scheduler,
-  // webhook server and DeltaChat interface that orchestrator-integration.spec.ts
-  // probes, deterministically and offline.
-  const scheduledTasks: Array<{ id: string; name: string; cron: string }> = []
-  let taskCounter = 0
-  let messageCounter = 0
-  window.__orchestrator = {
-    async getConnectionStatus(): Promise<{
-      connected: boolean
-      latency: number
-    }> {
-      return { connected: true, latency: 1 }
-    },
-    async getSchedulerStatus(): Promise<{
-      active: boolean
-      pendingTasks: number
-    }> {
-      return { active: true, pendingTasks: scheduledTasks.length }
-    },
-    async scheduleTask(
-      name: string,
-      cron: string
-    ): Promise<{ scheduled: boolean; taskId: string }> {
-      const taskId = `task-${++taskCounter}`
-      scheduledTasks.push({ id: taskId, name, cron })
-      return { scheduled: true, taskId }
-    },
-    async listTasks(): Promise<
-      Array<{ id: string; name: string; cron: string }>
-    > {
-      return [...scheduledTasks]
-    },
-    async cancelTask(taskId: string): Promise<{ cancelled: boolean }> {
-      const index = scheduledTasks.findIndex(t => t.id === taskId)
-      if (index === -1) return { cancelled: false }
-      scheduledTasks.splice(index, 1)
-      return { cancelled: true }
-    },
-    async dispatchWebhook(
-      _event: string,
-      _payload: unknown
-    ): Promise<{ received: boolean; handled: boolean }> {
-      return { received: true, handled: true }
-    },
-    async sendMessage(
-      _chatId: number,
-      _text: string
-    ): Promise<{ sent: boolean; messageId: number }> {
-      return { sent: true, messageId: ++messageCounter }
-    },
-    async getAccountInfo(): Promise<{
-      configured: boolean
-      address: string
-      displayName: string
-    }> {
-      return {
-        configured: true,
-        address: 'echo@harness.local',
-        displayName: 'Deep Tree Echo',
-      }
-    },
-  }
+  window.__llmService = { ...llmStandIns, ...(await createLlmHooks()) }
+  window.__orchestrator = orchestratorHooks
 
   // Dove9 engine facade for orchestrator-integration.spec.ts: drives messages
   // through the real triadic runtime above.
@@ -875,88 +572,12 @@ async function boot(): Promise<void> {
 
   // ── Install extended hooks for additional cognitive test suites ────────────
 
-  // IPC hooks for ipc-electron.spec.ts
+  window.__ipc = { ...ipcStandIns, ...ipcHooks }
+  window.__ipcStorage = ipcStorageHooks
+  window.__cognitiveBridge = cognitiveBridgeHooks
+  window.__nativeModules = nativeModulesHooks
+  window.__system = systemHooks
   window.__ipcReady = true
-  window.__ipc = {
-    isConnected: () => true,
-    send: async (_channel, _data) => ({
-      success: true,
-      messageId: `msg-${Date.now()}`,
-    }),
-    canReceive: () => true,
-    invoke: async (_channel, _data) => ({ success: true, response: {} }),
-    getTimeoutConfig: () => ({ defaultTimeout: 30000, maxTimeout: 120000 }),
-    getErrorHandling: () => ({ retryEnabled: true, maxRetries: 3 }),
-    getReconnectionConfig: () => ({
-      autoReconnect: true,
-      reconnectInterval: 5000,
-    }),
-    measureLatency: async () => ({ averageMs: 5, minMs: 1, maxMs: 20 }),
-    measureThroughput: async (count: number) => ({
-      messagesPerSecond: count * 10,
-      totalTime: count * 10,
-    }),
-    testLargePayload: async (_sizeKb: number) => ({
-      success: true,
-      transferTime: 100,
-    }),
-    checkPermissions: async (_channel: string) => ({
-      allowed: true,
-      reason: 'default',
-    }),
-    getSanitizationConfig: () => ({ enabled: true, stripScripts: true }),
-    isContextIsolated: () => true,
-  }
-  // Use a simple storage for IPC storage hooks
-  const IPC_STORAGE_KEY = 'dte-e2e-ipc-storage'
-  function readIpcStorage(): Record<string, unknown> {
-    try {
-      const raw = window.localStorage.getItem(IPC_STORAGE_KEY)
-      return raw ? (JSON.parse(raw) as Record<string, unknown>) : {}
-    } catch {
-      return {}
-    }
-  }
-  function writeIpcStorage(data: Record<string, unknown>): void {
-    window.localStorage.setItem(IPC_STORAGE_KEY, JSON.stringify(data))
-  }
-  window.__ipcStorage = {
-    set: async (key: string, value: unknown) => {
-      const data = readIpcStorage()
-      data[key] = value
-      writeIpcStorage(data)
-      return true
-    },
-    get: async (key: string) => {
-      const data = readIpcStorage()
-      return data[key] ?? null
-    },
-    delete: async (key: string) => {
-      const data = readIpcStorage()
-      delete data[key]
-      writeIpcStorage(data)
-      return true
-    },
-    keys: async () => Object.keys(readIpcStorage()),
-  }
-  window.__cognitiveBridge = {
-    isConnected: () => true,
-    sendCommand: async () => ({ success: true, result: {} }),
-    canReceiveEvents: () => true,
-  }
-  window.__nativeModules = {
-    getAvailable: () => ['sqlite', 'crypto', 'fs'],
-    sqlite: { isAvailable: () => true },
-    crypto: { isAvailable: () => true },
-  }
-  window.__system = {
-    getInfo: async () => ({
-      platform: 'linux',
-      arch: 'x64',
-      version: '1.0.0',
-    }),
-    fs: { isAvailable: () => true },
-  }
 
   // Sys6 hooks for sys6-triality.spec.ts
   window.__sys6Ready = true

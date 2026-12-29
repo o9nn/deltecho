@@ -17,10 +17,13 @@ together, how to run them locally, and how to add a new suite.
 The harness (`cognitive-harness/harness.ts`) is bundled by esbuild
 (`bin/build-cognitive-harness.mjs`) and served by a tiny static server
 (`bin/serve-cognitive-harness.mjs`). `cognitive-harness/real-modules.ts` runs
-the real Dove9 engine, Sys6 engine and memory stores in the browser. The LLM
-service, orchestrator, IPC and the page itself are stand-ins with fixed
-answers: tests of those pass even when the real parts are broken. The header of
-`harness.ts` lists what is real. To test the real rest, see `tests/live-mail`.
+the real Dove9 engine, Sys6 engine and memory stores in the browser, and
+`backend-hooks.ts` the real model services. The server starts the real
+orchestrator (`tests/cognitive-harness/backend.mjs` in the root), so run
+`pnpm build` first. The page, the language model and the mail server are
+stand-ins, and so are a few things that the specs expect but the software does
+not have. The header of `harness.ts` lists them all. To test the apps and real
+mail, see `tests/live-mail`.
 
 All of this is exposed through `window.__*` hooks
 (`__deepTreeEchoState`, `__deepTreeEchoMemory`, `__dove9`, `__sys6Bridge`,

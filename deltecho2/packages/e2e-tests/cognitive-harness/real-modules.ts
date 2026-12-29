@@ -706,6 +706,24 @@ export async function createMemorySystemHooks() {
         .filter(({ timestamp }) => timestamp >= start && timestamp <= end)
       return { results, count: results.length }
     },
+    /** Fills a store that keeps two memories, and sees what it does */
+    async getQuotaHandling() {
+      const small = new RAGMemoryStore(undefined, { memoryLimit: 2 })
+      small.setEnabled(true)
+      for (const text of ['one', 'two', 'three']) {
+        const memory = { chatId: CHAT, messageId: 1, sender: 'user' as const }
+        await small.storeMemory({ ...memory, text })
+      }
+      const kept = small.getAllMemories().map(({ text }) => text)
+      return {
+        quotaCheckEnabled: kept.length === 2,
+        autoCleanupEnabled: kept.join() === 'two,three',
+      }
+    },
+    async getRecoveryCapability() {
+      const recovers = await (await createMemoryHooks()).testRecovery()
+      return { autoRecoveryEnabled: recovers, validationOnLoad: recovers }
+    },
     async storeChatMemory(chatId: number, message: object) {
       const { id } = await add(chatId, text(message))
       return { success: true, memoryId: id }

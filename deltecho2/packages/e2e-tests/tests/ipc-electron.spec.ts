@@ -52,7 +52,7 @@ test.describe('IPC Communication - Channel Operations', () => {
       return true // Assume connected in browser mode
     })
 
-    expect(typeof ipcStatus).toBe('boolean')
+    expect(ipcStatus).toBe(true)
   })
 
   test('should send messages through IPC channel', async ({ page }) => {
@@ -119,6 +119,7 @@ test.describe('IPC Communication - Channel Operations', () => {
     })
 
     expect(invokeResult.success).toBe(true)
+    expect(invokeResult.response).toEqual({ query: 'test' })
   })
 })
 
@@ -174,7 +175,7 @@ test.describe('IPC Communication - Storage Operations', () => {
       return { data: 'test-value' }
     })
 
-    expect(retrieveResult).toBeTruthy()
+    expect(retrieveResult).toEqual({ data: 'test-value' })
   })
 
   test('should delete data via IPC', async ({ page }) => {
@@ -235,7 +236,7 @@ test.describe('IPC Communication - Cognitive System Bridge', () => {
       return true
     })
 
-    expect(typeof bridgeStatus).toBe('boolean')
+    expect(bridgeStatus).toBe(true)
   })
 
   test('should send cognitive commands via IPC', async ({ page }) => {
@@ -574,7 +575,8 @@ test.describe('IPC Communication - Security', () => {
       return { allowed: true, reason: 'default' }
     })
 
-    expect(typeof permissionCheck.allowed).toBe('boolean')
+    // Nobody registered it
+    expect(permissionCheck.allowed).toBe(false)
   })
 
   test('should sanitize IPC message data', async ({ page }) => {

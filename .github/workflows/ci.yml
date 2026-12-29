@@ -467,9 +467,10 @@ jobs:
   # ============================================
   # Cognitive Integration E2E (hard gate, runs on PRs AND push)
   # ============================================
-  # Runs the real Dove9 and Sys6 engines and memory stores in a browser. The
-  # LLM service, orchestrator, IPC and page are stand-ins (see
-  # cognitive-harness/harness.ts), which only the live-mail job really tests.
+  # Runs the real engines, memory stores and model services in a browser, with
+  # the real orchestrator behind it. The page, the language model and the mail
+  # server are stand-ins (see cognitive-harness/harness.ts). The live-mail job
+  # tests the apps themselves, and real mail.
   cognitive-e2e:
     name: Cognitive Integration E2E
     runs-on: ubuntu-latest
@@ -491,6 +492,9 @@ jobs:
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+
+      - name: Build the orchestrator
+        run: pnpm --filter deep-tree-echo-orchestrator... build
 
       - name: Install Playwright Chromium
         run: pnpm exec playwright install --with-deps chromium

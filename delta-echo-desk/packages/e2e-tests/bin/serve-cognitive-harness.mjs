@@ -2,13 +2,15 @@
  * Tiny static file server for the cognitive E2E harness.
  *
  * Serves `cognitive-harness/` so Playwright can navigate to `/` and load the
- * harness that installs the `window.__*` cognitive hooks. Intentionally
- * dependency-free (Node's built-in http) so no extra install is needed in CI.
+ * harness that installs the `window.__*` cognitive hooks. Requests to
+ * `/backend` go to the real orchestrator, which needs `pnpm build`.
  */
 import { createServer } from 'node:http'
 import { readFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { dirname, resolve, normalize, extname, join } from 'node:path'
+
+import { startBackend } from '../../../../tests/cognitive-harness/backend.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const root = resolve(here, '..', 'cognitive-harness')
@@ -23,7 +25,12 @@ const CONTENT_TYPES = {
   '.json': 'application/json; charset=utf-8',
 }
 
+const backend = await startBackend()
+
 const server = createServer(async (req, res) => {
+  if (req.method === 'POST' && req.url === '/backend') {
+    return backend.handle(req, res)
+  }
   try {
     const url = new URL(req.url ?? '/', `http://localhost:${port}`)
     let pathname = decodeURIComponent(url.pathname)
@@ -49,6 +56,14 @@ const server = createServer(async (req, res) => {
   }
 })
 
-server.listen(port, () => {
+for (const signal of ['SIGTERM', 'SIGINT']) {
+  process.once(signal, async () => {
+    await backend.stop()
+    process.exit(0)
+  })
+}
+
+// Only for this computer, as the backend does what it is told
+server.listen(port, 'localhost', () => {
   console.log(`Cognitive harness server listening on http://localhost:${port}/`)
 })

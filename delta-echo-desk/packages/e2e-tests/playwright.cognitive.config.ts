@@ -73,7 +73,9 @@ export default defineConfig({
     url: baseURL,
     timeout: 60 * 1000,
     reuseExistingServer: !process.env.CI,
-    stdout: 'pipe',
+    gracefulShutdown: { signal: 'SIGTERM', timeout: 10_000 },
+    // The orchestrator says a lot
+    stdout: 'ignore',
     stderr: 'pipe',
   },
 })
