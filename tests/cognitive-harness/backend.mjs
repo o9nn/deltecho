@@ -71,10 +71,13 @@ function problemsWith(path, headers, body) {
 }
 
 const FAILURES = { 'wrong-key': 401, 'busy-key': 429 };
+/** A key that starts with this gets this many refusals before an answer */
+const BUSY_AT_FIRST = /^busy-(\d+)-/;
 
 function createModel() {
   /** The requests of this session, for tests to look at */
   const requests = [];
+  const refused = new Map();
   const server = http.createServer(async (request, response) => {
     response.setHeader('Access-Control-Allow-Origin', '*');
     response.setHeader('Access-Control-Allow-Headers', '*, Authorization');
@@ -84,6 +87,12 @@ function createModel() {
     if (FAILURES[key]) {
       response.statusCode = FAILURES[key];
       return response.end(JSON.stringify({ error: { message: key } }));
+    }
+    const refusals = Number(BUSY_AT_FIRST.exec(key)?.[1] ?? 0);
+    if ((refused.get(key) ?? 0) < refusals) {
+      refused.set(key, (refused.get(key) ?? 0) + 1);
+      response.writeHead(529, { 'Retry-After': '0' });
+      return response.end('{}');
     }
     if (path.endsWith('/models')) {
       return response.end(JSON.stringify({ data: [{ id: 'gpt-harness' }] }));

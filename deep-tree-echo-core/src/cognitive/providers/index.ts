@@ -35,3 +35,4 @@ export {
   anthropicText,
   type AnthropicMessage,
 } from './anthropic-wire.js';
+export { MODEL_RETRIES, MODEL_TIMEOUT_MS, modelFetch } from './model-fetch.js';

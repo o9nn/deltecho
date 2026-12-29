@@ -87,20 +87,10 @@ const llmStandIns = {
     strategy: 'none',
     newCount: limit,
   }),
-  getErrorHandlingConfig: async () => ({
-    retryEnabled: true,
-    maxRetries: 3,
-    backoffStrategy: 'exponential',
-  }),
   getRateLimitConfig: async () => ({
     enabled: true,
     requestsPerMinute: 60,
     tokensPerMinute: 90000,
-  }),
-  getTimeoutConfig: async () => ({
-    connectionTimeoutMs: 10000,
-    readTimeoutMs: 60000,
-    totalTimeoutMs: 120000,
   }),
   getCachingConfig: async () => ({
     enabled: true,

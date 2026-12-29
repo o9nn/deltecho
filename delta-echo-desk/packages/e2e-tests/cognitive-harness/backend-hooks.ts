@@ -15,6 +15,11 @@ import {
   getRegisteredProviders,
 } from '../../../../deep-tree-echo-core/src/cognitive/providers/index.js'
 
+import {
+  MODEL_RETRIES,
+  MODEL_TIMEOUT_MS,
+} from '../../../../deep-tree-echo-core/src/cognitive/providers/model-fetch.js'
+
 export async function backend<T>(
   method: string,
   ...params: unknown[]
@@ -154,6 +159,23 @@ export async function createLlmHooks() {
         chunkSize: mean(chunks.map(({ length }) => length)),
       }
     },
+    async getErrorHandlingConfig() {
+      const question = newQuestion()
+      const answer = await service({
+        apiKey: `busy-${MODEL_RETRIES}-${question}`,
+      }).generateResponse(question)
+      return {
+        retryEnabled: answer.includes(question),
+        maxRetries: MODEL_RETRIES,
+        backoffStrategy: 'exponential',
+      }
+    },
+    // One limit for all of it
+    getTimeoutConfig: async () => ({
+      connectionTimeoutMs: MODEL_TIMEOUT_MS,
+      readTimeoutMs: MODEL_TIMEOUT_MS,
+      totalTimeoutMs: MODEL_TIMEOUT_MS,
+    }),
     async getErrorMessageFormats() {
       const messageOf = (config: { apiKey: string; apiEndpoint?: string }) =>
         service(config).generateResponse('Hello')

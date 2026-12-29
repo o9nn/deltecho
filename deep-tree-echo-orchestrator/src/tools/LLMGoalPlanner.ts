@@ -17,7 +17,7 @@
  */
 import { EventEmitter } from 'events';
 import { unlimitedPace, type ThinkingPace } from '../thinking-pace.js';
-import { anthropicHeaders, anthropicMaxTokens, getLogger } from 'deep-tree-echo-core';
+import { anthropicHeaders, anthropicMaxTokens, getLogger, modelFetch } from 'deep-tree-echo-core';
 import type { CognitivePercept, CognitiveGoal } from '../cognitive-tick-processor.js';
 import type { ToolExecutionEngine, ToolCall, ToolResult } from './ToolExecutionEngine.js';
 
@@ -301,7 +301,7 @@ export class LLMGoalPlanner extends EventEmitter {
       body.tool_choice = 'auto';
     }
 
-    const response = await fetch(this.config.apiEndpoint, {
+    const response = await modelFetch(this.config.apiEndpoint, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -365,7 +365,7 @@ export class LLMGoalPlanner extends EventEmitter {
       body.tools = anthropicTools;
     }
 
-    const response = await fetch(this.config.apiEndpoint, {
+    const response = await modelFetch(this.config.apiEndpoint, {
       method: 'POST',
       headers: anthropicHeaders(this.config.apiKey),
       body: JSON.stringify(body),

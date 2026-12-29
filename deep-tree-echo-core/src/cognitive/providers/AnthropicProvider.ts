@@ -5,6 +5,7 @@
  * Supports the current Claude Opus, Sonnet, and Haiku models.
  */
 
+import { modelFetch } from './model-fetch.js';
 import {
   LLMProvider,
   ChatMessage,
@@ -76,7 +77,7 @@ export class AnthropicProvider extends LLMProvider {
     const conversationMessages = messages.filter((m) => m.role !== 'system');
 
     try {
-      const response = await fetch(`${this.baseUrl}/messages`, {
+      const response = await modelFetch(`${this.baseUrl}/messages`, {
         method: 'POST',
         headers: anthropicHeaders(this.apiKey),
         body: JSON.stringify({
@@ -154,21 +155,25 @@ export class AnthropicProvider extends LLMProvider {
     const conversationMessages = messages.filter((m) => m.role !== 'system');
 
     try {
-      const response = await fetch(`${this.baseUrl}/messages`, {
-        method: 'POST',
-        headers: anthropicHeaders(this.apiKey),
-        body: JSON.stringify({
-          model: config.model,
-          max_tokens: anthropicMaxTokens(config.maxTokens ?? 1024),
-          ...(systemMessage && { system: systemMessage.content }),
-          messages: conversationMessages.map((m) => ({
-            role: m.role === 'assistant' ? 'assistant' : 'user',
-            content: m.content,
-          })),
-          ...(config.stopSequences && { stop_sequences: config.stopSequences }),
-          stream: true,
-        }),
-      });
+      const response = await modelFetch(
+        `${this.baseUrl}/messages`,
+        {
+          method: 'POST',
+          headers: anthropicHeaders(this.apiKey),
+          body: JSON.stringify({
+            model: config.model,
+            max_tokens: anthropicMaxTokens(config.maxTokens ?? 1024),
+            ...(systemMessage && { system: systemMessage.content }),
+            messages: conversationMessages.map((m) => ({
+              role: m.role === 'assistant' ? 'assistant' : 'user',
+              content: m.content,
+            })),
+            ...(config.stopSequences && { stop_sequences: config.stopSequences }),
+            stream: true,
+          }),
+        },
+        { timeoutMs: 0 }
+      );
 
       if (!response.ok) {
         const errorText = await response.text();

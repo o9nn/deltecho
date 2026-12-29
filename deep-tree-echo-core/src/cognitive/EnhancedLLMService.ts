@@ -8,6 +8,7 @@
  * - Local models via Ollama
  */
 
+import { modelFetch } from './providers/model-fetch.js';
 import {
   AnthropicMessage,
   anthropicHeaders,
@@ -156,7 +157,7 @@ export class EnhancedLLMService {
 
   private async send(messages: LLMMessage[], stream: boolean): Promise<Response> {
     const { url, init } = this.buildRequest(messages, stream);
-    const response = await fetch(url, init);
+    const response = await modelFetch(url, init, stream ? { timeoutMs: 0 } : {});
     if (!response.ok) {
       const error = await response.text();
       throw new Error(`${PROVIDER_NAMES[this.config.provider]} API error: ${error}`);

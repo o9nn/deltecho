@@ -1,3 +1,4 @@
+import { modelFetch } from './providers/model-fetch.js';
 import { getLogger } from '../utils/logger.js';
 import {
   AnthropicMessage,
@@ -365,7 +366,7 @@ export class LLMService {
     config: LLMServiceConfig,
     messages: ChatMessage[]
   ): Promise<{ content: string; usage: { totalTokens: number } }> {
-    const response = await fetch(config.apiEndpoint, {
+    const response = await modelFetch(config.apiEndpoint, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -417,7 +418,7 @@ export class LLMService {
     const model =
       config.model && !config.model.startsWith('gpt-') ? config.model : DEFAULT_ANTHROPIC_MODEL;
 
-    const response = await fetch(config.apiEndpoint, {
+    const response = await modelFetch(config.apiEndpoint, {
       method: 'POST',
       headers: anthropicHeaders(config.apiKey),
       body: JSON.stringify({

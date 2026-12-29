@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The reasoning kernel is implemented: AtomSpace, pattern matching with variables, PLN, MOSES, OpenPsi, attention allocation and multi-node coordination
 - Settings for the model of the desktop bot, and working `/search` and `/screenshot` commands
 - `DEEP_TREE_ECHO_TIER_MODE=DOVE9` answers chats through the triadic loop of Dove9
+- Requests to a model are repeated when it is busy or unreachable for a moment, and end after five minutes
 - `pnpm pack:desktop` makes installers of the desktop apps, which releases now contain
 
 #### Desktop Full-Feature Port (from deltecho-chat & delovecho)

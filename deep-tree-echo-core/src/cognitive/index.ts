@@ -20,6 +20,7 @@ export {
   anthropicText,
   type AnthropicMessage,
 } from './providers/anthropic-wire.js';
+export { MODEL_RETRIES, MODEL_TIMEOUT_MS, modelFetch } from './providers/model-fetch.js';
 
 export {
   EnhancedLLMService,

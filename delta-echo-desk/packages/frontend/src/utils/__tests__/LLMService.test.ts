@@ -55,6 +55,8 @@ describe('LLMService', () => {
         'https://test-api-endpoint.com/v1/chat/completions',
         {
           method: 'POST',
+          // It ends when the time is up
+          signal: expect.any(AbortSignal),
           headers: {
             'Content-Type': 'application/json',
             Authorization: 'Bearer test-api-key',

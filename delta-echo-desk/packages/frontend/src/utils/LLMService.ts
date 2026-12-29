@@ -2,6 +2,7 @@ import {
   DEFAULT_ANTHROPIC_MODEL,
   anthropicHeaders,
 } from 'deep-tree-echo-core/dist/cognitive/providers/anthropic-wire.js'
+import { modelFetch } from 'deep-tree-echo-core/dist/cognitive/providers/model-fetch.js'
 import { getLogger } from '../../../shared/logger'
 
 const log = getLogger('renderer/LLMService')
@@ -87,7 +88,7 @@ export class LLMService {
         max_tokens: config.maxTokens,
       }
 
-      const response = await fetch(config.apiEndpoint, {
+      const response = await modelFetch(config.apiEndpoint, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -116,7 +117,7 @@ export class LLMService {
     messages: ChatMessage[],
     config: LLMConfig
   ): Promise<string> {
-    const response = await fetch(config.apiEndpoint, {
+    const response = await modelFetch(config.apiEndpoint, {
       method: 'POST',
       headers: anthropicHeaders(config.apiKey),
       body: JSON.stringify({
@@ -161,7 +162,7 @@ export class LLMService {
   }
 
   private async post(url: string, headers: object, body: object): Promise<any> {
-    const response = await fetch(url, {
+    const response = await modelFetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...headers },
       body: JSON.stringify(body),
