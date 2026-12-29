@@ -329,14 +329,6 @@ Deep Tree Echo`;
    * Trim quoted content from email replies
    */
   private trimQuotedContent(body: string): string {
-    // Common quote patterns
-    const quotePatterns = [
-      /^>.*$/gm, // Lines starting with >
-      /^On .* wrote:$/m, // "On ... wrote:" pattern
-      /^-{3,}.*Original Message.*-{3,}$/im, // Original message separator
-      /^_{3,}$/m, // Underscore separator
-    ];
-
     let result = body;
 
     // Remove quoted lines

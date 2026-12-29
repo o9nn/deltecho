@@ -23,9 +23,6 @@
 import {
   CharacterRegistration,
   ExpressionRule,
-  ExtraParamConfig,
-  EndocrineBaselines,
-  EndocrineSensitivity,
 } from './CharacterRegistry.js';
 
 // ═══════════════════════════════════════════════════════════════════════

@@ -16,7 +16,7 @@
  * @packageDocumentation
  */
 
-import type { PersonaState, PersonalityVector, TreePolytopeGrounding } from './persona-orchestrator.js';
+import type { PersonaState, TreePolytopeGrounding } from './persona-orchestrator.js';
 import type { MLPState } from './identity-core-mlp.js';
 
 // ─── Types ──────────────────────────────────────────────────────
