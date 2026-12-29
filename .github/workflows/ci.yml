@@ -467,10 +467,9 @@ jobs:
   # ============================================
   # Cognitive Integration E2E (hard gate, runs on PRs AND push)
   # ============================================
-  # Runs against a self-contained harness that boots the real browser-safe
-  # cognitive system, so it is fast, deterministic, and independent of the full
-  # Delta Chat backend. Unlike the `e2e-tests` job below (push/main only), this
-  # job runs on pull_request too, so it can actually block a broken PR.
+  # Runs against a harness in which almost everything is a stand-in, so it says
+  # little about the software (see cognitive-harness/harness.ts). The live-mail
+  # job is the one that runs the real daemon and apps.
   cognitive-e2e:
     name: Cognitive Integration E2E
     runs-on: ubuntu-latest

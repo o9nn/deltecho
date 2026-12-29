@@ -1,14 +1,15 @@
 /**
  * Cognitive Integration E2E harness.
  *
- * Boots the real browser-safe cognitive system (`CognitiveOrchestrator` from
- * the frontend's `CognitiveBridge`) plus faithful, deterministic
- * implementations of the Dove9 triadic loop and the Sys6 triality bridge, then
- * installs the `window.__*` hooks that `cognitive-integration.spec.ts` probes.
+ * WHAT THIS DOES NOT TEST: the software itself. Of the real code, only the
+ * frontend's `CognitiveBridge` runs here. Everything else behind the
+ * `window.__*` hooks (memory, LLM service, IPC, orchestrator, Sys6, Dove9) and
+ * all of the DOM are stand-ins written in this file, most of them with fixed
+ * answers. The suites that use them check that the stand-ins have the shape
+ * that the specs expect. They pass even when the real parts are broken.
  *
- * This lets the E2E suite exercise real cognitive code deterministically and
- * offline, without depending on the full Delta Chat browser backend (accounts,
- * WebSocket transport) which cannot boot in headless CI.
+ * For the real thing see tests/live-mail in the root of the repository, which
+ * runs the daemon and the built apps, and the unit tests of each package.
  */
 
 import {
@@ -356,6 +357,7 @@ declare global {
     __llmService?: {
       isAvailable: () => Promise<boolean>
       getTokenLimits: () => Promise<{ maxInput: number; maxOutput: number }>
+      [hook: string]: (...args: any[]) => Promise<unknown>
     }
     __orchestrator?: {
       getConnectionStatus: () => Promise<{
@@ -370,7 +372,9 @@ declare global {
         name: string,
         cron: string
       ) => Promise<{ scheduled: boolean; taskId: string }>
-      listTasks: () => Promise<Array<{ id: string; name: string; cron: string }>>
+      listTasks: () => Promise<
+        Array<{ id: string; name: string; cron: string }>
+      >
       cancelTask: (taskId: string) => Promise<{ cancelled: boolean }>
       dispatchWebhook: (
         event: string,
@@ -677,7 +681,7 @@ function mountHarnessDom(): void {
   const composer = el('textarea', {
     id: 'composer-textarea',
     'aria-label': 'Message composer',
-  })
+  }) as HTMLTextAreaElement
   main.appendChild(composer)
 
   const sendButton = el(
@@ -838,7 +842,9 @@ function mountHarnessDom(): void {
 
   const toggleSettings = () => {
     settingsPanel.classList.toggle('open')
-    settingsPanel.style.display = settingsPanel.classList.contains('open') ? 'block' : 'none'
+    settingsPanel.style.display = settingsPanel.classList.contains('open')
+      ? 'block'
+      : 'none'
   }
   settingsButton.addEventListener('click', toggleSettings)
   openSettingsButton.addEventListener('click', toggleSettings)
@@ -913,7 +919,9 @@ interface MemorySystemHooks {
     corruptedCount: number
     totalCount: number
   }>
-  search: (query: string) => Promise<{ results: object[]; totalMatches: number }>
+  search: (
+    query: string
+  ) => Promise<{ results: object[]; totalMatches: number }>
   searchWithRanking: (query: string) => Promise<{
     results: Array<{ id: string; score: number }>
     sortedByRelevance: boolean
@@ -1036,9 +1044,7 @@ async function boot(): Promise<void> {
     async getAvailableProviders(): Promise<string[]> {
       return ['openai', 'anthropic', 'ollama']
     },
-    async getProviderConfig(
-      provider: string
-    ): Promise<{
+    async getProviderConfig(provider: string): Promise<{
       supported: boolean
       models: string[]
       defaultModel: string

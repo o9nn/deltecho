@@ -165,7 +165,7 @@ pnpm test               # every package
 pnpm check              # types
 pnpm lint               # fails on errors, and on more warnings than there were
 pnpm test:e2e           # across packages
-pnpm test:e2e:playwright
+pnpm test:e2e:playwright  # stand-ins only: does not test the software, see cognitive-harness/harness.ts
 sudo pnpm test:live-mail                      # a conversation over a real mail server
 sudo pnpm test:live-mail desktop deltecho2    # the same inside a desktop app
 ```
