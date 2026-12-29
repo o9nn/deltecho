@@ -165,18 +165,10 @@ export class DoubleMembraneIntegration extends EventEmitter {
 
     try {
       // Lazy load the double-membrane package
-      const membraneModule: any = await (
-        new Function('return import("@deltecho/double-membrane")')() as Promise<any>
-      ).catch((error) => {
-        throw new Error(
-          'Failed to load @deltecho/double-membrane package: ' +
-            error +
-            '. Install with: pnpm add @deltecho/double-membrane'
-        );
-      });
+      const { DoubleMembrane } = await import('@deltecho/double-membrane');
 
       // Create double membrane instance
-      this.doubleMembrane = new membraneModule.DoubleMembrane({
+      this.doubleMembrane = new DoubleMembrane({
         instanceName: this.config.instanceName,
         persistencePath: this.config.persistencePath,
         preferNativeProcessing: this.prefersNative(),
