@@ -20,13 +20,7 @@
  * @packageDocumentation
  */
 
-import {
-  CharacterRegistration,
-  ExpressionRule,
-  ExtraParamConfig,
-  EndocrineBaselines,
-  EndocrineSensitivity,
-} from './CharacterRegistry.js';
+import { CharacterRegistration, ExpressionRule } from './CharacterRegistry.js';
 
 // ═══════════════════════════════════════════════════════════════════════
 // Types

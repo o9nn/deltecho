@@ -428,7 +428,7 @@ export class EchoAngelCognitiveSynthesis extends EventEmitter {
     return attended;
   }
 
-  private remember(attended: Float64Array): Float64Array {
+  private remember(_attended: Float64Array): Float64Array {
     // ESN reservoir state serves as temporal memory
     return this.reservoir.neurons;
   }

@@ -497,7 +497,7 @@ Be concise and actionable.`;
     if (!this.echoAgentLoop) return;
 
     // Listen to cognitive integration events and persist to RAG store
-    this.echoAgentLoop.on('cognitive_integration', async (data: any) => {
+    this.echoAgentLoop.on('cognitive_integration', async (_data: any) => {
       try {
         // Flush episodic buffer to RAG memory
         const toFlush = this.episodicBuffer.splice(0, 5); // Flush 5 at a time

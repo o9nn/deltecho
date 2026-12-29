@@ -1,32 +1,3 @@
-# Dependencies
-node_modules/
-.pnpm-store/
-
-# Build outputs
-dist/
-*.tsbuildinfo
-
-# IDE
-.idea/
-.vscode/
-*.swp
-*.swo
-
-# OS files
-.DS_Store
-Thumbs.db
-
-# Logs
-*.log
-logs/
-
-# Environment
-.env
-.env.local
-.env.*.local
-
-# Test coverage
-coverage/
 # Test coverage
 coverage/
 *.lcov
@@ -78,3 +49,6 @@ native-libs/**/*.so
 # E2E generated artifacts
 **/packages/e2e-tests/test-results/
 **/packages/e2e-tests/playwright-report/
+
+# npm lockfile (we use pnpm)
+package-lock.json

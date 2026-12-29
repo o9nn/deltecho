@@ -449,7 +449,7 @@ export class CoreSelfEngine extends EventEmitter {
    * This is the absolute fallback — it generates a simple acknowledgment
    * based on the reservoir's cognitive state.
    */
-  private reservoirFallback(input: string, aarState: AARState | null): InferenceResult {
+  private reservoirFallback(_input: string, aarState: AARState | null): InferenceResult {
     const coherence = aarState?.coherence ?? 0.5;
     const energy = aarState?.energy ?? 0;
 

@@ -120,12 +120,12 @@ export class EmbeddingService {
   private fallbackActive: boolean = false;
 
   // JL projection matrix (lazily initialized)
-  private projectionMatrix: Float64Array | null = null;
-  private vocabDim: number = 0;
+  private _projectionMatrix: Float64Array | null = null;
+  private _vocabDim: number = 0;
 
   // ONNX session (lazily loaded)
   private onnxSession: unknown = null;
-  private onnxTokenizer: unknown = null;
+  private _onnxTokenizer: unknown = null;
 
   constructor(config?: Partial<EmbeddingServiceConfig>) {
     const provider = config?.provider || 'local';

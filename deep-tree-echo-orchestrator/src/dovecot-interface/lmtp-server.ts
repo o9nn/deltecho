@@ -91,7 +91,7 @@ export class LMTPServer {
    */
   public async stop(): Promise<void> {
     return new Promise((resolve) => {
-      this.connections.forEach((session, socket) => {
+      this.connections.forEach((_session, socket) => {
         socket.destroy();
       });
       this.connections.clear();
@@ -459,7 +459,7 @@ export class LMTPServer {
   /**
    * Decode body content based on encoding
    */
-  private decodeBodyContent(body: string, contentType: string, encoding: string = '7bit'): string {
+  private decodeBodyContent(body: string, _contentType: string, encoding: string = '7bit'): string {
     let decoded = body;
 
     // Handle transfer encoding

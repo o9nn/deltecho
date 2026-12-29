@@ -17,11 +17,10 @@
  * @packageDocumentation
  */
 import { EventEmitter } from 'events';
-import type { PersonaOrchestrator, EmotionalState, PersonaState } from './persona-orchestrator.js';
+import type { PersonaOrchestrator, EmotionalState } from './persona-orchestrator.js';
 import type {
   DTEchoExpressionPipeline,
   ExpressionTickResult,
-  CognitiveMode,
 } from '../embodiment/Live2DExpressionPipeline.js';
 
 // ─── Types ──────────────────────────────────────────────────────
