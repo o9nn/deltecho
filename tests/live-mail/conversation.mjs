@@ -32,6 +32,7 @@ async function startDaemon(modelUrl) {
   const settings = {
     NO_COLOR: 'true',
     DEEP_TREE_ECHO_LLM_ENDPOINT: modelUrl,
+    DEEP_TREE_ECHO_TIER_MODE: process.env.DEEP_TREE_ECHO_TIER_MODE ?? '',
     WEBHOOK_PORT: '3199',
     DELTACHAT_EMAIL: bot,
     DELTACHAT_PASSWORD: 'test',

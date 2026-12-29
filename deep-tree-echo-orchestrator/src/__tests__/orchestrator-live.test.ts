@@ -97,7 +97,7 @@ describe('Orchestrator', () => {
     expect(prompts[3]).not.toContain('teapot');
   });
 
-  it.each(['BASIC', 'SYS6', 'MEMBRANE', 'CORESELF'])(
+  it.each(['BASIC', 'SYS6', 'MEMBRANE', 'CORESELF', 'DOVE9'])(
     'answers with the model in %s mode',
     async (mode) => {
       const orchestrator = await start({
@@ -109,6 +109,31 @@ describe('Orchestrator', () => {
       );
     }
   );
+
+  it('answers through Dove9 from what this conversation said, and no other', async () => {
+    const orchestrator = await start({ DEEP_TREE_ECHO_TIER_MODE: 'DOVE9' });
+    const say = async (text: string, conversationId: number) => {
+      prompts = [];
+      expect(await orchestrator.respond({ text, conversationId })).toMatch(/reply/);
+      expect(orchestrator.getDove9Integration()?.getMetrics()?.processedMessages).toBeGreaterThan(
+        0
+      );
+      return prompts.join();
+    };
+    expect(await say('My secret is a teapot', 1)).toContain('teapot');
+    expect(await say('hello', 2)).not.toContain('teapot');
+    expect(await say('and?', 1)).toContain('teapot');
+  });
+
+  it('apologises when Dove9 fails', async () => {
+    const orchestrator = await start({ DEEP_TREE_ECHO_TIER_MODE: 'DOVE9' });
+    const system = orchestrator.getDove9Integration()!.getDove9System()!;
+    const answer = orchestrator.respond({ text: 'hello', conversationId: 1 });
+    system.once('mail_received', ({ process }: { process: { id: string } }) =>
+      setImmediate(() => system.emit('process_failed', { processId: process.id, error: 'no' }))
+    );
+    expect(await answer).toMatch(/sorry/);
+  });
 
   it('runs without a mail socket it cannot create', async () => {
     writeFileSync(join(dir, 'blocked'), '');

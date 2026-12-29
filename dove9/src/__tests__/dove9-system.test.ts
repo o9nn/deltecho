@@ -174,6 +174,31 @@ describe('Dove9System', () => {
       expect(response.body).toContain(llmService.completions.at(-1));
     });
 
+    it('says when a message failed, and goes on with the next', async () => {
+      const single = createDove9System(llmService, memoryStore, personaCore, {
+        stepDuration: 5,
+        maxConcurrentProcesses: 1,
+      });
+      const happened: string[] = [];
+      single.on('process_failed', ({ error }: { error: Error }) => happened.push(error.message));
+      single.on('response_ready', () => happened.push('answered'));
+      const works = llmService.generateParallelResponse;
+      llmService.generateParallelResponse = async () => {
+        throw new Error('No connection');
+      };
+      try {
+        await single.start();
+        await single.processMailMessage(createTestMail({ messageId: 'first' }));
+        while (happened.length < 1) await new Promise((resolve) => setTimeout(resolve, 5));
+        llmService.generateParallelResponse = works;
+        await single.processMailMessage(createTestMail({ messageId: 'second' }));
+        while (happened.length < 2) await new Promise((resolve) => setTimeout(resolve, 5));
+      } finally {
+        await single.stop();
+      }
+      expect(happened).toEqual(['No connection', 'answered']);
+    });
+
     it('answers every message, whenever it comes in the cycle', async () => {
       const answers: string[] = [];
       system.on('response_ready', ({ response }: { response: MailMessage }) =>

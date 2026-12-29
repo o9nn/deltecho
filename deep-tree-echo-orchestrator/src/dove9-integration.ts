@@ -34,6 +34,15 @@ const STREAM_FUNCTIONS: Record<StreamId, string> = {
   [StreamId.TERTIARY]: 'relevance',
 };
 
+/** Chats have no address, so their messages come from one of these */
+const CHAT_SENDER = 'conversation:';
+
+function conversationOf(sender: string): number {
+  return sender.startsWith(CHAT_SENDER)
+    ? Number(sender.slice(CHAT_SENDER.length))
+    : emailConversation(sender);
+}
+
 /**
  * Adapter to make LLMService compatible with Dove9's interface
  */
@@ -89,13 +98,13 @@ class MemoryStoreAdapter {
 
   // Without a person there is nobody whose memories these may be
   retrieveRecentMemories(count: number, from?: string): string[] {
-    return from ? this.memoryStore.retrieveRecentMemories(count, emailConversation(from)) : [];
+    return from ? this.memoryStore.retrieveRecentMemories(count, conversationOf(from)) : [];
   }
 
   async retrieveRelevantMemories(query: string, count: number, from?: string): Promise<string[]> {
     if (!from) return [];
     return this.memoryStore
-      .searchMemories(query, count, emailConversation(from))
+      .searchMemories(query, count, conversationOf(from))
       .map((memory) => memory.text);
   }
 }
@@ -173,6 +182,13 @@ export class Dove9Integration {
   private personaCore: PersonaCore;
   private running: boolean = false;
 
+  /** Those who asked for an answer, by process */
+  private waiting = new Map<
+    string,
+    { resolve: (answer: string) => void; reject: (error: unknown) => void }
+  >();
+  private chatMessageCount = 0;
+
   // Event handlers
   private responseHandlers: ((response: Dove9Response) => void)[] = [];
   private metricsHandlers: ((metrics: KernelMetrics) => void)[] = [];
@@ -236,8 +252,19 @@ export class Dove9Integration {
           emotionalArousal?: number;
           salienceScore?: number;
           activeCouplings?: string[];
+          thoughtData?: { integrated?: string; response?: string };
         };
       }) => {
+        const waiting = this.waiting.get(data.processId);
+        if (waiting) {
+          this.waiting.delete(data.processId);
+          const { integrated, response } = data.cognitiveResult?.thoughtData ?? {};
+          const answer = integrated || response;
+          if (answer) waiting.resolve(answer);
+          else waiting.reject(new Error('Dove9 had no thought to answer with'));
+          return;
+        }
+
         const response: Dove9Response = {
           to: data.originalMail.from,
           from: this.config.botEmailAddress,
@@ -263,6 +290,11 @@ export class Dove9Integration {
         }
       }
     );
+
+    this.dove9.on('process_failed', (data: { processId: string; error: unknown }) => {
+      this.waiting.get(data.processId)?.reject(data.error);
+      this.waiting.delete(data.processId);
+    });
 
     // Handle cycle completion
     this.dove9.on('cycle_complete', (data: { cycle: number }) => {
@@ -306,8 +338,31 @@ export class Dove9Integration {
 
     await this.dove9.stop();
     this.running = false;
+    this.waiting.forEach(({ reject }) => reject(new Error('Dove9 was stopped')));
+    this.waiting.clear();
 
     log.info('Dove9 cognitive OS stopped');
+  }
+
+  /**
+   * Answer a message of a conversation. What was said stays in the hands of the
+   * caller: it is read from memory, but not stored there.
+   */
+  public async answer(text: string, conversationId: number): Promise<string> {
+    if (!this.dove9 || !this.running) throw new Error('Dove9 is not running');
+    const now = new Date();
+    const { id } = await this.dove9.processMailMessage({
+      messageId: `chat-message-${++this.chatMessageCount}`,
+      from: `${CHAT_SENDER}${conversationId}`,
+      to: [this.config.botEmailAddress],
+      subject: '',
+      body: text,
+      headers: new Map(),
+      timestamp: now,
+      receivedAt: now,
+      mailbox: 'INBOX',
+    });
+    return new Promise((resolve, reject) => this.waiting.set(id, { resolve, reject }));
   }
 
   /**

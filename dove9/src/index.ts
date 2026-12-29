@@ -211,6 +211,11 @@ export class Dove9System extends EventEmitter {
         this.handleProcessCompleted(event.processId, event.result);
         break;
 
+      case 'process_failed':
+        this.forget(event.processId);
+        this.emit('process_failed', { processId: event.processId, error: event.error });
+        break;
+
       case 'triad_convergence':
         this.emit('triad_sync', event.triad);
         break;
@@ -244,8 +249,13 @@ export class Dove9System extends EventEmitter {
       cognitiveResult: result,
     });
 
-    // Cleanup
-    this.pendingMail.delete(mailId);
+    this.forget(processId);
+  }
+
+  /** Let go of the mail of a process that is over */
+  private forget(processId: string): void {
+    const mailId = this.processToMail.get(processId);
+    if (mailId) this.pendingMail.delete(mailId);
     this.processToMail.delete(processId);
   }
 

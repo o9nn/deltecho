@@ -219,6 +219,7 @@ export type KernelEvent =
   | { type: 'triad_convergence'; triad: TriadPoint }
   | { type: 'process_created'; process: MessageProcess }
   | { type: 'process_completed'; processId: string; result: any }
+  | { type: 'process_failed'; processId: string; error: unknown }
   | { type: 'coupling_activated'; coupling: CouplingType }
   | { type: 'stream_sync'; streams: StreamId[] }
   | { type: 'cycle_complete'; cycle: number; metrics: KernelMetrics };

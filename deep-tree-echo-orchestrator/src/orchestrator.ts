@@ -65,10 +65,18 @@ const log = getLogger('deep-tree-echo-orchestrator/Orchestrator');
  * - BASIC: Deep Tree Echo Core only (LLM + RAG + Personality)
  * - SYS6: Sys6-Triality 30-step cognitive cycle
  * - MEMBRANE: Double Membrane bio-inspired architecture
+ * - DOVE9: the triadic loop of Dove9, with several model calls per message
  * - ADAPTIVE: Auto-select tier based on message complexity
  * - FULL: All tiers active with cascading processing
  */
-export type CognitiveTierMode = 'BASIC' | 'CORESELF' | 'SYS6' | 'MEMBRANE' | 'ADAPTIVE' | 'FULL';
+export type CognitiveTierMode =
+  | 'BASIC'
+  | 'CORESELF'
+  | 'SYS6'
+  | 'MEMBRANE'
+  | 'DOVE9'
+  | 'ADAPTIVE'
+  | 'FULL';
 
 /**
  * Message complexity assessment result
@@ -831,6 +839,16 @@ export class Orchestrator {
             this.processingStats.sys6TierMessages++;
           } else {
             log.warn('SYS6 tier requested but not available, falling back to BASIC');
+            response = await this.processWithBasic(messageText, chatId);
+            this.processingStats.basicTierMessages++;
+          }
+          break;
+
+        case 'DOVE9':
+          if (this.dove9Integration?.isRunning()) {
+            response = await this.dove9Integration.answer(messageText, chatId);
+          } else {
+            log.warn('DOVE9 tier requested but not available, falling back to BASIC');
             response = await this.processWithBasic(messageText, chatId);
             this.processingStats.basicTierMessages++;
           }

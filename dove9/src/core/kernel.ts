@@ -232,7 +232,9 @@ export class Dove9Kernel extends EventEmitter {
       await this.executeProcess(process);
     } catch (error) {
       process.state = ProcessState.TERMINATED;
+      this.activeProcesses.delete(processId);
       logger.error(`Process ${processId} failed:`, error);
+      this.emitEvent({ type: 'process_failed', processId, error });
     }
   }
 

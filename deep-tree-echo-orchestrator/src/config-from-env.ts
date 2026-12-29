@@ -10,6 +10,7 @@ const TIER_MODES: CognitiveTierMode[] = [
   'SYS6',
   'MEMBRANE',
   'CORESELF',
+  'DOVE9',
   'ADAPTIVE',
   'FULL',
 ];

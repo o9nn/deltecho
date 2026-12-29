@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `.env.example` documents every setting of the daemon, which now reads `.env`. A single `Dockerfile` and `docker-compose.yml` in the root replace the four that differed
 - The reasoning kernel is implemented: AtomSpace, pattern matching with variables, PLN, MOSES, OpenPsi, attention allocation and multi-node coordination
 - Settings for the model of the desktop bot, and working `/search` and `/screenshot` commands
+- `DEEP_TREE_ECHO_TIER_MODE=DOVE9` answers chats through the triadic loop of Dove9
 - `pnpm pack:desktop` makes installers of the desktop apps, which releases now contain
 
 #### Desktop Full-Feature Port (from deltecho-chat & delovecho)
@@ -69,6 +70,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `delta-echo-desk` was packaged with an outdated frontend
 - The `dove9` package answered every message with the same canned sentence, never told the model what the person wrote, and put messages from its first moment through no stream at all
 - The daemon ran a placeholder for Dove9 that only counted steps. It runs the `dove9` package now
+- A message that failed in Dove9 kept its place for good, so that it stopped answering after enough of them
 - "Latest" memories were the oldest ones when several were stored within a millisecond
 - One client that did not hang up kept the daemon from stopping
 - `VectorMemoryStore` crashed in browsers
