@@ -39,6 +39,7 @@ import {
   MessageProcess,
   KernelEvent,
   KernelMetrics,
+  KernelState,
 } from './types/index.js';
 import { MailProtocolBridge } from './integration/mail-protocol-bridge.js';
 import type { MailMessage as MailMessageType } from './types/mail.js';
@@ -277,7 +278,7 @@ export class Dove9System extends EventEmitter {
   /**
    * Get kernel state
    */
-  public getState(): any {
+  public getState(): KernelState {
     return this.kernel.getState();
   }
 

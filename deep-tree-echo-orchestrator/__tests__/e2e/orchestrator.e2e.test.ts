@@ -94,7 +94,7 @@ describe('Orchestrator', () => {
     await expect(talk(join(dir, 'ipc.sock'))).rejects.toThrow();
   });
 
-  it('answers through the triadic loop of Dove9', async () => {
+  it('answers while the triadic loop of Dove9 runs', async () => {
     const orchestrator = await start();
     const step = () =>
       orchestrator.getDove9Integration()?.getCognitiveState()?.triadic?.currentStep;

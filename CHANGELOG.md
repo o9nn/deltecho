@@ -68,6 +68,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The desktop bot could not be turned on, reach a model, or save its settings in the browser edition
 - `delta-echo-desk` was packaged with an outdated frontend
 - The `dove9` package answered every message with the same canned sentence, never told the model what the person wrote, and put messages from its first moment through no stream at all
+- The daemon ran a placeholder for Dove9 that only counted steps. It runs the `dove9` package now
 - "Latest" memories were the oldest ones when several were stored within a millisecond
 - One client that did not hang up kept the daemon from stopping
 - `VectorMemoryStore` crashed in browsers

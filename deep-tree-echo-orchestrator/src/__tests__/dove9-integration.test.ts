@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, jest } from '@jest/globals';
 import { Dove9Integration, Dove9IntegrationConfig, Dove9Response } from '../dove9-integration.js';
+import { createCognitiveServices } from '../cognitive-services.js';
 import { EmailMessage } from '../dovecot-interface/milter-server.js';
 
 // Helper to create a complete EmailMessage
@@ -156,6 +157,53 @@ describe('Dove9Integration', () => {
       await new Promise((resolve) => setTimeout(resolve, 100));
 
       expect(handler).toHaveBeenCalled();
+    });
+  });
+
+  describe('answering', () => {
+    it('answers through the three streams, with what this person said before', async () => {
+      const services = createCognitiveServices();
+      services.memoryStore.setEnabled(true);
+      const prompts: string[] = [];
+      jest
+        .spyOn(services.llmService, 'generateFullParallelResponse')
+        .mockImplementation(async (prompt, history) => {
+          prompts.push([prompt, ...(history ?? [])].join('\n'));
+          return { integratedResponse: `Answer ${prompts.length}` } as never;
+        });
+      const dove9 = new Dove9Integration(testConfig, services);
+      const answers: Dove9Response[] = [];
+      dove9.onResponse((response) => answers.push(response));
+      await dove9.start();
+      const say = async (from: string, body: string) => {
+        const { length } = answers;
+        await dove9.processEmail(createTestEmail({ messageId: body, from, body }));
+        while (answers.length === length) await new Promise((resolve) => setTimeout(resolve, 5));
+      };
+
+      try {
+        await say('ada@example.org', 'My secret is a teapot');
+        await say('bob@example.org', 'What do you know?');
+        const beforeAda = prompts.length;
+        await say('ada@example.org', 'And now?');
+
+        expect(prompts[0]).toContain('My secret is a teapot');
+        expect(answers.every(({ body }) => /^Answer \d+/.test(body))).toBe(true);
+        expect(answers.map(({ to }) => to)).toEqual([
+          'ada@example.org',
+          'bob@example.org',
+          'ada@example.org',
+        ]);
+        expect(prompts.slice(beforeAda).join()).toContain('teapot');
+        expect(
+          prompts
+            .slice(0, beforeAda)
+            .filter((p) => p.includes('What do you know?'))
+            .join()
+        ).not.toContain('teapot');
+      } finally {
+        await dove9.stop();
+      }
     });
   });
 

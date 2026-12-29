@@ -7,8 +7,6 @@ module.exports = {
     '^(\\.{1,2}/.*)\\.js$': '$1',
     '^deep-tree-echo-core$': '<rootDir>/../deep-tree-echo-core/dist/index.js',
     '^deep-tree-echo-core/(.*)$': '<rootDir>/../deep-tree-echo-core/dist/$1',
-    '^dove9$': '<rootDir>/../dove9/src/index.ts',
-    '^dove9/(.*)$': '<rootDir>/../dove9/src/$1',
   },
   transform: {
     '^.+\\.tsx?$': [
