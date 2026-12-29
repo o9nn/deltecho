@@ -5,7 +5,7 @@
  * Dove9-Dovecot integration pipeline.
  */
 
-import { describe, it, expect, beforeEach } from '@jest/globals';
+import { describe, it, expect, beforeEach, afterEach } from '@jest/globals';
 import { EmailSanitizer } from '../dovecot-interface/email-sanitizer.js';
 import { MailRateLimiter } from '../dovecot-interface/mail-rate-limiter.js';
 import type { EmailMessage } from '../dovecot-interface/milter-server.js';
@@ -296,6 +296,9 @@ describe('MailRateLimiter', () => {
       globalMaxPerWindow: 100,
     });
   });
+
+  // Its cleanup timer would keep Jest running for ever
+  afterEach(() => rateLimiter.stop());
 
   describe('Basic rate limiting', () => {
     it('should allow emails within limit', () => {

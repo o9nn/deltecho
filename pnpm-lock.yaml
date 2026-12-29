@@ -1581,6 +1581,9 @@ importers:
       '@deltecho/shared':
         specifier: workspace:*
         version: link:../shared
+      events:
+        specifier: ^3.3.0
+        version: 3.3.0
     devDependencies:
       '@types/jest':
         specifier: ^29.5.11

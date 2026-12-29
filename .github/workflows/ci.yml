@@ -43,12 +43,12 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Lint code
-        run: pnpm run lint
-
-      # The type check and some of the tests read the compiled packages
+      # Lint, the type check and some of the tests read the compiled packages
       - name: Build all packages
         run: pnpm run build
+
+      - name: Lint code
+        run: pnpm run lint
 
       - name: Type check
         run: pnpm run check
