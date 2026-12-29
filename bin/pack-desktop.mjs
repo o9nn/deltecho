@@ -80,8 +80,13 @@ run(
     ...options,
   ],
   stage,
-  // Where the hooks in build/ find electron-builder
-  { NODE_PATH: join(target, 'node_modules') }
+  {
+    // Where the hooks in build/ find electron-builder
+    NODE_PATH: join(target, 'node_modules'),
+    // electron-builder takes the package manager from here, and leaves the mail
+    // core out of the app if it takes it for npm
+    npm_config_user_agent: 'pnpm',
+  }
 );
 
 // Both apps are called DeltaChat, and are released side by side
